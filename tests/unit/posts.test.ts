@@ -36,6 +36,12 @@ describe('community posts', () => {
     expect(posts[1]).toMatchObject({ text: '', pictures: [], video: { id: 'aqz-KE-bpKQ', duration: 3723, viewCount: 5690 } })
     expect(posts[2]!.poll).toEqual({ choices: ['Yes'], votes: '80K votes' })
   })
+  it('only unpacks YouTube\'s own redirects', () => {
+    const run = (url: string): object => ({ text: 'short', navigationEndpoint: { urlEndpoint: { url } } })
+    const read = (url: string): string => parsePosts(tabs(thread({ postId: '1', contentText: { runs: [run(url)] } }))).posts[0]!.text
+    expect(read('https://www.google.com/search?q=cats')).toBe('https://www.google.com/search?q=cats')
+    expect(read('https://www.youtube.com/redirect?q=https%3A%2F%2Fa.org')).toBe('https://a.org')
+  })
   it('tells a channel without posts from a page it cannot read', () => {
     expect(parsePosts({ contents: {} })).toEqual({ posts: [], next: null })
     expect(() => parsePosts(tabs({ somethingNew: {} }))).toThrow(/may have changed/)

@@ -23,7 +23,7 @@ const REFUSED = [
 ]
 const REFUSED_LETTERS = 'UPoOajJsFgevqhAtl'
 
-/** Splits like a shell does, with quotes and backslashes. null: a quote is not closed. */
+/** Splits like a shell does, with quotes and backslashes. null: a quote is not closed, or a backslash has nothing after it. */
 export function splitArgs(line: string): string[] | null {
   const args: string[] = []
   let current: string | null = null
@@ -37,7 +37,10 @@ export function splitArgs(line: string): string[] | null {
     } else if (char === '"' || char === "'") {
       quote = char
       current ??= ''
-    } else if (char === '\\' && i + 1 < line.length) current = (current ?? '') + line[++i]!
+    } else if (char === '\\') {
+      if (i + 1 === line.length) return null
+      current = (current ?? '') + line[++i]!
+    }
     else if (/\s/.test(char)) {
       if (current !== null) args.push(current)
       current = null
@@ -50,7 +53,7 @@ export function splitArgs(line: string): string[] | null {
 /** Returns what is wrong, or null. Whether yt-dlp knows the options is checked by yt-dlp itself. */
 export function extraArgsProblem(line: string): string | null {
   const args = splitArgs(line)
-  if (!args) return 'A quote is not closed.'
+  if (!args) return 'A quote is not closed, or there is a lone backslash at the end.'
   if (line.length > 2000) return 'That is too long.'
   if (args.length && !args[0]!.startsWith('-')) return `Options start with a dash, unlike “${args[0]}”.`
   for (const arg of args) {

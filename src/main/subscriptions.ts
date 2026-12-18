@@ -4,6 +4,7 @@ import { fetchFeed, type Fetch } from './feeds'
 import type { ImportedChannel } from './freetube'
 
 const PARALLEL = 4
+const TRY_AGAIN_AFTER = 5 * 60_000
 
 interface SubscriptionsOptions {
   store: ChannelStore
@@ -19,6 +20,8 @@ interface SubscriptionsOptions {
 export class Subscriptions {
   private state: SubscriptionStatus = { checking: false, done: 0, total: 0, lastCheck: null, hold: null }
   private again = false
+  /** When the last check of all channels got nowhere, for example because the computer was offline. */
+  private failedAt: number | null = null
 
   constructor(private o: SubscriptionsOptions) {}
 
@@ -53,8 +56,10 @@ export class Subscriptions {
     const minutes = this.o.interval()
     const { lastCheck, checking } = this.state
     if (checking || !this.o.online()) return
-    // Once at startup, unless checking is turned off.
-    if (minutes && (lastCheck === null || now - lastCheck >= minutes * 60_000)) await this.check()
+    if (!minutes) return
+    if (this.failedAt !== null) {
+      if (now - this.failedAt >= TRY_AGAIN_AFTER) await this.check()
+    } else if (lastCheck === null || now - lastCheck >= minutes * 60_000) await this.check() // Null: at startup.
   }
 
   /** Checks these channels, or all of them. */
@@ -66,19 +71,28 @@ export class Subscriptions {
     const ids = only ?? this.o.store.list().map((channel) => channel.id)
     this.update({ checking: true, done: 0, total: ids.length })
     const waiting = [...ids]
+    let reached = ids.length === 0
     const work = async (): Promise<void> => {
       for (let id = waiting.shift(); id && this.o.online(); id = waiting.shift()) {
         try {
           const feed = await fetchFeed(this.o.fetch, id)
           this.o.store.saveFeed(id, feed.name, feed.videos)
+          reached = true
         } catch (error) {
+          if (!isUnreachable(error)) reached = true
           this.o.store.setError(id, describe(error))
         }
         this.update({ done: this.state.done + 1 })
       }
     }
     await Promise.all(Array.from({ length: PARALLEL }, work))
-    this.update({ checking: false, lastCheck: only ? this.state.lastCheck : Date.now() })
+    let { lastCheck } = this.state
+    if (!only) {
+      const complete = reached && !waiting.length
+      if (complete) lastCheck = Date.now()
+      this.failedAt = complete ? null : Date.now()
+    }
+    this.update({ checking: false, lastCheck })
     this.o.onFeed()
     if (this.again) {
       this.again = false
@@ -92,7 +106,6 @@ export class Subscriptions {
   }
 }
 
-const describe = (error: unknown): string => {
-  const message = error instanceof Error ? error.message : String(error)
-  return /net::|fetch failed|timeout|aborted/i.test(message) ? 'YouTube could not be reached.' : message
-}
+const text = (error: unknown): string => (error instanceof Error ? error.message : String(error))
+const isUnreachable = (error: unknown): boolean => /net::|fetch failed|timeout|aborted/i.test(text(error))
+const describe = (error: unknown): string => (isUnreachable(error) ? 'YouTube could not be reached.' : text(error))

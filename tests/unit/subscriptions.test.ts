@@ -109,6 +109,45 @@ describe('checking feeds', () => {
   })
 })
 
+describe('checking feeds while offline', () => {
+  it('tries again soon if nothing could be reached, instead of after the whole interval', async () => {
+    store.add(A, 'A')
+    let requests = 0
+    let reachable = false
+    const subs = new Subscriptions({
+      store, online: () => true, interval: () => 60, onStatus: () => {}, onFeed: () => {},
+      fetch: async () => {
+        requests++
+        if (!reachable) throw new Error('net::ERR_INTERNET_DISCONNECTED')
+        return new Response(feedXml())
+      }
+    })
+    const start = Date.now()
+    await subs.checkIfDue(start)
+    expect(subs.status().lastCheck).toBeNull()
+    await subs.checkIfDue(start + 60_000) // Not every minute either.
+    expect(requests).toBe(1)
+    reachable = true
+    await subs.checkIfDue(start + 6 * 60_000)
+    expect(requests).toBe(2)
+    expect(subs.status().lastCheck).not.toBeNull()
+    expect(store.get(A)!.error).toBeNull()
+  })
+  it('does not count a check that was cut short by the connection', async () => {
+    store.add(A, 'A')
+    let online = true
+    const subs = new Subscriptions({
+      store, online: () => online, interval: () => 60, onStatus: () => {}, onFeed: () => {},
+      fetch: async () => {
+        online = false
+        throw new Error('net::ERR_TUNNEL_CONNECTION_FAILED')
+      }
+    })
+    await subs.check()
+    expect(subs.status().lastCheck).toBeNull()
+  })
+})
+
 describe('keeping only the newest', () => {
   const video = (id: string, day: number, extra: Partial<LibraryVideo> = {}): LibraryVideo => ({
     ...item(id, 0), description: '', uploadDate: `2026010${day}`, filePath: '/x', folder: '/', fileSize: 1, audioOnly: false,

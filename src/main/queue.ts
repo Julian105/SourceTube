@@ -14,7 +14,8 @@ interface Entry {
   job: DownloadJob | null
   /** Resolves once the job has fully ended, however it ended. */
   ended: Promise<void>
-  halting: boolean
+  /** How many are waiting for it to stop, such as a cancel during a lost connection. It must not start again before all are done. */
+  halting: number
 }
 
 export interface QueueOptions {
@@ -62,7 +63,7 @@ export class Queue {
   async pause(id: string): Promise<void> {
     const entry = this.entries.get(id)
     if (!entry || !['queued', 'downloading'].includes(entry.state.status)) return
-    if (await this.halt(entry)) this.setStatus(entry, 'paused')
+    await this.halt(entry, () => this.setStatus(entry, 'paused'))
     this.next()
   }
 
@@ -90,9 +91,11 @@ export class Queue {
 
   async cancel(id: string): Promise<void> {
     const entry = this.entries.get(id)
-    if (!entry || !(await this.halt(entry))) return
-    this.entries.delete(id)
-    this.o.store.removeQueued(id)
+    const remove = (): void => {
+      this.entries.delete(id)
+      this.o.store.removeQueued(id)
+    }
+    if (!entry || !(await this.halt(entry, remove))) return
     await removePartialFiles(id, entry.state.options.folder)
     this.next()
   }
@@ -100,9 +103,9 @@ export class Queue {
   /** The connection was cut or changed: running downloads start over from their partial files. */
   async restartRunning(): Promise<void> {
     const running = [...this.entries.values()].filter((entry) => entry.state.status === 'downloading')
-    await Promise.all(running.map(async (entry) => {
-      if (await this.halt(entry)) this.setStatus(entry, 'queued')
-    }))
+    await Promise.all(running.map((entry) => this.halt(entry, () => {
+      if (entry.state.status !== 'paused') this.setStatus(entry, 'queued') // Unless it was paused meanwhile.
+    })))
     this.next()
   }
 
@@ -153,13 +156,18 @@ export class Queue {
     ).then(() => this.next())
   }
 
-  /** Stops a running entry. Returns false if it is gone, because it finished or was cancelled. */
-  private async halt(entry: Entry): Promise<boolean> {
-    entry.halting = true
+  /**
+   * Stops an entry, then does what it was stopped for. Returns false if it is gone, because it finished or was cancelled.
+   * "then" runs before anything else can start the entry again. Doing it after awaiting this function would be too late.
+   */
+  private async halt(entry: Entry, then: () => void): Promise<boolean> {
+    entry.halting++
     entry.job?.stop()
     await entry.ended
-    entry.halting = false
-    return this.entries.get(entry.state.video.id) === entry
+    const present = this.entries.get(entry.state.video.id) === entry
+    if (present) then()
+    entry.halting--
+    return present
   }
 
   private setStatus(entry: Entry, status: 'queued' | 'paused' | 'error', error: string | null = null): void {
@@ -185,5 +193,5 @@ export class Queue {
 }
 
 const newEntry = (item: QueuedDownload): Entry => ({
-  state: { ...item, ...NO_PROGRESS }, job: null, ended: Promise.resolve(), halting: false
+  state: { ...item, ...NO_PROGRESS }, job: null, ended: Promise.resolve(), halting: 0
 })

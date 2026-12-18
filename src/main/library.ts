@@ -8,6 +8,8 @@ import { checkFolder } from './folder'
 import { readDuration, scanFolder } from './scan'
 
 const WATCHED_SHARE = 0.95
+/** Opening a watched video and closing it again soon does not count as watching it anew. */
+const GLANCE_SHARE = 0.05
 const MAX_FAILURES = 3
 
 interface LibraryOptions {
@@ -110,6 +112,7 @@ export class Library {
   saveProgress(id: string, position: number, duration: number): void {
     const video = this.db.video(id)
     if (!video || !(position >= 0) || !(duration > 0)) return
+    if (video.watched && position < duration * GLANCE_SHARE) return
     const { title, channel, channelId, viewCount, live } = video
     const watched = position >= duration * WATCHED_SHARE
     this.db.saveHistory({
@@ -126,8 +129,8 @@ export class Library {
 
   /** Moves the videos of one download folder to another, one at a time, keeping channel folders. A failure leaves the original in place. */
   async move(from: string, to: string): Promise<void> {
+    await this.scanning?.catch(() => {}) // Whoever asked for the scan hears about its errors.
     if (this.moving) return
-    await this.scanning
     const videos = this.db.videos().filter((video) => !video.missing && video.folder === from)
     if (from === to || !videos.length) return
     this.moving = true

@@ -97,7 +97,9 @@ function link(endpoint: Json | undefined): string | null {
   const url = endpoint?.urlEndpoint?.url
   if (typeof url !== 'string') return null
   try {
-    return new URL(url).searchParams.get('q') ?? url
+    const { hostname, pathname, searchParams } = new URL(url)
+    const redirect = hostname.endsWith('youtube.com') && pathname === '/redirect'
+    return (redirect && searchParams.get('q')) || url
   } catch {
     return null
   }

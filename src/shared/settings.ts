@@ -48,17 +48,25 @@ export function parseProxyUrl(value: string): URL | null {
   if (!/^(socks5h?|http):\/\//i.test(value)) return null
   try {
     const url = new URL(value)
-    return url.hostname && (url.port || url.protocol === 'http:') ? url : null
+    // SOCKS5 sends the length of each as a single byte. Decoding fails for a lone percent sign.
+    const fits = [url.username, url.password].every((part) => new TextEncoder().encode(decodeURIComponent(part)).length < 256)
+    return fits && url.hostname && (url.port || url.protocol === 'http:') ? url : null
   } catch {
     return null
   }
 }
 
 const LANGUAGE = /^[a-z]{2,3}(-[a-z]{2,4})?$/i
+/** yt-dlp compares codes exactly: en, pt-BR, zh-Hans. */
+const languageCode = (text: string): string => {
+  const [language = '', rest = ''] = text.toLowerCase().split('-')
+  const region = rest.length === 2 ? rest.toUpperCase() : rest.charAt(0).toUpperCase() + rest.slice(1)
+  return rest ? `${language}-${region}` : language
+}
 /** "en, de" becomes ["en", "de"]. null: something else is in there. */
 export function parseLanguages(value: string): string[] | null {
   const languages = value.split(/[\s,]+/).filter(Boolean)
-  return languages.length <= 10 && languages.every((language) => LANGUAGE.test(language)) ? languages : null
+  return languages.length <= 10 && languages.every((language) => LANGUAGE.test(language)) ? languages.map(languageCode) : null
 }
 
 const definitions = {

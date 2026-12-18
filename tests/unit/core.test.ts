@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -6,10 +7,10 @@ import { cleanEnvironment } from '../../src/main/environment'
 import { checkFolder } from '../../src/main/folder'
 import { checkTools } from '../../src/main/tools'
 import { parseRange, serveFile } from '../../src/main/media'
-import { commentArgs, downloadArgs, embedArgs, expectedBytes, formatArgs, nameTemplate, networkArgs, parseComments, parseDetails, parseProgress, readableError } from '../../src/main/ytdlpFormat'
+import { commentArgs, downloadArgs, embedArgs, expectedBytes, formatArgs, nameArgs, networkArgs, parseComments, parseDetails, parseProgress, readableError } from '../../src/main/ytdlpFormat'
 import { extraArgsProblem, splitArgs } from '../../src/shared/extraArgs'
 import { parseVtt } from '../../src/main/subtitles'
-import { cleanSettings, defaultSettings, type DownloadOptions } from '../../src/shared/settings'
+import { cleanSettings, defaultSettings, FILE_NAMES, parseLanguages, parseProxyUrl, type DownloadOptions } from '../../src/shared/settings'
 import { videoIdFromUrl } from '../../src/shared/videoId'
 
 const options: DownloadOptions = {
@@ -51,10 +52,21 @@ describe('yt-dlp', () => {
     expect(embedArgs({ ...all, quality: 'audio', audioFormat: 'mp3' })).toEqual(['--embed-metadata', '--embed-thumbnail', '--convert-thumbnails', 'jpg'])
   })
   it('always keeps the ID in the file name', () => {
-    expect(nameTemplate(options)).toBe('%(title).150B [%(id)s].%(ext)s')
-    expect(nameTemplate({ ...options, fileName: 'date-channel-title', channelFolders: true })).toBe(
-      '%(channel,uploader|Unknown channel).80B/%(upload_date>%Y-%m-%d)s %(channel,uploader|Unknown channel).50B - %(title).120B [%(id)s].%(ext)s')
+    for (const fileName of FILE_NAMES) expect(nameArgs({ ...options, fileName }).at(-1)).toMatch(/ \[%\(id\)s\]\.%\(ext\)s$/)
+    expect(nameArgs({ ...options, channelFolders: true }).at(-1)).toMatch(/^[^/]+\/[^/]+$/)
   })
+  it.skipIf(checkTools().missing.includes('yt-dlp'))('gets visible files inside the folder from yt-dlp, whatever the title', () => {
+    const name = (title: string, channel: string): string => {
+      const info = join(dir, 'info.json')
+      const details = { id: 'jNQXAC9IVRw', title, channel, ext: 'mp4', upload_date: '20050424', url: 'https://x.invalid/', extractor: 'youtube', extractor_key: 'Youtube', webpage_url: 'x' }
+      writeFileSync(info, JSON.stringify(details))
+      const args = nameArgs({ ...options, fileName: 'channel-title', channelFolders: true })
+      return execFileSync('yt-dlp', ['--ignore-config', '--load-info-json', info, '--skip-download', '--print', 'filename', ...args], { encoding: 'utf8' }).trim()
+    }
+    expect(name('...and then', '.dot')).toBe('dot/dot - and then [jNQXAC9IVRw].mp4')
+    expect(name('..', '..')).toBe('Unknown channel/Unknown channel - Untitled [jNQXAC9IVRw].mp4')
+    expect(name('a/b', 'c/..')).toBe('c⧸../c⧸.. - a⧸b [jNQXAC9IVRw].mp4')
+  }, 20_000)
   it('puts extra arguments where they cannot change the file name', () => {
     const args = downloadArgs('aqz-KE-bpKQ', options, ['--embed-info-json'])
     expect(args.indexOf('--embed-info-json')).toBeLessThan(args.indexOf('-o'))
@@ -94,6 +106,8 @@ describe('yt-dlp', () => {
     })
   })
   it('makes errors readable', () => {
+    expect(readableError('ERROR: HTTP Error 429: Too Many Requests')).toMatch(/limiting/)
+    expect(readableError('ERROR: Cannot open "Route 429.mp4"')).toMatch(/Route 429/)
     expect(readableError('Usage: x\n\nyt-dlp: error: no such option: --x\nType yt-dlp --help to see a list of all options.\n')).toBe('no such option: --x')
     expect(readableError('ERROR: [youtube] aqz-KE-bpKQ: Private video. Sign in')).toBe('Private video. Sign in')
     expect(readableError('ERROR: [youtube] aqz-KE-bpKQ: Sign in to confirm you’re not a bot')).toMatch(/bot check/)
@@ -102,6 +116,7 @@ describe('yt-dlp', () => {
 
 describe('extra arguments', () => {
   it('splits like a shell', () => {
+    expect(splitArgs('--a b\\')).toBeNull()
     expect(splitArgs(`--a "b c" 'd "e' f\\ g ""`)).toEqual(['--a', 'b c', 'd "e', 'f g', ''])
     expect(splitArgs('--a "b')).toBeNull()
     expect(splitArgs('  ')).toEqual([])
@@ -162,6 +177,16 @@ describe('programs on the system', () => {
 })
 
 describe('settings and folder', () => {
+  it('accepts language codes in any case, the way YouTube writes them', () => {
+    expect(parseLanguages('EN, pt-br zh-hans')).toEqual(['en', 'pt-BR', 'zh-Hans'])
+    expect(parseLanguages('')).toEqual([])
+    expect(parseLanguages('en;de')).toBeNull()
+  })
+  it('refuses proxy logins that cannot be sent', () => {
+    expect(parseProxyUrl('socks5://u%40x:p@host:1080')).not.toBeNull()
+    expect(parseProxyUrl('socks5://u:50%off@host:1080')).toBeNull()
+    expect(parseProxyUrl(`socks5://${'u'.repeat(256)}:p@host:1080`)).toBeNull()
+  })
   it('drops unknown or invalid settings', () => {
     expect(cleanSettings({ torAddress: 'nonsense', proxyUrl: 'ftp://x', parallelDownloads: 99, toString: 1 })).toEqual({})
     expect(cleanSettings({ proxyUrl: 'socks5://u:p@host:1080' })).toHaveProperty('proxyUrl')

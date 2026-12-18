@@ -114,17 +114,25 @@ export function embedArgs(o: DownloadOptions): string[] {
   return args
 }
 
+// Names must not start with a dot: that would hide the file, and a channel called ".." would lead out of the folder.
+// So yt-dlp makes cleaned copies of the two names first. If nothing is left, the template's own words are used.
+const WITHOUT_DOTS = String.raw`(?s)^[.\s]*(?P<%>[^.\s].*)`
+const CLEAN = [
+  '--parse-metadata', `%(title)s:${WITHOUT_DOTS.replace('%', 'st_title')}`,
+  '--parse-metadata', `%(channel,uploader|)s:${WITHOUT_DOTS.replace('%', 'st_channel')}`
+]
 const DATE = '%(upload_date>%Y-%m-%d)s'
-const CHANNEL = '%(channel,uploader|Unknown channel)'
+const CHANNEL = '%(st_channel|Unknown channel)'
+const TITLE = '%(st_title|Untitled)'
 /** Cut to fit: file systems allow 255 bytes, and yt-dlp adds endings while it works. */
 const NAMES: Record<DownloadOptions['fileName'], string> = {
-  title: '%(title).150B',
-  'channel-title': `${CHANNEL}.50B - %(title).120B`,
-  'date-title': `${DATE} %(title).120B`,
-  'date-channel-title': `${DATE} ${CHANNEL}.50B - %(title).120B`
+  title: `${TITLE}.150B`,
+  'channel-title': `${CHANNEL}.50B - ${TITLE}.120B`,
+  'date-title': `${DATE} ${TITLE}.120B`,
+  'date-channel-title': `${DATE} ${CHANNEL}.50B - ${TITLE}.120B`
 }
-export const nameTemplate = (o: DownloadOptions): string =>
-  `${o.channelFolders ? `${CHANNEL}.80B/` : ''}${NAMES[o.fileName]} [%(id)s].%(ext)s`
+export const nameArgs = (o: DownloadOptions): string[] =>
+  [...CLEAN, '-o', `${o.channelFolders ? `${CHANNEL}.80B/` : ''}${NAMES[o.fileName]} [%(id)s].%(ext)s`]
 
 export const tempFolder = (folder: string, id: string): string => join(folder, '.incomplete', id)
 
@@ -141,7 +149,7 @@ export function downloadArgs(id: string, o: DownloadOptions, extra: string[] = [
     '--print', `after_move:${FILE_PREFIX}%(filepath)s`,
     '-P', `home:${o.folder}`,
     '-P', `temp:${tempFolder(o.folder, id)}`,
-    '-o', nameTemplate(o),
+    ...nameArgs(o),
     '--', `https://www.youtube.com/watch?v=${id}`
   ]
 }
@@ -196,7 +204,7 @@ export function readableError(stderr: string): string {
   const errors = stderr.split('\n').filter((line) => /^(ERROR|yt-dlp: error):/.test(line))
   const last = (errors.at(-1) ?? stderr.trim().split('\n').at(-1) ?? '').replace(/^(?:ERROR|yt-dlp: error):\s*(\[[^\]]+\]\s*)?([\w-]{11}:\s*)?/, '')
   if (isBotCheck(last)) return 'YouTube is asking for a bot check and refused this request. Try again later.'
-  if (/429|too many requests/i.test(last)) return 'YouTube is limiting requests from your connection. Try again later.'
+  if (/HTTP Error 429|too many requests/i.test(last)) return 'YouTube is limiting requests from your connection. Try again later.'
   if (/cookies/i.test(last) && /could not|failed|unsupported|permission/i.test(last)) return `The browser's cookies could not be read. (${last})`
   if (/Tunnel connection failed|name resolution|failed to resolve|network is unreachable|connection refused|timed out/i.test(last))
     return 'Could not reach YouTube. Check your connection.'

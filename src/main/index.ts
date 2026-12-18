@@ -81,7 +81,7 @@ async function start(): Promise<void> {
     store: db.channels,
     settings: () => db.settings(),
     queue,
-    inLibrary: (id) => db.video(id) !== null,
+    inLibrary: (id) => db.video(id)?.missing === false, // If the file is gone, it can be fetched again.
     details: (id) => ytdlp.details(id),
     newest: async (id) => (await ytdlp.channel(id, 'videos', 1)).videos,
     checkFolder,

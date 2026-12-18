@@ -76,6 +76,14 @@ describe('library', () => {
     library.saveProgress('a', NaN, NaN)
     expect(db.history()).toHaveLength(1)
   })
+  it('still counts as watched after just looking in again', () => {
+    add('a')
+    library.saveProgress('a', 97, 100)
+    library.saveProgress('a', 2, 100)
+    expect(db.video('a')).toMatchObject({ position: 0, watched: true })
+    library.saveProgress('a', 30, 100) // Really watching it again.
+    expect(db.video('a')).toMatchObject({ position: 30, watched: false })
+  })
   it('keeps history after deleting, so a new download continues', async () => {
     add('a')
     library.saveProgress('a', 40, 100)
@@ -127,6 +135,15 @@ describe('moving', () => {
     expect(readdirSync(to)).toEqual(['c.mp4'])
     await library.remove('c')
     expect(existsSync(to)).toBe(true)
+  })
+  it('moves even if a scan is failing at the same time, and only once', async () => {
+    add('a')
+    const to = join(dir, 'new')
+    const scan = library.scan(join(dir, 'nope')).catch((error: Error) => error.message)
+    await Promise.all([library.move(join(dir, 'old'), to), library.move(join(dir, 'old'), to)])
+    expect(await scan).toMatch(/cannot be read/)
+    expect(moves.filter((state) => !state.running)).toEqual([{ running: false, done: 1, total: 1, error: null }])
+    expect(readdirSync(to)).toEqual(['a.mp4'])
   })
   it('keeps the originals if the new folder cannot be used', async () => {
     const a = add('a')

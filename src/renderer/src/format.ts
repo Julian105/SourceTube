@@ -20,11 +20,11 @@ export const views = (count: number | null): string =>
 export function bytes(value: number): string {
   const units = ['B', 'KB', 'MB', 'GB', 'TB']
   let unit = 0
-  while (value >= 1000 && unit < units.length - 1) {
+  while (value >= 999.5 && unit < units.length - 1) {
     value /= 1000
     unit++
   }
-  return `${value.toFixed(unit < 2 || value >= 100 ? 0 : 1)} ${units[unit]}`
+  return `${value.toFixed(unit < 2 || value >= 99.95 ? 0 : 1)} ${units[unit]}`
 }
 
 export function status(item: DownloadState, blocked: boolean): string {
