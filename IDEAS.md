@@ -8,7 +8,7 @@ When one is decided, it moves to `TODO.md`.
 - Side UI elements scale with the window
 - Subscription feed: choose how many videos are displayed
 - Logo next to the "SourceTube" text
-- Clicking the "SourceTube" text opens another instance
+- Clicking the "SourceTube" text opens another window
 
 ## Noted earlier
 - AUR package, if other people use SourceTube
