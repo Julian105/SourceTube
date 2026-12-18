@@ -14,6 +14,7 @@
     "test:e2e": "electron-vite build && node tests/e2e/smoke.mjs",
     "test:vpn": "unshare -rn npx vitest run tests/vpn",
     "test:tor": "electron-vite build && node tests/e2e/tor-leak.mjs",
+    "test:files": "electron-vite build && node tests/e2e/files.mjs",
     "test:posts": "electron-vite build && node tests/e2e/posts.mjs",
     "test:subscriptions": "electron-vite build && node tests/e2e/subscriptions.mjs"
   },

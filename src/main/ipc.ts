@@ -16,6 +16,7 @@ import type { Connection } from './network/connection'
 import { listInterfaces } from './network/health'
 import { isPostsToken, type PostReader } from './posts'
 import type { Queue } from './queue'
+import { readSubtitles } from './subtitles'
 import type { Subscriptions } from './subscriptions'
 import { currentWindow } from './window'
 import type { Ytdlp } from './ytdlp'
@@ -57,6 +58,7 @@ export function registerIpc({ db, library, queue, subscriptions, autoDownload, k
       return ytdlp.comments(requireId(id), sort === 'new' ? 'new' : 'top', allowed, replies === true)
     },
     library: async () => db.videos(),
+    subtitles: (id) => readSubtitles(requireVideo(id).filePath),
     openExternally: async (id) => {
       const error = await shell.openPath(requireVideo(id).filePath)
       if (error) throw new Error(error)
@@ -146,6 +148,7 @@ export function registerIpc({ db, library, queue, subscriptions, autoDownload, k
     },
     checkFolder: (folder) => checkFolder(String(folder)),
     toolVersion: () => ytdlp.version(),
+    checkExtraArgs: (args) => ytdlp.checkExtraArgs(String(args)),
 
     connectionStatus: async () => connection.status(),
     networkInterfaces: async () => listInterfaces(),

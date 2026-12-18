@@ -19,6 +19,8 @@ export interface VideoDetails extends VideoSummary {
 
 export interface LibraryVideo extends VideoDetails {
   filePath: string
+  /** The download folder it belongs to. The file may be in a channel's folder inside it. */
+  folder: string
   fileSize: number
   audioOnly: boolean
   downloadedAt: number
@@ -29,6 +31,18 @@ export interface LibraryVideo extends VideoDetails {
   /** Where to continue watching, in seconds. */
   position: number
   watched: boolean
+}
+
+export interface SubtitleCue {
+  start: number
+  end: number
+  text: string
+}
+
+export interface SubtitleTrack {
+  /** As stored in the file, such as "eng". */
+  language: string
+  cues: SubtitleCue[]
 }
 
 export interface HistoryEntry {

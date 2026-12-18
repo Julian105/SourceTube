@@ -96,6 +96,8 @@ section:last-child { border: 0; }
 .check input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
 
 .text { padding: 7px 10px; width: 100%; max-width: 360px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); }
+.check.tight { padding: 0; }
+.example { margin-left: 162px; overflow-wrap: anywhere; }
 .field .text.short { width: 90px; height: auto; }
 .notice { padding: 10px 14px; border-radius: 6px; background: var(--raised); border: 1px solid var(--error); }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }

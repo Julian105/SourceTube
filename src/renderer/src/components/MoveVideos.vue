@@ -8,7 +8,7 @@ const problem = ref('')
 const others = computed(() => {
   const folders = new Map<string, { videos: number; size: number }>()
   for (const video of store.library) {
-    const folder = video.filePath.slice(0, video.filePath.lastIndexOf('/')) || '/'
+    const { folder } = video
     if (video.missing || folder === store.settings?.folder) continue
     const entry = folders.get(folder) ?? { videos: 0, size: 0 }
     folders.set(folder, { videos: entry.videos + 1, size: entry.size + video.fileSize })

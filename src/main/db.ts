@@ -1,10 +1,12 @@
 import { existsSync } from 'node:fs'
+import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { cleanSettings, type DownloadOptions, type Settings } from '../shared/settings'
+import { cleanSettings, downloadOptions, type DownloadOptions, type Settings } from '../shared/settings'
 import { ChannelStore } from './channelStore'
 import type { HistoryEntry, LibraryVideo, VideoSummary } from '../shared/types'
 
-export type StoredVideo = Omit<LibraryVideo, 'missing' | 'thumbnail' | 'live' | 'position' | 'watched'>
+export type StoredVideo =
+  Omit<LibraryVideo, 'missing' | 'thumbnail' | 'live' | 'position' | 'watched' | 'folder'> & { folder?: string }
 
 export interface QueuedDownload {
   video: VideoSummary
@@ -53,7 +55,9 @@ const MIGRATIONS = [
    ALTER TABLE queue ADD COLUMN auto INTEGER NOT NULL DEFAULT 0;`,
   // 6. Failed automatic downloads are tried again.
   `ALTER TABLE queue ADD COLUMN retries INTEGER NOT NULL DEFAULT 0;
-   ALTER TABLE queue ADD COLUMN retryAt INTEGER;`
+   ALTER TABLE queue ADD COLUMN retryAt INTEGER;`,
+  // 7. Files can be in a channel's folder. Empty for earlier videos, which are all directly in the download folder.
+  `ALTER TABLE videos ADD COLUMN folder TEXT NOT NULL DEFAULT '';`
 ]
 
 export class Database {
@@ -95,7 +99,8 @@ export class Database {
   queue(): QueuedDownload[] {
     return this.db.prepare('SELECT * FROM queue ORDER BY position').all().map((row) => ({
       video: JSON.parse(row.video as string) as VideoSummary,
-      options: JSON.parse(row.options as string) as DownloadOptions,
+      // Downloads that waited through an update lack the newest options.
+      options: { ...downloadOptions(this.defaults), ...(JSON.parse(row.options as string) as DownloadOptions) },
       auto: Boolean(row.auto),
       status: row.status as QueuedDownload['status'],
       error: row.error as string | null,
@@ -119,10 +124,10 @@ export class Database {
   addVideo(v: StoredVideo): void {
     this.db.prepare(`
       INSERT OR REPLACE INTO videos
-        (id, title, channel, duration, viewCount, description, uploadDate, filePath, fileSize, audioOnly, downloadedAt, channelId, auto)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (id, title, channel, duration, viewCount, description, uploadDate, filePath, fileSize, audioOnly, downloadedAt, channelId, auto, folder)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(v.id, v.title, v.channel, v.duration, v.viewCount, v.description, v.uploadDate,
-      v.filePath, v.fileSize, v.audioOnly ? 1 : 0, v.downloadedAt, v.channelId ?? '', v.auto ? 1 : 0)
+      v.filePath, v.fileSize, v.audioOnly ? 1 : 0, v.downloadedAt, v.channelId ?? '', v.auto ? 1 : 0, v.folder ?? '')
   }
 
   videos(): LibraryVideo[] {
@@ -138,12 +143,12 @@ export class Database {
     this.db.prepare('DELETE FROM videos WHERE id = ?').run(id)
   }
 
-  setFilePath(id: string, filePath: string): void {
-    this.db.prepare('UPDATE videos SET filePath = ? WHERE id = ?').run(filePath, id)
+  setFilePath(id: string, filePath: string, folder: string): void {
+    this.db.prepare('UPDATE videos SET filePath = ?, folder = ? WHERE id = ?').run(filePath, folder, id)
   }
 
-  relink(id: string, filePath: string, fileSize: number): void {
-    this.db.prepare('UPDATE videos SET filePath = ?, fileSize = ? WHERE id = ?').run(filePath, fileSize, id)
+  relink(id: string, filePath: string, folder: string, fileSize: number): void {
+    this.db.prepare('UPDATE videos SET filePath = ?, folder = ?, fileSize = ? WHERE id = ?').run(filePath, folder, fileSize, id)
   }
 
   history(): HistoryEntry[] {
@@ -175,6 +180,7 @@ function toVideo(row: Record<string, unknown>): LibraryVideo {
   const stored = row as unknown as StoredVideo
   return {
     ...stored,
+    folder: stored.folder || dirname(stored.filePath),
     audioOnly: Boolean(row.audioOnly),
     auto: Boolean(row.auto),
     position: (row.position as number | null) ?? 0,

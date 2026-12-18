@@ -105,6 +105,29 @@ describe('moving', () => {
   it('moves within a drive without overwriting anything', () => check(join(dir, 'new')))
   it.skipIf(!otherDrive || statSync(otherDrive).dev === statSync(root).dev)('moves to another drive', () =>
     check(join(otherDrive!, 'new')))
+  it('keeps channel folders, and removes them once empty', async () => {
+    const old = join(dir, 'old')
+    const put = (id: string): string => {
+      const path = add(id, join(old, 'Channel'))
+      db.setFilePath(id, path, old)
+      return path
+    }
+    put('a')
+    put('b')
+    add('c', old)
+    const to = join(dir, 'new')
+    await library.move(old, to)
+    expect(moves.at(-1)).toMatchObject({ done: 3, error: null })
+    expect(db.video('a')).toMatchObject({ filePath: join(to, 'Channel', 'a.mp4'), folder: to, missing: false })
+    expect(db.video('c')!.filePath).toBe(join(to, 'c.mp4'))
+    expect(readdirSync(old)).toEqual([])
+    await library.remove('a')
+    expect(readdirSync(to).sort()).toEqual(['Channel', 'c.mp4'])
+    await library.remove('b')
+    expect(readdirSync(to)).toEqual(['c.mp4'])
+    await library.remove('c')
+    expect(existsSync(to)).toBe(true)
+  })
   it('keeps the originals if the new folder cannot be used', async () => {
     const a = add('a')
     await library.move(join(dir, 'old'), '/proc/nope')

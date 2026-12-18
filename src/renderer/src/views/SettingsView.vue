@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import ConnectionSettings from '../components/ConnectionSettings.vue'
+import FileSettings from '../components/FileSettings.vue'
 import MoveVideos from '../components/MoveVideos.vue'
 import NetworkSettings from '../components/NetworkSettings.vue'
 import OptionFields from '../components/OptionFields.vue'
@@ -26,6 +27,10 @@ onMounted(async () => {
       <OptionFields :options="store.settings" @change="saveSettings" />
       <p class="meta">Changes apply to new downloads. Videos you already have stay where they are until you move them.</p>
       <MoveVideos />
+    </section>
+    <section>
+      <h2>Files</h2>
+      <FileSettings :settings="store.settings" />
     </section>
     <section>
       <h2>Subscriptions</h2>

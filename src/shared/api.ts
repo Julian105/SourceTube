@@ -1,7 +1,7 @@
 import type { DownloadOptions, Settings } from './settings'
 import type {
   ChannelOptions, ChannelPage, ChannelTab, CommentSort, ConnectionStatus, DownloadState, FeedKind, FeedVideo, FolderCheck, HistoryEntry,
-  ImportResult, LibraryVideo, MoveState, NetworkInterface, PostsPage, PublicAddress, ScanResult, Subscription, SubscriptionStatus,
+  ImportResult, LibraryVideo, MoveState, NetworkInterface, PostsPage, PublicAddress, ScanResult, SubtitleTrack, Subscription, SubscriptionStatus,
   VideoComment, VideoDetails, VideoSummary
 } from './types'
 
@@ -16,6 +16,8 @@ export interface Methods {
   /** The limit counts comments, not replies. */
   comments(id: string, sort: CommentSort, limit: number, replies: boolean): Promise<VideoComment[]>
   library(): Promise<LibraryVideo[]>
+  /** The subtitles inside a downloaded video. */
+  subtitles(id: string): Promise<SubtitleTrack[]>
   openExternally(id: string): Promise<void>
   showInFolder(id: string): Promise<void>
   /** Deletes the file from disk for good. */
@@ -65,6 +67,8 @@ export interface Methods {
   pickFolder(current: string): Promise<string | null>
   checkFolder(folder: string): Promise<FolderCheck>
   toolVersion(): Promise<string>
+  /** Says what is wrong with extra yt-dlp arguments, or null. */
+  checkExtraArgs(args: string): Promise<string | null>
 
   connectionStatus(): Promise<ConnectionStatus>
   networkInterfaces(): Promise<NetworkInterface[]>
@@ -73,13 +77,13 @@ export interface Methods {
 }
 
 export const METHODS = Object.keys({
-  search: 1, details: 1, comments: 1, library: 1, openExternally: 1, showInFolder: 1,
+  search: 1, details: 1, comments: 1, library: 1, subtitles: 1, openExternally: 1, showInFolder: 1,
   deleteVideo: 1, forgetMissing: 1, scanFolder: 1, moveVideos: 1, stopMoving: 1,
   history: 1, saveProgress: 1, setPlaying: 1, removeFromHistory: 1, clearHistory: 1,
   channel: 1, posts: 1, subscriptions: 1, subscribe: 1, unsubscribe: 1, updateSubscription: 1, downloadLatest: 1,
   feed: 1, checkFeeds: 1, subscriptionStatus: 1, importFreeTube: 1,
   downloads: 1, startDownload: 1, pauseDownload: 1, resumeDownload: 1, cancelDownload: 1,
-  getSettings: 1, setSettings: 1, pickFolder: 1, checkFolder: 1, toolVersion: 1,
+  getSettings: 1, setSettings: 1, pickFolder: 1, checkFolder: 1, toolVersion: 1, checkExtraArgs: 1,
   connectionStatus: 1, networkInterfaces: 1, publicAddress: 1
 } satisfies Record<keyof Methods, 1>) as (keyof Methods)[]
 

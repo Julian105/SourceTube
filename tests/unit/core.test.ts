@@ -4,12 +4,15 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { checkFolder } from '../../src/main/folder'
 import { parseRange, serveFile } from '../../src/main/media'
-import { commentArgs, downloadArgs, expectedBytes, formatArgs, networkArgs, parseComments, parseDetails, parseProgress, readableError } from '../../src/main/ytdlpFormat'
+import { commentArgs, downloadArgs, embedArgs, expectedBytes, formatArgs, nameTemplate, networkArgs, parseComments, parseDetails, parseProgress, readableError } from '../../src/main/ytdlpFormat'
+import { extraArgsProblem, splitArgs } from '../../src/shared/extraArgs'
+import { parseVtt } from '../../src/main/subtitles'
 import { cleanSettings, defaultSettings, type DownloadOptions } from '../../src/shared/settings'
 import { videoIdFromUrl } from '../../src/shared/videoId'
 
 const options: DownloadOptions = {
-  folder: '/v', quality: '720', videoFormat: 'compatible', audioFormat: 'm4a', prefer60fps: false
+  folder: '/v', quality: '720', videoFormat: 'compatible', audioFormat: 'm4a', prefer60fps: false,
+  subtitles: '', autoCaptions: false, fileName: 'title', channelFolders: false, embedMetadata: true, embedThumbnail: false
 }
 const dir = mkdtempSync(join(tmpdir(), 'sourcetube-test-'))
 afterAll(() => rmSync(dir, { recursive: true }))
@@ -36,6 +39,23 @@ describe('yt-dlp', () => {
   })
   it('extracts audio only when asked', () => {
     expect(formatArgs({ ...options, quality: 'audio', audioFormat: 'mp3' }).slice(-3)).toEqual(['-x', '--audio-format', 'mp3'])
+  })
+  it('puts into the file what was asked for, and only where it fits', () => {
+    expect(embedArgs(options)).toEqual(['--embed-metadata'])
+    const all = { ...options, embedThumbnail: true, subtitles: 'en, pt-BR', autoCaptions: true }
+    expect(embedArgs(all)).toEqual(expect.arrayContaining(['--embed-thumbnail', '--write-auto-subs', 'en(-[A-Z]{2})?,pt-BR']))
+    expect(embedArgs({ ...all, videoFormat: 'webm' })).not.toContain('--embed-thumbnail')
+    expect(embedArgs({ ...all, quality: 'audio' })).toEqual(['--embed-metadata'])
+    expect(embedArgs({ ...all, quality: 'audio', audioFormat: 'mp3' })).toEqual(['--embed-metadata', '--embed-thumbnail', '--convert-thumbnails', 'jpg'])
+  })
+  it('always keeps the ID in the file name', () => {
+    expect(nameTemplate(options)).toBe('%(title).150B [%(id)s].%(ext)s')
+    expect(nameTemplate({ ...options, fileName: 'date-channel-title', channelFolders: true })).toBe(
+      '%(channel,uploader|Unknown channel).80B/%(upload_date>%Y-%m-%d)s %(channel,uploader|Unknown channel).50B - %(title).120B [%(id)s].%(ext)s')
+  })
+  it('puts extra arguments where they cannot change the file name', () => {
+    const args = downloadArgs('aqz-KE-bpKQ', options, ['--embed-info-json'])
+    expect(args.indexOf('--embed-info-json')).toBeLessThan(args.indexOf('-o'))
   })
   it('keeps the ID from being read as an option', () => {
     expect(downloadArgs('-abcdefghij', options).slice(-2)).toEqual(['--', 'https://www.youtube.com/watch?v=-abcdefghij'])
@@ -72,8 +92,31 @@ describe('yt-dlp', () => {
     })
   })
   it('makes errors readable', () => {
+    expect(readableError('Usage: x\n\nyt-dlp: error: no such option: --x\nType yt-dlp --help to see a list of all options.\n')).toBe('no such option: --x')
     expect(readableError('ERROR: [youtube] aqz-KE-bpKQ: Private video. Sign in')).toBe('Private video. Sign in')
     expect(readableError('ERROR: [youtube] aqz-KE-bpKQ: Sign in to confirm you’re not a bot')).toMatch(/bot check/)
+  })
+})
+
+describe('extra arguments', () => {
+  it('splits like a shell', () => {
+    expect(splitArgs(`--a "b c" 'd "e' f\\ g ""`)).toEqual(['--a', 'b c', 'd "e', 'f g', ''])
+    expect(splitArgs('--a "b')).toBeNull()
+    expect(splitArgs('  ')).toEqual([])
+  })
+  it.each(['', '--sleep-interval 5', '-N 4 --no-part', '--embed-info-json', '-S "res:480"', '--postprocessor-args "ffmpeg:-threads 2"'])(
+    'accepts %s', (line) => expect(extraArgsProblem(line)).toBeNull())
+  it.each([
+    '--proxy ""', '--prox=x', '--PROXY x', '--exec ls', '--downloader aria2c', '-o x', '-ko x', '-P /tmp', '--config-loc x',
+    '--sponsorblock-remove all', '-- https://x', 'https://youtu.be/x', '--a "b'
+  ])('refuses %s', (line) => expect(extraArgsProblem(line)).toBeTruthy())
+})
+
+describe('subtitles', () => {
+  it('reads what ffmpeg writes', () => {
+    expect(parseVtt('WEBVTT\n\n01:47.250 --> 01:50.500\nOne\ntwo\n\n1:00:00.000 --> 1:00:01.000 line:1\n<i>x</i>\n')).toEqual([
+      { start: 107.25, end: 110.5, text: 'One\ntwo' }, { start: 3600, end: 3601, text: '<i>x</i>' }
+    ])
   })
 })
 
@@ -103,6 +146,8 @@ describe('settings and folder', () => {
     expect(cleanSettings({ torAddress: 'nonsense', proxyUrl: 'ftp://x', parallelDownloads: 99, toString: 1 })).toEqual({})
     expect(cleanSettings({ proxyUrl: 'socks5://u:p@host:1080' })).toHaveProperty('proxyUrl')
     expect(cleanSettings({ quality: '720', videoFormat: 'exe', folder: 'relative', extra: 1 })).toEqual({ quality: '720' })
+    expect(cleanSettings({ subtitles: 'en, de' })).toEqual({ subtitles: 'en, de' })
+    expect(cleanSettings({ subtitles: 'en;all', extraArgs: '--exec x', fileName: '../x' })).toEqual({})
   })
   it('accepts a folder that can be created and rejects files and locked places', async () => {
     expect((await checkFolder(join(dir, 'new/deeper'))).ok).toBe(true)

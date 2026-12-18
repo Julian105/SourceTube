@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import type { DownloadOptions, Settings } from '../shared/settings'
+import { parseLanguages, type DownloadOptions, type Settings } from '../shared/settings'
 import type { CommentSort, VideoComment, VideoDetails, VideoSummary } from '../shared/types'
 import { thumbnailUrl } from '../shared/videoId'
 
@@ -92,21 +92,56 @@ export function networkArgs(s: Settings): string[] {
   ]
 }
 
+/** What goes into the file besides picture and sound. */
+export function embedArgs(o: DownloadOptions): string[] {
+  const args = o.embedMetadata ? ['--embed-metadata'] : [] // Includes the chapters.
+  const audio = o.quality === 'audio'
+  // WebM cannot hold a thumbnail, and M4A and Opus need an extra Python module (mutagen) for it. yt-dlp would fail.
+  const canHoldThumbnail = audio ? o.audioFormat === 'mp3' : o.videoFormat === 'compatible' || o.videoFormat === 'mkv'
+  if (o.embedThumbnail && canHoldThumbnail) args.push('--embed-thumbnail', '--convert-thumbnails', 'jpg')
+  const languages = parseLanguages(o.subtitles) ?? []
+  if (languages.length && !audio) {
+    args.push(
+      '--write-subs', ...(o.autoCaptions ? ['--write-auto-subs'] : []),
+      // "en" also finds "en-US".
+      '--sub-langs', languages.map((language) => (language.includes('-') ? language : `${language}(-[A-Z]{2})?`)).join(','),
+      // Automatic captions repeat every line in VTT, but not in SRT. WebM can only hold VTT.
+      '--sub-format', 'srt/vtt/best', '--convert-subs', 'vtt',
+      '--embed-subs', '--compat-options', 'no-keep-subs',
+      '--ignore-errors' // A video without its subtitles is better than none. Other errors still count.
+    )
+  }
+  return args
+}
+
+const DATE = '%(upload_date>%Y-%m-%d)s'
+const CHANNEL = '%(channel,uploader|Unknown channel)'
+/** Cut to fit: file systems allow 255 bytes, and yt-dlp adds endings while it works. */
+const NAMES: Record<DownloadOptions['fileName'], string> = {
+  title: '%(title).150B',
+  'channel-title': `${CHANNEL}.50B - %(title).120B`,
+  'date-title': `${DATE} %(title).120B`,
+  'date-channel-title': `${DATE} ${CHANNEL}.50B - %(title).120B`
+}
+export const nameTemplate = (o: DownloadOptions): string =>
+  `${o.channelFolders ? `${CHANNEL}.80B/` : ''}${NAMES[o.fileName]} [%(id)s].%(ext)s`
+
 export const tempFolder = (folder: string, id: string): string => join(folder, '.incomplete', id)
 
-export function downloadArgs(id: string, o: DownloadOptions): string[] {
+export function downloadArgs(id: string, o: DownloadOptions, extra: string[] = []): string[] {
   const progress = ['status', 'downloaded_bytes', 'total_bytes', 'total_bytes_estimate', 'speed', 'eta']
     .map((field) => `%(progress.${field})s`)
     .join('|')
   return [
+    ...formatArgs(o), ...embedArgs(o),
+    ...extra, // Can change the choices above, but not what follows.
     '--no-playlist', '--no-simulate', '--quiet', '--progress', '--newline', '--no-mtime',
     '--progress-template', `download:${PROGRESS_PREFIX}${progress}`,
     '--print', `before_dl:${INFO_PREFIX}%()j`,
     '--print', `after_move:${FILE_PREFIX}%(filepath)s`,
-    ...formatArgs(o),
     '-P', `home:${o.folder}`,
     '-P', `temp:${tempFolder(o.folder, id)}`,
-    '-o', '%(title).150B [%(id)s].%(ext)s',
+    '-o', nameTemplate(o),
     '--', `https://www.youtube.com/watch?v=${id}`
   ]
 }
@@ -157,8 +192,9 @@ export const isPermanent = (error: string): boolean => PERMANENT.test(error) && 
 
 /** Turns yt-dlp's stderr into one readable sentence. */
 export function readableError(stderr: string): string {
-  const errors = stderr.split('\n').filter((line) => line.startsWith('ERROR:'))
-  const last = (errors.at(-1) ?? stderr.trim().split('\n').at(-1) ?? '').replace(/^ERROR:\s*(\[[^\]]+\]\s*)?([\w-]{11}:\s*)?/, '')
+  // Mistakes in the arguments start with "yt-dlp: error:" and are followed by a hint.
+  const errors = stderr.split('\n').filter((line) => /^(ERROR|yt-dlp: error):/.test(line))
+  const last = (errors.at(-1) ?? stderr.trim().split('\n').at(-1) ?? '').replace(/^(?:ERROR|yt-dlp: error):\s*(\[[^\]]+\]\s*)?([\w-]{11}:\s*)?/, '')
   if (isBotCheck(last)) return 'YouTube is asking for a bot check and refused this request. Try again later.'
   if (/429|too many requests/i.test(last)) return 'YouTube is limiting requests from your connection. Try again later.'
   if (/cookies/i.test(last) && /could not|failed|unsupported|permission/i.test(last)) return `The browser's cookies could not be read. (${last})`

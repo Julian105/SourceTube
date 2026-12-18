@@ -1,6 +1,6 @@
 import { constants } from 'node:fs'
 import { access, copyFile, mkdir, rename, rm, rmdir, stat, unlink } from 'node:fs/promises'
-import { basename, dirname, extname, join } from 'node:path'
+import { basename, dirname, extname, join, relative } from 'node:path'
 import type { MoveState, ScanResult, VideoDetails } from '../shared/types'
 import { thumbnailUrl } from '../shared/videoId'
 import type { Database } from './db'
@@ -34,6 +34,7 @@ export class Library {
     if (!video) return
     await rm(video.filePath, { force: true })
     this.db.removeVideo(id)
+    await removeIfEmpty(video)
     await this.o.removeThumbnail(id).catch(() => {})
     this.o.onChange()
   }
@@ -59,14 +60,14 @@ export class Library {
       const known = this.db.video(file.id)
       if (known && !known.missing) continue
       if (known) {
-        this.db.relink(file.id, file.path, file.size)
+        this.db.relink(file.id, file.path, folder, file.size)
         result.relinked++
         continue
       }
       const duration = await readDuration(file.path)
       this.db.addVideo({
         id: file.id, title: file.title, channel: '', duration, viewCount: null, description: '', uploadDate: null,
-        filePath: file.path, fileSize: file.size, audioOnly: file.audioOnly, downloadedAt: Math.round(file.modified)
+        filePath: file.path, folder, fileSize: file.size, audioOnly: file.audioOnly, downloadedAt: Math.round(file.modified)
       })
       result.added++
     }
@@ -123,11 +124,11 @@ export class Library {
     this.stopRequested = true
   }
 
-  /** Moves the videos in one folder to another, one at a time. A failure leaves the original in place. */
+  /** Moves the videos of one download folder to another, one at a time, keeping channel folders. A failure leaves the original in place. */
   async move(from: string, to: string): Promise<void> {
     if (this.moving) return
     await this.scanning
-    const videos = this.db.videos().filter((video) => !video.missing && dirname(video.filePath) === from)
+    const videos = this.db.videos().filter((video) => !video.missing && video.folder === from)
     if (from === to || !videos.length) return
     this.moving = true
     this.stopRequested = false
@@ -140,7 +141,11 @@ export class Library {
       await mkdir(to, { recursive: true })
       for (const video of videos) {
         if (this.stopRequested) break
-        this.db.setFilePath(video.id, await moveFile(video.filePath, to, (path) => this.db.setFilePath(video.id, path)))
+        const target = join(to, relative(from, dirname(video.filePath)))
+        await mkdir(target, { recursive: true })
+        const save = (path: string): void => this.db.setFilePath(video.id, path, to)
+        save(await moveFile(video.filePath, target, join(to, '.incomplete'), save))
+        await removeIfEmpty(video)
         state.done++
         report()
       }
@@ -156,8 +161,14 @@ export class Library {
   }
 }
 
+/** Removes the channel's folder after its last video, but never the download folder itself. */
+async function removeIfEmpty({ filePath, folder }: { filePath: string; folder: string }): Promise<void> {
+  const parent = dirname(filePath)
+  if (parent.startsWith(join(folder, '/'))) await rmdir(parent).catch(() => {}) // Fails if anything is left in it.
+}
+
 /** onCopied runs when the new file is complete, before the original is deleted. */
-async function moveFile(from: string, folder: string, onCopied: (path: string) => void): Promise<string> {
+async function moveFile(from: string, folder: string, tempFolder: string, onCopied: (path: string) => void): Promise<string> {
   const target = await freeName(join(folder, basename(from)))
   try {
     await rename(from, target)
@@ -166,7 +177,7 @@ async function moveFile(from: string, folder: string, onCopied: (path: string) =
     if ((error as NodeJS.ErrnoException).code !== 'EXDEV') throw error
   }
   // Another drive: copy under a temporary name, so that a half-copied file never looks finished.
-  const temp = join(folder, '.incomplete', `move-${basename(from)}`)
+  const temp = join(tempFolder, `move-${basename(from)}`)
   await mkdir(dirname(temp), { recursive: true })
   try {
     await copyFile(from, temp)

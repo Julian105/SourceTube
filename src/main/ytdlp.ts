@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { createInterface } from 'node:readline'
+import { extraArgsProblem, splitArgs } from '../shared/extraArgs'
 import type { Settings } from '../shared/settings'
 import type { ChannelPage, ChannelTab, CommentSort, VideoComment, VideoDetails, VideoSummary } from '../shared/types'
 import type { Connection } from './network/connection'
@@ -108,6 +109,24 @@ export class Ytdlp {
     let version = ''
     await this.spawn(['--version'], (line) => (version += line), () => {})
     return version
+  }
+
+  /** Read when a download starts, so correcting a mistake also helps downloads that are already waiting. */
+  extraArgs(): string[] {
+    return splitArgs(this.settings().extraArgs) ?? []
+  }
+
+  /** Lets yt-dlp read the arguments without giving it anything to download. */
+  async checkExtraArgs(line: string): Promise<string | null> {
+    const problem = extraArgsProblem(line)
+    if (problem || !line.trim()) return problem
+    try {
+      await this.spawn(splitArgs(line)!, () => {}, () => {})
+      return null
+    } catch (error) {
+      const { message } = error as Error
+      return /provide at least one URL/i.test(message) ? null : `yt-dlp does not accept this: ${message}`
+    }
   }
 
   killAll(): void {

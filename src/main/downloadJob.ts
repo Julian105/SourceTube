@@ -29,7 +29,7 @@ export function startJob(ytdlp: Ytdlp, id: string, options: DownloadOptions, rep
     let info: Record<string, unknown> | null = null
     let filePath = ''
     const track = progressTracker(report)
-    process = ytdlp.run(downloadArgs(id, options), (line) => {
+    process = ytdlp.run(downloadArgs(id, options, ytdlp.extraArgs()), (line) => {
       if (line.startsWith(INFO_PREFIX)) {
         info = JSON.parse(line.slice(INFO_PREFIX.length)) as Record<string, unknown>
         track.info(info)
@@ -43,7 +43,7 @@ export function startJob(ytdlp: Ytdlp, id: string, options: DownloadOptions, rep
     const { title, channel, channelId, duration, viewCount, description, uploadDate } = parseDetails(info)
     return {
       id, title, channel, channelId, duration, viewCount, description, uploadDate,
-      filePath, fileSize: size, audioOnly: options.quality === 'audio', downloadedAt: Date.now()
+      filePath, folder: options.folder, fileSize: size, audioOnly: options.quality === 'audio', downloadedAt: Date.now()
     }
   }
 
@@ -66,6 +66,7 @@ function progressTracker(report: ReportProgress): { info(info: Record<string, un
   return {
     info(info) {
       total = expectedBytes(info)
+      finishedBytes = finishedParts = highest = 0 // Subtitles and the thumbnail came first.
       parts = (info.requested_formats as unknown[] | undefined)?.length ?? 1
       report({ totalBytes: total, video: parseSummary(info) }, false)
     },

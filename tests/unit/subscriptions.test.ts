@@ -111,7 +111,7 @@ describe('checking feeds', () => {
 
 describe('keeping only the newest', () => {
   const video = (id: string, day: number, extra: Partial<LibraryVideo> = {}): LibraryVideo => ({
-    ...item(id, 0), description: '', uploadDate: `2026010${day}`, filePath: '/x', fileSize: 1, audioOnly: false,
+    ...item(id, 0), description: '', uploadDate: `2026010${day}`, filePath: '/x', folder: '/', fileSize: 1, audioOnly: false,
     downloadedAt: day, missing: false, position: 0, watched: true, auto: true, ...extra
   })
   let library: LibraryVideo[]

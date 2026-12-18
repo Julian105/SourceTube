@@ -10,11 +10,7 @@
 - [x] Per channel: keep only the newest videos
 - [x] Failed automatic downloads are tried again after 30 minutes, up to 3 times
 - [x] Community tab on channel pages
-
-## Step 5: Extras
-- [ ] File name templates, and an optional folder per channel
-- [ ] Subtitles, embedded thumbnail, metadata and chapters
-- [ ] Field for extra `yt-dlp` arguments
+- [x] Step 5, extras: file name patterns, folder per channel, subtitles, thumbnail, details and chapters in the file, extra `yt-dlp` options
 
 ## Step 6: Packaging
 - [ ] AppImage with a menu entry, then an AUR package if wanted

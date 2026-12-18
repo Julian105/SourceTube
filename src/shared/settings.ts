@@ -1,3 +1,5 @@
+import { extraArgsProblem } from './extraArgs'
+
 /**
  * Every setting is defined here, once: its default and which values are allowed.
  * To add one, add a line below and a field in the settings screen.
@@ -5,6 +7,8 @@
 export const QUALITIES = ['best', '2160', '1440', '1080', '720', '480', 'audio'] as const
 export const VIDEO_FORMATS = ['compatible', 'smallest', 'webm', 'mkv'] as const
 export const AUDIO_FORMATS = ['m4a', 'mp3', 'opus'] as const
+/** Every pattern is followed by the video ID, which is how "Scan folder" recognises videos. */
+export const FILE_NAMES = ['title', 'channel-title', 'date-title', 'date-channel-title'] as const
 export const THEMES = ['dark', 'light'] as const
 export const CONNECTIONS = ['direct', 'tor', 'vpn', 'proxy'] as const
 export const COOKIE_BROWSERS = ['off', 'firefox', 'chromium', 'chrome', 'brave', 'edge', 'opera', 'vivaldi'] as const
@@ -12,6 +16,7 @@ export const COOKIE_BROWSERS = ['off', 'firefox', 'chromium', 'chrome', 'brave',
 export type Quality = (typeof QUALITIES)[number]
 export type VideoFormat = (typeof VIDEO_FORMATS)[number]
 export type AudioFormat = (typeof AUDIO_FORMATS)[number]
+export type FileName = (typeof FILE_NAMES)[number]
 export type ConnectionMode = (typeof CONNECTIONS)[number]
 
 interface Definition<T> {
@@ -49,6 +54,13 @@ export function parseProxyUrl(value: string): URL | null {
   }
 }
 
+const LANGUAGE = /^[a-z]{2,3}(-[a-z]{2,4})?$/i
+/** "en, de" becomes ["en", "de"]. null: something else is in there. */
+export function parseLanguages(value: string): string[] | null {
+  const languages = value.split(/[\s,]+/).filter(Boolean)
+  return languages.length <= 10 && languages.every((language) => LANGUAGE.test(language)) ? languages : null
+}
+
 const definitions = {
   // Downloads. The folder default is set at startup, because it depends on the user.
   folder: text('', (v) => v.startsWith('/')),
@@ -57,6 +69,18 @@ const definitions = {
   audioFormat: choice(AUDIO_FORMATS, 'm4a'),
   /** Off by default: 30 fps files are much smaller. */
   prefer60fps: flag(false),
+  /** Language codes such as "en, de". Empty: no subtitles. */
+  subtitles: text('', (v) => parseLanguages(v) !== null),
+  /** Use YouTube's automatic captions where nobody wrote subtitles. */
+  autoCaptions: flag(false),
+
+  // Files
+  fileName: choice(FILE_NAMES, 'title'),
+  channelFolders: flag(false),
+  /** Title, channel, description and chapters inside the file. */
+  embedMetadata: flag(true),
+  embedThumbnail: flag(false),
+  extraArgs: text('', (v) => extraArgsProblem(v) === null),
 
   // Network
   parallelDownloads: number(2, 1, 5),
@@ -84,7 +108,10 @@ const definitions = {
 
 export type Settings = { [K in keyof typeof definitions]: (typeof definitions)[K]['default'] }
 
-const DOWNLOAD_KEYS = ['folder', 'quality', 'videoFormat', 'audioFormat', 'prefer60fps'] as const
+const DOWNLOAD_KEYS = [
+  'folder', 'quality', 'videoFormat', 'audioFormat', 'prefer60fps', 'subtitles', 'autoCaptions',
+  'fileName', 'channelFolders', 'embedMetadata', 'embedThumbnail'
+] as const
 /** The settings that can differ per download. */
 export type DownloadOptions = Pick<Settings, (typeof DOWNLOAD_KEYS)[number]>
 

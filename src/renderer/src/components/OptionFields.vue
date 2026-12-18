@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { AUDIO_FORMATS, QUALITIES, VIDEO_FORMATS, type DownloadOptions } from '../../../shared/settings'
+import { AUDIO_FORMATS, parseLanguages, QUALITIES, VIDEO_FORMATS, type DownloadOptions } from '../../../shared/settings'
 import type { FolderCheck } from '../../../shared/types'
 import { bytes } from '../format'
 import { audioFormatLabels, qualityLabels, videoFormatLabels } from '../labels'
@@ -21,6 +21,15 @@ watch(
 async function pick(): Promise<void> {
   const folder = await window.api.pickFolder(props.options.folder)
   if (folder) emit('change', { folder })
+}
+const subtitles = ref(props.options.subtitles) // Keeps what you typed when it has a mistake.
+const badLanguages = ref(false)
+function setSubtitles(): void {
+  const languages = parseLanguages(subtitles.value)
+  badLanguages.value = !languages
+  if (!languages) return
+  subtitles.value = languages.join(', ')
+  emit('change', { subtitles: subtitles.value })
 }
 const set = (key: keyof DownloadOptions, event: Event): void =>
   emit('change', { [key]: (event.target as HTMLSelectElement).value })
@@ -61,6 +70,24 @@ const set = (key: keyof DownloadOptions, event: Event): void =>
         <input type="checkbox" :checked="options.prefer60fps"
           @change="emit('change', { prefer60fps: ($event.target as HTMLInputElement).checked })" />
         <span class="meta">Smoother motion, larger files</span>
+      </span>
+    </label>
+    <label class="field">
+      <span class="label">Subtitles</span>
+      <span>
+        <span class="check tight">
+          <input v-model="subtitles" class="text short" type="text" spellcheck="false" autocomplete="off" placeholder="None" @change="setSubtitles" />
+          <span class="meta">Language codes, such as en, de</span>
+        </span>
+        <p v-if="badLanguages" class="error" role="alert">Use language codes with commas between them, such as en, de. Not saved.</p>
+      </span>
+    </label>
+    <label v-if="options.subtitles" class="field">
+      <span class="label">Automatic captions</span>
+      <span class="check">
+        <input type="checkbox" :checked="options.autoCaptions"
+          @change="emit('change', { autoCaptions: ($event.target as HTMLInputElement).checked })" />
+        <span class="meta">Made by YouTube, used where nobody wrote subtitles</span>
       </span>
     </label>
   </template>
