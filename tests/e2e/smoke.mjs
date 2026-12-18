@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { _electron } from 'playwright-core'
 import electronPath from 'electron'
 
@@ -31,6 +32,25 @@ try {
   await page.waitForTimeout(1500)
   await shot(page, '1-search')
   step(`search returned ${await page.locator('.card').count()} videos`)
+
+  const firstCard = page.locator('.card').first()
+  const channel = await firstCard.locator('.by').innerText()
+  const back = () => page.getByRole('button', { name: 'Back' }).click()
+  await firstCard.locator('.by').click()
+  await page.getByRole('heading', { name: channel, exact: true }).waitFor()
+  await page.locator('.card').first().waitFor({ timeout: 60_000 })
+  assert.equal(await page.locator('.by').count(), 0) // No links to the page you are on.
+  await shot(page, '1b-channel')
+  await back()
+  const title = await firstCard.locator('.title').innerText()
+  await firstCard.locator('.open').press('Enter')
+  await page.getByRole('heading', { name: title, exact: true }).waitFor()
+  await page.locator('.watch .by').click()
+  await page.getByRole('heading', { name: channel, exact: true }).waitFor()
+  await back()
+  await back() // Two steps, so Enter opened the video only once.
+  await firstCard.waitFor()
+  step(`the channel name under a video leads to the channel (${channel})`)
 
   // Pause, quit in the middle, continue after a restart, then cancel without leaving anything behind.
   const progress = async () => {
@@ -128,6 +148,9 @@ try {
   })
   await page.waitForTimeout(1500)
   await app.close()
+  const early = new DatabaseSync(join(root, 'profile', 'sourcetube.db'))
+  early.exec("UPDATE videos SET channelId = ''") // As saved by the first versions.
+  early.close()
   ;({ app, page } = await launch())
   await page.evaluate(() => window.api.setSettings({ theme: 'light' }))
   await page.reload()
@@ -135,6 +158,10 @@ try {
   await page.getByText(/^1 video using/).waitFor()
   await page.waitForTimeout(500)
   await shot(page, '6-library-light')
+  await page.locator('.card .by').click()
+  await page.getByRole('heading', { name: 'jawed' }).waitFor({ timeout: 60_000 })
+  await page.getByRole('button', { name: 'Back' }).click()
+  step('also for videos saved without their channel')
   await page.locator('.card').click()
   await page.waitForFunction(() => document.querySelector('video')?.currentTime > 3, null, { timeout: 2500 })
   const resumedAt = await page.evaluate(() => document.querySelector('video').currentTime)

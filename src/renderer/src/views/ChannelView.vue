@@ -77,7 +77,7 @@ onMounted(load)
   <ChannelPosts v-if="tab === 'posts'" :channel="channel" />
   <template v-else>
     <div class="grid">
-      <VideoCard v-for="video in videos" :key="video.id" :video="video" />
+      <VideoCard v-for="video in videos" :key="video.id" :video="video" on-channel-page />
     </div>
     <p v-if="loading" class="meta" role="status">Loading…</p>
     <template v-else-if="problem">

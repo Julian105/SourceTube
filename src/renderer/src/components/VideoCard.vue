@@ -4,11 +4,14 @@ import type { VideoSummary } from '../../../shared/types'
 import { ago, bytes, duration, views } from '../format'
 import { openVideo } from '../store'
 import { useVideo } from '../useVideo'
+import ChannelLink from './ChannelLink.vue'
 
 const props = defineProps<{
   video: VideoSummary
   /** Every video in the library is downloaded, so saying so is noise. */
   inLibrary?: boolean
+  /** On the channel's own page, a link to it leads nowhere. */
+  onChannelPage?: boolean
   published?: number
   /** From the history, for videos that may no longer be on disk. */
   seen?: { position: number; watched: boolean }
@@ -33,16 +36,20 @@ const badge = computed(() => {
 </script>
 
 <template>
-  <button class="card" @click="openVideo(video)">
-    <span class="thumb">
-      <img :src="video.thumbnail" alt="" loading="lazy" />
-      <span v-if="badge" class="state">{{ badge }}</span>
-      <span v-if="video.live" class="time live">Live</span>
-      <span v-else-if="video.duration !== null" class="time">{{ duration(video.duration) }}</span>
-      <span v-if="share" class="seen" :style="{ width: `${share * 100}%` }"></span>
-    </span>
-    <span class="title">{{ video.title }}</span>
-    <span class="meta">{{ video.channel }}</span>
+  <!-- A click anywhere opens the video; the button inside makes that work from the keyboard too. -->
+  <div class="card" @click="openVideo(video)">
+    <button class="open">
+      <span class="thumb">
+        <img :src="video.thumbnail" alt="" loading="lazy" />
+        <span v-if="badge" class="state">{{ badge }}</span>
+        <span v-if="video.live" class="time live">Live</span>
+        <span v-else-if="video.duration !== null" class="time">{{ duration(video.duration) }}</span>
+        <span v-if="share" class="seen" :style="{ width: `${share * 100}%` }"></span>
+      </span>
+      <span class="title">{{ video.title }}</span>
+    </button>
+    <span v-if="onChannelPage" class="meta">{{ video.channel }}</span>
+    <ChannelLink v-else :video="video" />
     <span class="meta">{{ details }}</span>
-  </button>
+  </div>
 </template>
