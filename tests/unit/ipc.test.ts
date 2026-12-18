@@ -1,0 +1,140 @@
+import { mkdtempSync, existsSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Database, type StoredVideo } from '../../src/main/db'
+import { registerIpc } from '../../src/main/ipc'
+import { Thumbnails } from '../../src/main/thumbnails'
+import { METHODS } from '../../src/shared/api'
+import { defaultSettings } from '../../src/shared/settings'
+
+const electron = vi.hoisted(() => ({
+  handlers: new Map<string, (event: unknown, ...args: unknown[]) => unknown>(),
+  openPath: vi.fn(async (_path: string) => ''),
+  showItemInFolder: vi.fn()
+}))
+vi.mock('electron', () => ({
+  ipcMain: { handle: (name: string, handler: (event: unknown, ...args: unknown[]) => unknown) => electron.handlers.set(name, handler) },
+  shell: { openPath: electron.openPath, showItemInFolder: electron.showItemInFolder },
+  dialog: {}, BrowserWindow: class {}
+}))
+
+const ID = 'jNQXAC9IVRw'
+const CHANNEL = `UC${'a'.repeat(22)}`
+let dir: string
+let db: Database
+/** What reached the parts behind the interface: "queue.pause" with its arguments. */
+let reached: [string, ...unknown[]][]
+let usable: boolean
+
+const part = (name: string, extra: object = {}): never => new Proxy(extra, {
+  get: (target, key) => Reflect.get(target, key) ?? (async (...args: unknown[]) => void reached.push([`${name}.${String(key)}`, ...args]))
+}) as never
+/** Like a call from the interface: whatever it throws, synchronously or not, becomes a rejection. */
+const call = async (name: string, ...args: unknown[]): Promise<unknown> => electron.handlers.get(name)!({}, ...args)
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'sourcetube-ipc-'))
+  db = new Database(join(dir, 'x.db'), defaultSettings(dir))
+  reached = []
+  usable = true
+  electron.handlers.clear()
+  electron.openPath.mockClear()
+  registerIpc({
+    db, session: part('session'), library: part('library'), queue: part('queue'), subscriptions: part('subscriptions'),
+    autoDownload: part('autoDownload'), keepNewest: part('keepNewest'), posts: part('posts'), ytdlp: part('ytdlp'),
+    connection: part('connection', { assertUsable: () => { if (!usable) throw new Error('blocked') } })
+  })
+})
+afterEach(() => rmSync(dir, { recursive: true }))
+
+const addVideo = (missing: boolean): string => {
+  const filePath = join(dir, missing ? 'gone.mp4' : 'x.db')
+  db.addVideo({
+    id: ID, title: 'T', channel: 'C', duration: 1, viewCount: 1, description: '', uploadDate: null, filePath, folder: dir,
+    fileSize: 1, audioOnly: false, downloadedAt: 1
+  } as StoredVideo)
+  return filePath
+}
+
+describe('requests from the interface', () => {
+  it('answers exactly the functions that are declared', () => {
+    expect([...electron.handlers.keys()].sort()).toEqual([...METHODS].sort())
+  })
+  it.each([
+    'details', 'comments', 'subtitles', 'openExternally', 'showInFolder', 'deleteVideo', 'saveProgress', 'setPlaying', 'removeFromHistory',
+    'pauseDownload', 'resumeDownload', 'cancelDownload'
+  ])('%s refuses anything that is not a video ID', async (name) => {
+    for (const id of ['../../etc/passwd', '', null, 5, `${ID}x`, `${ID}\n`, [ID]]) await expect(call(name, id, 1, 1)).rejects.toThrow('not a valid video ID')
+    expect(reached).toEqual([])
+  })
+  it.each(['subscribe', 'unsubscribe', 'updateSubscription', 'channel', 'posts'])('%s refuses anything that is not a channel', async (name) => {
+    for (const id of ['UCshort', '../x', null, `${CHANNEL}/x`, {}]) await expect(call(name, id, '')).rejects.toThrow('not a valid channel')
+    expect(reached).toEqual([])
+  })
+  it('refuses to start a download without a valid ID', async () => {
+    for (const video of [null, undefined, {}, { id: '--exec' }]) await expect(call('startDownload', video)).rejects.toThrow('not a valid video ID')
+    expect(reached).toEqual([])
+  })
+  it('keeps numbers within limits', async () => {
+    await call('search', ` ${'x'.repeat(400)} `, 99)
+    await call('search', 'a', 'nonsense')
+    await call('comments', ID, 'odd', 5000, 'yes')
+    await call('channel', '@Blender', 'odd', 1e9)
+    expect(reached).toEqual([
+      ['ytdlp.search', 'x'.repeat(300), 10], ['ytdlp.search', 'a', 1], ['ytdlp.comments', ID, 'top', 20, false], ['ytdlp.channel', '@Blender', 'videos', 50]
+    ])
+    await expect(call('downloadLatest', CHANNEL, 500)).rejects.toThrow('not available')
+  })
+  it('opens only files that the library knows and that exist', async () => {
+    await expect(call('openExternally', ID)).rejects.toThrow('no longer there')
+    addVideo(true)
+    await expect(call('openExternally', ID)).rejects.toThrow('no longer there')
+    expect(electron.openPath).not.toHaveBeenCalled()
+    const path = addVideo(false)
+    await call('openExternally', ID)
+    expect(electron.openPath).toHaveBeenCalledWith(path)
+    electron.openPath.mockResolvedValueOnce('No application found')
+    await expect(call('openExternally', ID)).rejects.toThrow('No application found')
+  })
+  it('saves all of a settings change or nothing', async () => {
+    await expect(call('setSettings', { quality: '1080', parallelDownloads: -5 })).rejects.toThrow('not valid')
+    await expect(call('setSettings', { unknown: 1 })).rejects.toThrow('not valid')
+    expect(db.settings().quality).toBe('720')
+    expect(reached).toEqual([])
+    expect(await call('setSettings', { quality: '1080' })).toMatchObject({ quality: '1080' })
+    expect(reached.map(([name]) => name)).toEqual(['connection.update', 'queue.next'])
+  })
+  it('uses the settings for a download, except for valid choices made for this one', async () => {
+    const video = { id: ID, title: 'T' }
+    await call('startDownload', video, { quality: '480', videoFormat: 'nonsense' })
+    expect(reached[0]).toMatchObject(['queue.add', video, { quality: '480', videoFormat: db.settings().videoFormat, folder: dir }])
+  })
+  it('asks YouTube nothing while the connection is blocked', async () => {
+    usable = false
+    await expect(call('posts', '@Blender', null)).rejects.toThrow('blocked')
+    await expect(call('checkFeeds')).rejects.toThrow('blocked')
+    expect(reached).toEqual([])
+  })
+})
+
+describe('thumbnails', () => {
+  const answering = (response: () => Response): Thumbnails => new Thumbnails(join(dir, 'a', 'thumbs'), { fetch: async () => response() } as never)
+
+  it('keeps pictures, replaces them, and removes them', async () => {
+    let content = 'one'
+    const thumbnails = answering(() => new Response(content))
+    await thumbnails.save(ID)
+    content = 'two'
+    await thumbnails.save(ID)
+    expect(readFileSync(thumbnails.path(ID), 'utf8')).toBe('two')
+    await thumbnails.remove(ID)
+    await thumbnails.remove(ID)
+    expect(existsSync(thumbnails.path(ID))).toBe(false)
+  })
+  it('does not save an error page as a picture', async () => {
+    const thumbnails = answering(() => new Response('Not found', { status: 404 }))
+    await thumbnails.save(ID)
+    expect(existsSync(thumbnails.path(ID))).toBe(false)
+  })
+})
