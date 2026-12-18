@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import type { FeedKind } from '../../../shared/types'
 import ImportFreeTube from '../components/ImportFreeTube.vue'
 import VideoCard from '../components/VideoCard.vue'
 import { ago, count } from '../format'
-import { errorText, openChannel, refreshSubscriptions, saveSettings, showMoreFeed, store, subs } from '../store'
+import { errorText, openChannel, showMoreFeed, subs } from '../store'
 
-const tab = ref<'videos' | 'channels'>('videos')
+const tab = ref<FeedKind | 'channels'>('videos')
+const feed = computed(() => (tab.value === 'channels' ? [] : subs[tab.value]))
+const more = computed(() => tab.value !== 'channels' && feed.value.length >= subs.limits[tab.value])
 const problem = ref('')
 const failed = computed(() => subs.channels.filter((channel) => channel.error).length)
 const summary = computed(() => {
@@ -23,9 +26,8 @@ async function act(action: () => Promise<unknown>): Promise<void> {
   }
 }
 const check = (): Promise<void> => act(() => window.api.checkFeeds())
-const setShorts = (event: Event): Promise<void> => act(async () => {
-  await saveSettings({ feedShorts: (event.target as HTMLInputElement).checked })
-  await refreshSubscriptions()
+const showMore = (): Promise<void> => act(async () => {
+  if (tab.value !== 'channels') await showMoreFeed(tab.value)
 })
 </script>
 
@@ -40,20 +42,19 @@ const setShorts = (event: Event): Promise<void> => act(async () => {
     <p v-if="subs.status?.hold" class="notice" role="status">{{ subs.status.hold }}</p>
     <div class="tools">
       <div class="tabs" role="group" aria-label="Show">
-        <button :aria-pressed="tab === 'videos'" @click="tab = 'videos'">New videos</button>
+        <button :aria-pressed="tab === 'videos'" @click="tab = 'videos'">Videos</button>
+        <button :aria-pressed="tab === 'shorts'" @click="tab = 'shorts'">Shorts</button>
         <button :aria-pressed="tab === 'channels'" @click="tab = 'channels'">Channels ({{ subs.channels.length }})</button>
       </div>
       <button :disabled="subs.status?.checking" @click="check">Check now</button>
-      <label v-if="tab === 'videos'" class="check">
-        <input type="checkbox" :checked="store.settings?.feedShorts" @change="setShorts" />Show Shorts
-      </label>
       <span class="meta" role="status">{{ summary }}<template v-if="failed">. {{ count(failed, 'channel') }} could not be checked, see Channels</template></span>
     </div>
-    <template v-if="tab === 'videos'">
+    <template v-if="tab !== 'channels'">
       <div class="grid">
-        <VideoCard v-for="video in subs.feed" :key="video.id" :video="video" :published="video.published" />
+        <VideoCard v-for="video in feed" :key="video.id" :video="video" :published="video.published" />
       </div>
-      <button v-if="subs.feed.length >= subs.limit" class="more" @click="act(showMoreFeed)">Show more</button>
+      <p v-if="!feed.length && !subs.status?.checking" class="meta">Nothing here yet.</p>
+      <button v-if="more" class="more" @click="showMore">Show more</button>
     </template>
     <ul v-else class="channels">
       <li v-for="channel in subs.channels" :key="channel.id">

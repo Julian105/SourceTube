@@ -81,7 +81,8 @@ export function registerIpc({ db, library, queue, subscriptions, autoDownload, y
       db.channels.update(requireChannel(id), cleanChannelOptions(patch))
       void autoDownload.run()
     },
-    feed: async (limit, shorts) => db.channels.feed(Math.min(2000, Math.max(1, Number(limit) || 1)), shorts === true),
+    feed: async (kind, limit) =>
+      db.channels.feed(kind === 'shorts' ? 'shorts' : 'videos', Math.min(2000, Math.max(1, Number(limit) || 1))),
     checkFeeds: () => {
       connection.assertUsable()
       return subscriptions.check()

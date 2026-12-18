@@ -70,7 +70,6 @@ const definitions = {
   checkEvery: number(60, 0, 1440),
   /** Automatic downloads stop when less than this is free. */
   keepFreeGb: number(10, 0, 100_000),
-  feedShorts: flag(true),
 
   // Privacy
   connection: choice(CONNECTIONS, 'direct'),

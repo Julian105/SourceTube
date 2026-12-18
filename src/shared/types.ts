@@ -150,6 +150,8 @@ export interface FeedVideo extends VideoSummary {
   short: boolean
 }
 
+export type FeedKind = 'videos' | 'shorts'
+
 export interface SubscriptionStatus {
   checking: boolean
   done: number

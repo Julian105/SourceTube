@@ -79,9 +79,15 @@ describe('checking feeds', () => {
     await subs.check()
     expect(store.get(A)!.error).toMatch(/no feed/)
     expect(store.get(B)).toMatchObject({ error: null, name: 'Tom & Co' })
-    expect(store.feed(10, true)).toHaveLength(1)
+    expect(store.feed('videos', 10)).toHaveLength(1)
     store.remove(B)
-    expect(store.feed(10, true)).toHaveLength(0)
+    expect(store.feed('videos', 10)).toHaveLength(0)
+  })
+  it('keeps videos and Shorts apart', () => {
+    store.add(A, 'A')
+    store.saveFeed(A, 'A', [item('v', 1), item('s', 2, true)])
+    expect(store.feed('videos', 10).map((v) => v.id)).toEqual(['v'])
+    expect(store.feed('shorts', 10).map((v) => v.id)).toEqual(['s'])
   })
   it('checks at startup and then at the chosen interval, but not when turned off or offline', async () => {
     store.add(A, 'A')

@@ -1,6 +1,6 @@
 import type { DownloadOptions, Settings } from './settings'
 import type {
-  ChannelOptions, ChannelPage, ChannelTab, CommentSort, ConnectionStatus, DownloadState, FeedVideo, FolderCheck, HistoryEntry,
+  ChannelOptions, ChannelPage, ChannelTab, CommentSort, ConnectionStatus, DownloadState, FeedKind, FeedVideo, FolderCheck, HistoryEntry,
   ImportResult, LibraryVideo, MoveState, NetworkInterface, PublicAddress, ScanResult, Subscription, SubscriptionStatus,
   VideoComment, VideoDetails, VideoSummary
 } from './types'
@@ -40,7 +40,7 @@ export interface Methods {
   unsubscribe(id: string): Promise<void>
   updateSubscription(id: string, patch: Partial<ChannelOptions>): Promise<void>
   /** The newest videos of all subscribed channels. */
-  feed(limit: number, shorts: boolean): Promise<FeedVideo[]>
+  feed(kind: FeedKind, limit: number): Promise<FeedVideo[]>
   checkFeeds(): Promise<void>
   subscriptionStatus(): Promise<SubscriptionStatus>
   /** Reads FreeTube's own file, or asks for one. null: cancelled. */

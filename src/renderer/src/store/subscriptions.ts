@@ -1,28 +1,30 @@
 import { computed, reactive } from 'vue'
-import type { ChannelOptions, FeedVideo, Subscription, SubscriptionStatus } from '../../../shared/types'
-import { plain, store } from './state'
+import type { ChannelOptions, FeedKind, FeedVideo, Subscription, SubscriptionStatus } from '../../../shared/types'
+import { plain } from './state'
 
 const STEP = 60
 
 export const subs = reactive({
   channels: [] as Subscription[],
-  feed: [] as FeedVideo[],
-  limit: STEP,
+  videos: [] as FeedVideo[],
+  shorts: [] as FeedVideo[],
+  limits: { videos: STEP, shorts: STEP },
   status: null as SubscriptionStatus | null
 })
 
 export const channelById = computed(() => new Map(subs.channels.map((channel) => [channel.id, channel])))
 
 export async function refreshSubscriptions(): Promise<void> {
-  const [channels, feed] = await Promise.all([
+  const [channels, videos, shorts] = await Promise.all([
     window.api.subscriptions(),
-    window.api.feed(subs.limit, store.settings?.feedShorts ?? true)
+    window.api.feed('videos', subs.limits.videos),
+    window.api.feed('shorts', subs.limits.shorts)
   ])
-  Object.assign(subs, { channels, feed })
+  Object.assign(subs, { channels, videos, shorts })
 }
 
-export async function showMoreFeed(): Promise<void> {
-  subs.limit += STEP
+export async function showMoreFeed(kind: FeedKind): Promise<void> {
+  subs.limits[kind] += STEP
   await refreshSubscriptions()
 }
 

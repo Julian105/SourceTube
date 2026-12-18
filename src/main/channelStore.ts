@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { QUALITIES, VIDEO_FORMATS } from '../shared/settings'
-import type { ChannelOptions, FeedVideo, Subscription } from '../shared/types'
+import type { ChannelOptions, FeedKind, FeedVideo, Subscription } from '../shared/types'
 import { thumbnailUrl } from '../shared/videoId'
 
 const KEEP_PER_CHANNEL = 100
@@ -75,10 +75,10 @@ export class ChannelStore {
       (SELECT id FROM feed WHERE channelId = ? ORDER BY published DESC LIMIT ${KEEP_PER_CHANNEL})`).run(id, id)
   }
 
-  feed(limit: number, shorts: boolean): FeedVideo[] {
+  feed(kind: FeedKind, limit: number): FeedVideo[] {
     return this.db.prepare(`
       SELECT feed.*, channels.name FROM feed JOIN channels ON channels.id = feed.channelId
-      ${shorts ? '' : 'WHERE feed.short = 0'} ORDER BY published DESC LIMIT ?`).all(limit).map(toFeedVideo)
+      WHERE feed.short = ? ORDER BY published DESC LIMIT ?`).all(kind === 'shorts' ? 1 : 0, limit).map(toFeedVideo)
   }
 
   /** New videos of auto-download channels that nothing has been decided about, oldest first. */
