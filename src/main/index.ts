@@ -11,6 +11,7 @@ import { KeepNewest } from './keepNewest'
 import { Library } from './library'
 import { serveFile } from './media'
 import { Connection } from './network/connection'
+import { PostReader } from './posts'
 import { Queue } from './queue'
 import { Subscriptions } from './subscriptions'
 import { Thumbnails } from './thumbnails'
@@ -86,6 +87,7 @@ async function start(): Promise<void> {
     online,
     onHold: (reason) => subscriptions.setHold(reason)
   })
+  const posts = new PostReader((url, init) => web.fetch(url, init))
   const everyMinute = (): void => {
     void subscriptions.checkIfDue()
     void autoDownload.run() // Space may have been freed, or a stream may have ended.
@@ -108,7 +110,7 @@ async function start(): Promise<void> {
     return path ? serveFile(path, request.headers.get('Range')) : new Response(null, { status: 404 })
   })
 
-  registerIpc({ db, library, queue, subscriptions, autoDownload, keepNewest, ytdlp, connection, session: web })
+  registerIpc({ db, library, queue, subscriptions, autoDownload, keepNewest, posts, ytdlp, connection, session: web })
   // The window must not load anything before its traffic goes through the gateway.
   await connection.start()
   await connection.attach(web)

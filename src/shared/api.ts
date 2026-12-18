@@ -1,7 +1,7 @@
 import type { DownloadOptions, Settings } from './settings'
 import type {
   ChannelOptions, ChannelPage, ChannelTab, CommentSort, ConnectionStatus, DownloadState, FeedKind, FeedVideo, FolderCheck, HistoryEntry,
-  ImportResult, LibraryVideo, MoveState, NetworkInterface, PublicAddress, ScanResult, Subscription, SubscriptionStatus,
+  ImportResult, LibraryVideo, MoveState, NetworkInterface, PostsPage, PublicAddress, ScanResult, Subscription, SubscriptionStatus,
   VideoComment, VideoDetails, VideoSummary
 } from './types'
 
@@ -37,6 +37,8 @@ export interface Methods {
 
   /** The channel is given by its ID or @handle. */
   channel(ref: string, tab: ChannelTab, page: number): Promise<ChannelPage>
+  /** Community posts, newest first. */
+  posts(ref: string, next: string | null): Promise<PostsPage>
   subscriptions(): Promise<Subscription[]>
   subscribe(id: string, name: string): Promise<void>
   unsubscribe(id: string): Promise<void>
@@ -74,7 +76,7 @@ export const METHODS = Object.keys({
   search: 1, details: 1, comments: 1, library: 1, openExternally: 1, showInFolder: 1,
   deleteVideo: 1, forgetMissing: 1, scanFolder: 1, moveVideos: 1, stopMoving: 1,
   history: 1, saveProgress: 1, setPlaying: 1, removeFromHistory: 1, clearHistory: 1,
-  channel: 1, subscriptions: 1, subscribe: 1, unsubscribe: 1, updateSubscription: 1, downloadLatest: 1,
+  channel: 1, posts: 1, subscriptions: 1, subscribe: 1, unsubscribe: 1, updateSubscription: 1, downloadLatest: 1,
   feed: 1, checkFeeds: 1, subscriptionStatus: 1, importFreeTube: 1,
   downloads: 1, startDownload: 1, pauseDownload: 1, resumeDownload: 1, cancelDownload: 1,
   getSettings: 1, setSettings: 1, pickFolder: 1, checkFolder: 1, toolVersion: 1,

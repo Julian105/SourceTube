@@ -14,6 +14,7 @@ import type { KeepNewest } from './keepNewest'
 import type { Library } from './library'
 import type { Connection } from './network/connection'
 import { listInterfaces } from './network/health'
+import { isPostsToken, type PostReader } from './posts'
 import type { Queue } from './queue'
 import type { Subscriptions } from './subscriptions'
 import { currentWindow } from './window'
@@ -26,13 +27,14 @@ interface Services {
   subscriptions: Subscriptions
   autoDownload: AutoDownload
   keepNewest: KeepNewest
+  posts: PostReader
   ytdlp: Ytdlp
   connection: Connection
   session: Session
 }
 
 /** Answers the interface. Arguments are checked here, because types do not exist at run time. */
-export function registerIpc({ db, library, queue, subscriptions, autoDownload, keepNewest, ytdlp, connection, session }: Services): void {
+export function registerIpc({ db, library, queue, subscriptions, autoDownload, keepNewest, posts, ytdlp, connection, session }: Services): void {
   const requireId = (id: unknown): string => {
     if (!isVideoId(id)) throw new Error('That is not a valid video ID.')
     return id
@@ -76,6 +78,11 @@ export function registerIpc({ db, library, queue, subscriptions, autoDownload, k
     channel: (ref, tab, page) => {
       if (!isChannelRef(ref)) throw new Error('That is not a valid channel.')
       return ytdlp.channel(ref, CHANNEL_TABS.includes(tab) ? tab : 'videos', Math.min(50, Math.max(1, Number(page) || 1)))
+    },
+    posts: async (ref, next) => {
+      if (!isChannelRef(ref)) throw new Error('That is not a valid channel.')
+      connection.assertUsable()
+      return posts.read(ref, isPostsToken(next) ? next : null)
     },
     subscriptions: async () => db.channels.list(),
     subscribe: async (id, name) => subscriptions.subscribe(requireChannel(id), String(name).slice(0, 200)),

@@ -134,6 +134,26 @@ export interface ChannelPage {
   more: boolean
 }
 
+/** A community post. Times and numbers are as YouTube words them. */
+export interface Post {
+  id: string
+  author: string
+  text: string
+  time: string
+  likes: string
+  pictures: string[]
+  video: VideoSummary | null
+  /** Title of a linked playlist. */
+  playlist: string | null
+  poll: { choices: string[]; votes: string } | null
+}
+
+export interface PostsPage {
+  posts: Post[]
+  /** Asks for the following page. null: that was all. */
+  next: string | null
+}
+
 /** What can be set for each subscribed channel. */
 export interface ChannelOptions {
   /** Download new videos automatically. */
