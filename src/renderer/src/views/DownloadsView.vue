@@ -1,12 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import DownloadButtons from '../components/DownloadButtons.vue'
 import ProgressRow from '../components/ProgressRow.vue'
-import VideoCard from '../components/VideoCard.vue'
-import { openVideo, store } from '../store'
-
-const finished = computed(() => store.library.filter((video) => !video.missing))
-const missing = computed(() => store.library.length - finished.value.length)
+import { go, openVideo, store } from '../store'
 </script>
 
 <template>
@@ -21,11 +16,8 @@ const missing = computed(() => store.library.length - finished.value.length)
       <DownloadButtons :item="item" />
     </li>
   </ul>
-  <p v-if="!store.library.length && !store.downloads.length" class="meta">Nothing here yet. Search for a video and download it.</p>
-  <div class="grid">
-    <VideoCard v-for="video in finished" :key="video.id" :video="video" />
-  </div>
-  <p v-if="missing" class="meta">
-    {{ missing }} downloaded {{ missing === 1 ? 'video is' : 'videos are' }} hidden because the file was moved or deleted, or its drive is not connected.
-  </p>
+  <template v-else>
+    <p class="meta">Nothing is downloading. Finished videos are in your library.</p>
+    <button @click="go({ name: 'library' })">Open library</button>
+  </template>
 </template>

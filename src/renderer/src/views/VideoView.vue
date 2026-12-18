@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { DownloadOptions } from '../../../shared/settings'
 import type { VideoDetails, VideoSummary } from '../../../shared/types'
+import ConfirmButton from '../components/ConfirmButton.vue'
 import DownloadButtons from '../components/DownloadButtons.vue'
+import LocalPlayer from '../components/LocalPlayer.vue'
 import OptionFields from '../components/OptionFields.vue'
 import ProgressRow from '../components/ProgressRow.vue'
 import { bytes, views } from '../format'
@@ -46,19 +48,23 @@ async function act(action: () => Promise<void>): Promise<void> {
 }
 const start = (): Promise<void> => act(() => download(online.value ?? props.video, overrides.value))
 const openExternally = (): Promise<void> => window.api.openExternally(props.video.id)
+const remove = async (): Promise<void> => {
+  await window.api.deleteVideo(props.video.id)
+  playError.value = false
+}
 const showInFolder = (): Promise<void> => window.api.showInFolder(props.video.id)
 
 // A downloaded video needs no network at all.
-onMounted(() => {
-  if (!saved.value) void load()
-})
+watch(() => !saved.value, (needed) => {
+  if (needed && !online.value) void load()
+}, { immediate: true })
 </script>
 
 <template>
   <article class="watch">
     <div class="stage">
       <template v-if="saved">
-        <video :src="`media://video/${saved.id}`" :poster="saved.thumbnail" controls autoplay @error="playError = true"></video>
+        <LocalPlayer :video="saved" @error="playError = true" />
       </template>
       <template v-else>
         <img :src="video.thumbnail" alt="" />
@@ -81,6 +87,7 @@ onMounted(() => {
     <div v-if="saved" class="actions">
       <button @click="act(openExternally)">Open in video player</button>
       <button @click="act(showInFolder)">Show in folder</button>
+      <ConfirmButton label="Delete" question="Delete this video from disk?" confirm="Delete" @confirm="act(remove)" />
     </div>
     <details v-else-if="options && !info.live && !current" class="override">
       <summary>Options for this download</summary>

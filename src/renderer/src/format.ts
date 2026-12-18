@@ -36,3 +36,5 @@ export function status(item: DownloadState, blocked: boolean): string {
   if (item.eta !== null) parts.push(`${duration(item.eta)} left`)
   return parts.join(' · ')
 }
+
+export const count = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? '' : 's'}`

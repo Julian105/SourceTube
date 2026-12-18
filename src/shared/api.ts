@@ -1,6 +1,7 @@
 import type { DownloadOptions, Settings } from './settings'
 import type {
-  ConnectionStatus, DownloadState, FolderCheck, LibraryVideo, NetworkInterface, PublicAddress, VideoDetails, VideoSummary
+  ConnectionStatus, DownloadState, FolderCheck, HistoryEntry, LibraryVideo, MoveState, NetworkInterface, PublicAddress, VideoDetails,
+  VideoSummary
 } from './types'
 
 /**
@@ -14,6 +15,18 @@ export interface Methods {
   library(): Promise<LibraryVideo[]>
   openExternally(id: string): Promise<void>
   showInFolder(id: string): Promise<void>
+  /** Deletes the file from disk for good. */
+  deleteVideo(id: string): Promise<void>
+  /** Drops library entries whose file is gone. */
+  forgetMissing(): Promise<void>
+  /** Moves the videos in this folder to the current download folder. Reports through the "move" event. */
+  moveVideos(from: string): Promise<void>
+  stopMoving(): Promise<void>
+
+  history(): Promise<HistoryEntry[]>
+  saveProgress(id: string, position: number, duration: number): Promise<void>
+  removeFromHistory(id: string): Promise<void>
+  clearHistory(): Promise<void>
 
   downloads(): Promise<DownloadState[]>
   startDownload(video: VideoSummary, overrides?: Partial<DownloadOptions>): Promise<void>
@@ -37,6 +50,8 @@ export interface Methods {
 
 export const METHODS = Object.keys({
   search: 1, details: 1, library: 1, openExternally: 1, showInFolder: 1,
+  deleteVideo: 1, forgetMissing: 1, moveVideos: 1, stopMoving: 1,
+  history: 1, saveProgress: 1, removeFromHistory: 1, clearHistory: 1,
   downloads: 1, startDownload: 1, pauseDownload: 1, resumeDownload: 1, cancelDownload: 1,
   getSettings: 1, setSettings: 1, pickFolder: 1, checkFolder: 1, toolVersion: 1,
   connectionStatus: 1, networkInterfaces: 1, publicAddress: 1
@@ -47,6 +62,7 @@ export interface Events {
   downloads: DownloadState[]
   library: null
   connection: ConnectionStatus
+  move: MoveState
 }
 
 export interface Api extends Methods {

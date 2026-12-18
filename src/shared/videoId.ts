@@ -2,6 +2,8 @@ const ID = /^[\w-]{11}$/
 
 export const isVideoId = (value: unknown): value is string => typeof value === 'string' && ID.test(value)
 
+export const thumbnailUrl = (id: string): string => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`
+
 /** Returns the video ID if the text is a YouTube link, otherwise null. */
 export function videoIdFromUrl(text: string): string | null {
   const trimmed = text.trim()

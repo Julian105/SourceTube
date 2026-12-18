@@ -5,6 +5,7 @@ import { isVideoId } from '../shared/videoId'
 import { Database } from './db'
 import { startJob } from './downloadJob'
 import { registerIpc } from './ipc'
+import { Library } from './library'
 import { serveFile } from './media'
 import { Connection } from './network/connection'
 import { Queue } from './queue'
@@ -31,6 +32,11 @@ async function start(): Promise<void> {
   })
   const ytdlp = new Ytdlp(connection, () => db.settings())
   const thumbnails = new Thumbnails(join(data, 'thumbnails'), web)
+  const library = new Library(db, {
+    removeThumbnail: (id) => thumbnails.remove(id),
+    onChange: () => send('library', null),
+    onMove: (state) => send('move', state)
+  })
   const queue = new Queue({
     store: db,
     startJob: (id, options, report) => startJob(ytdlp, id, options, report),
@@ -59,7 +65,7 @@ async function start(): Promise<void> {
     return path ? serveFile(path, request.headers.get('Range')) : new Response(null, { status: 404 })
   })
 
-  registerIpc({ db, queue, ytdlp, connection, session: web })
+  registerIpc({ db, library, queue, ytdlp, connection, session: web })
   // The window must not load anything before its traffic goes through the gateway.
   await connection.start()
   await connection.attach(web)

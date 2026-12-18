@@ -1,9 +1,9 @@
 import { existsSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { cleanSettings, type DownloadOptions, type Settings } from '../shared/settings'
-import type { LibraryVideo, VideoSummary } from '../shared/types'
+import type { HistoryEntry, LibraryVideo, VideoSummary } from '../shared/types'
 
-export type StoredVideo = Omit<LibraryVideo, 'missing' | 'thumbnail' | 'live'>
+export type StoredVideo = Omit<LibraryVideo, 'missing' | 'thumbnail' | 'live' | 'position' | 'watched'>
 
 export interface QueuedDownload {
   video: VideoSummary
@@ -28,6 +28,10 @@ const MIGRATIONS = [
   `CREATE TABLE queue (
      position INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE,
      video TEXT NOT NULL, options TEXT NOT NULL, status TEXT NOT NULL, error TEXT
+   );`,
+  // 3. Kept apart from videos, so that a deleted video stays in the history.
+  `CREATE TABLE history (
+     id TEXT PRIMARY KEY, video TEXT NOT NULL, position REAL NOT NULL, watched INTEGER NOT NULL, watchedAt INTEGER NOT NULL
    );`
 ]
 
@@ -95,20 +99,54 @@ export class Database {
   }
 
   videos(): LibraryVideo[] {
-    return this.db.prepare('SELECT * FROM videos ORDER BY downloadedAt DESC').all().map(toVideo)
+    return this.db.prepare(`${SELECT_VIDEOS} ORDER BY downloadedAt DESC`).all().map(toVideo)
   }
 
   video(id: string): LibraryVideo | null {
-    const row = this.db.prepare('SELECT * FROM videos WHERE id = ?').get(id)
+    const row = this.db.prepare(`${SELECT_VIDEOS} WHERE videos.id = ?`).get(id)
     return row ? toVideo(row) : null
   }
+
+  removeVideo(id: string): void {
+    this.db.prepare('DELETE FROM videos WHERE id = ?').run(id)
+  }
+
+  setFilePath(id: string, filePath: string): void {
+    this.db.prepare('UPDATE videos SET filePath = ? WHERE id = ?').run(filePath, id)
+  }
+
+  history(): HistoryEntry[] {
+    return this.db.prepare('SELECT * FROM history ORDER BY watchedAt DESC LIMIT 1000').all().map((row) => ({
+      video: JSON.parse(row.video as string) as VideoSummary,
+      position: row.position as number,
+      watched: Boolean(row.watched),
+      watchedAt: row.watchedAt as number
+    }))
+  }
+
+  saveHistory({ video, position, watched, watchedAt }: HistoryEntry): void {
+    this.db.prepare('INSERT OR REPLACE INTO history (id, video, position, watched, watchedAt) VALUES (?, ?, ?, ?, ?)')
+      .run(video.id, JSON.stringify(video), position, watched ? 1 : 0, watchedAt)
+  }
+
+  removeFromHistory(id: string): void {
+    this.db.prepare('DELETE FROM history WHERE id = ?').run(id)
+  }
+
+  clearHistory(): void {
+    this.db.exec('DELETE FROM history')
+  }
 }
+
+const SELECT_VIDEOS = 'SELECT videos.*, history.position, history.watched FROM videos LEFT JOIN history ON history.id = videos.id'
 
 function toVideo(row: Record<string, unknown>): LibraryVideo {
   const stored = row as unknown as StoredVideo
   return {
     ...stored,
     audioOnly: Boolean(row.audioOnly),
+    position: (row.position as number | null) ?? 0,
+    watched: Boolean(row.watched),
     live: false,
     thumbnail: `media://thumb/${stored.id}`,
     missing: !existsSync(stored.filePath)

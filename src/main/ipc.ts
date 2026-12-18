@@ -5,6 +5,7 @@ import type { LibraryVideo } from '../shared/types'
 import { isVideoId } from '../shared/videoId'
 import type { Database } from './db'
 import { checkFolder } from './folder'
+import type { Library } from './library'
 import type { Connection } from './network/connection'
 import { listInterfaces } from './network/health'
 import type { Queue } from './queue'
@@ -13,6 +14,7 @@ import type { Ytdlp } from './ytdlp'
 
 interface Services {
   db: Database
+  library: Library
   queue: Queue
   ytdlp: Ytdlp
   connection: Connection
@@ -20,7 +22,7 @@ interface Services {
 }
 
 /** Answers the interface. Arguments are checked here, because types do not exist at run time. */
-export function registerIpc({ db, queue, ytdlp, connection, session }: Services): void {
+export function registerIpc({ db, library, queue, ytdlp, connection, session }: Services): void {
   const requireId = (id: unknown): string => {
     if (!isVideoId(id)) throw new Error('That is not a valid video ID.')
     return id
@@ -40,6 +42,16 @@ export function registerIpc({ db, queue, ytdlp, connection, session }: Services)
       if (error) throw new Error(error)
     },
     showInFolder: async (id) => shell.showItemInFolder(requireVideo(id).filePath),
+
+    deleteVideo: (id) => library.remove(requireId(id)),
+    forgetMissing: async () => library.forgetMissing(),
+    moveVideos: (from) => library.move(String(from), db.settings().folder),
+    stopMoving: async () => library.stopMoving(),
+
+    history: async () => db.history(),
+    saveProgress: async (id, position, duration) => library.saveProgress(requireId(id), Number(position), Number(duration)),
+    removeFromHistory: async (id) => db.removeFromHistory(requireId(id)),
+    clearHistory: async () => db.clearHistory(),
 
     downloads: async () => queue.list(),
     startDownload: async (video, overrides) => {

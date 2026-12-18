@@ -102,3 +102,16 @@ section:last-child { border: 0; }
 .connection .up { color: #4fb873; }
 .connection .down { color: var(--error); }
 .connection .plain { color: var(--muted); }
+
+.seen { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--accent); }
+.item { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.item .card { width: 100%; }
+.item > button:not(.card), .item .confirm button { padding: 3px 10px; font-size: 0.87rem; }
+.item > button:not(.card) { margin-top: auto; }
+.confirm { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.danger { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.tools { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+.move { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 12px; }
+.move p { margin: 0; }
+.move code { overflow-wrap: anywhere; }
+.day { max-width: none; border: 0; padding: 0; }

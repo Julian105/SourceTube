@@ -1,9 +1,9 @@
 import { computed, reactive, toRaw, watchEffect } from 'vue'
 import type { DownloadOptions, Settings } from '../../shared/settings'
-import type { ConnectionStatus, DownloadState, LibraryVideo, VideoSummary } from '../../shared/types'
-import { videoIdFromUrl } from '../../shared/videoId'
+import type { ConnectionStatus, DownloadState, LibraryVideo, MoveState, VideoSummary } from '../../shared/types'
+import { thumbnailUrl, videoIdFromUrl } from '../../shared/videoId'
 
-export type Page = { name: 'search' } | { name: 'downloads' } | { name: 'settings' } | { name: 'video'; video: VideoSummary }
+export type Page = { name: 'search' | 'downloads' | 'library' | 'history' | 'settings' } | { name: 'video'; video: VideoSummary }
 
 export const store = reactive({
   page: { name: 'search' } as Page,
@@ -12,6 +12,7 @@ export const store = reactive({
   connection: null as ConnectionStatus | null,
   downloads: [] as DownloadState[],
   library: [] as LibraryVideo[],
+  move: null as MoveState | null,
   query: '',
   results: [] as VideoSummary[],
   resultsPage: 0,
@@ -29,12 +30,14 @@ export const errorText = (error: unknown): string =>
 
 const plain = <T>(value: T): T => JSON.parse(JSON.stringify(toRaw(value))) as T
 
+export async function refreshLibrary(): Promise<void> {
+  store.library = await window.api.library()
+}
+
 export async function init(): Promise<void> {
-  const refreshLibrary = async (): Promise<void> => {
-    store.library = await window.api.library()
-  }
   window.api.on('downloads', (downloads) => (store.downloads = downloads))
   window.api.on('library', () => void refreshLibrary())
+  window.api.on('move', (state) => (store.move = state))
   window.api.on('connection', (status) => (store.connection = status))
   // Notices files that were moved or deleted outside the app.
   window.addEventListener('focus', () => void refreshLibrary())
@@ -67,7 +70,7 @@ export async function runSearch(text: string): Promise<void> {
   if (id) {
     openVideo({
       id, title: '', channel: '', duration: null, viewCount: null, live: false,
-      thumbnail: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`
+      thumbnail: thumbnailUrl(id)
     })
     return
   }

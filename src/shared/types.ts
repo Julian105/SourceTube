@@ -22,6 +22,25 @@ export interface LibraryVideo extends VideoDetails {
   downloadedAt: number
   /** The file was moved or deleted outside the app. */
   missing: boolean
+  /** Where to continue watching, in seconds. */
+  position: number
+  watched: boolean
+}
+
+export interface HistoryEntry {
+  video: VideoSummary
+  position: number
+  /** Seen to the end (or nearly). */
+  watched: boolean
+  watchedAt: number
+}
+
+/** Progress of moving videos to another folder. */
+export interface MoveState {
+  running: boolean
+  done: number
+  total: number
+  error: string | null
 }
 
 export type DownloadStatus = 'queued' | 'downloading' | 'processing' | 'paused' | 'error'

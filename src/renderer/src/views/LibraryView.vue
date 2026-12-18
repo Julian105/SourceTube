@@ -1,0 +1,73 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import type { LibraryVideo } from '../../../shared/types'
+import ConfirmButton from '../components/ConfirmButton.vue'
+import VideoCard from '../components/VideoCard.vue'
+import { bytes, count } from '../format'
+import { errorText, store } from '../store'
+
+const SORTS: Record<string, { label: string; compare: (a: LibraryVideo, b: LibraryVideo) => number }> = {
+  newest: { label: 'Newest download', compare: (a, b) => b.downloadedAt - a.downloadedAt },
+  oldest: { label: 'Oldest download', compare: (a, b) => a.downloadedAt - b.downloadedAt },
+  largest: { label: 'Largest file', compare: (a, b) => b.fileSize - a.fileSize },
+  title: { label: 'Title', compare: (a, b) => a.title.localeCompare(b.title) },
+  channel: { label: 'Channel', compare: (a, b) => a.channel.localeCompare(b.channel) || b.downloadedAt - a.downloadedAt }
+}
+const sort = ref('newest')
+const filter = ref('')
+const free = ref<number | null>(null)
+const problem = ref('')
+
+const present = computed(() => store.library.filter((video) => !video.missing))
+const missing = computed(() => store.library.length - present.value.length)
+const used = computed(() => present.value.reduce((sum, video) => sum + video.fileSize, 0))
+const shown = computed(() => {
+  const words = filter.value.toLowerCase().split(/\s+/).filter(Boolean)
+  return present.value
+    .filter((video) => words.every((word) => `${video.title} ${video.channel}`.toLowerCase().includes(word)))
+    .sort(SORTS[sort.value]!.compare)
+})
+
+watch([() => store.settings?.folder, used], async ([folder]) => {
+  if (folder) free.value = (await window.api.checkFolder(folder)).freeBytes
+}, { immediate: true })
+
+async function act(action: () => Promise<void>): Promise<void> {
+  problem.value = ''
+  try {
+    await action()
+  } catch (error) {
+    problem.value = errorText(error)
+  }
+}
+const remove = (id: string): Promise<void> => act(() => window.api.deleteVideo(id))
+const forget = (): Promise<void> => act(() => window.api.forgetMissing())
+</script>
+
+<template>
+  <h1>Library</h1>
+  <p v-if="!store.library.length" class="meta">No videos yet. Search for one and download it.</p>
+  <template v-else>
+    <p class="meta">
+      {{ count(present.length, 'video') }} using {{ bytes(used) }}<template v-if="free !== null">, {{ bytes(free) }} free on the download drive</template>
+    </p>
+    <div class="tools">
+      <input v-model="filter" class="text" type="search" aria-label="Filter the library" placeholder="Filter by title or channel" />
+      <select v-model="sort" aria-label="Sort by">
+        <option v-for="(item, key) in SORTS" :key="key" :value="key">{{ item.label }}</option>
+      </select>
+    </div>
+    <p v-if="problem" class="error" role="alert">{{ problem }}</p>
+    <div class="grid">
+      <div v-for="video in shown" :key="video.id" class="item">
+        <VideoCard :video="video" in-library />
+        <ConfirmButton label="Delete" question="Delete file?" confirm="Delete" @confirm="remove(video.id)" />
+      </div>
+    </div>
+    <p v-if="present.length && !shown.length">No videos match “{{ filter }}”.</p>
+    <div v-if="missing" class="move">
+      <p class="meta">{{ count(missing, 'video') }} hidden: the file was moved or deleted outside SourceTube, or its drive is not connected.</p>
+      <ConfirmButton label="Remove from library" question="Remove these entries? Reconnecting the drive will not bring them back." confirm="Remove" @confirm="forget" />
+    </div>
+  </template>
+</template>

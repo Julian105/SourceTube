@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import type { DownloadOptions, Settings } from '../shared/settings'
 import type { VideoDetails, VideoSummary } from '../shared/types'
+import { thumbnailUrl } from '../shared/videoId'
 
 export const INFO_PREFIX = 'ST-INFO|'
 export const PROGRESS_PREFIX = 'ST-PROGRESS|'
@@ -19,7 +20,7 @@ export function parseSummary(entry: Json): VideoSummary {
     channel: str(entry.channel) || str(entry.uploader),
     duration: num(entry.duration),
     viewCount: num(entry.view_count),
-    thumbnail: `https://i.ytimg.com/vi/${str(entry.id)}/mqdefault.jpg`,
+    thumbnail: thumbnailUrl(str(entry.id)),
     live: ['is_live', 'is_upcoming', 'post_live'].includes(entry.live_status)
   }
 }
