@@ -81,6 +81,36 @@ describe('queue', () => {
     queue.resume('a')
     expect(statuses(queue)).toEqual(['a:downloading'])
   })
+  it('plans to retry failed automatic downloads, at most three times, even across restarts', async () => {
+    const later = Date.now() + 31 * 60_000
+    let queue = makeQueue()
+    queue.add(video('a'), options, true)
+    for (let tries = 0; tries < 3; tries++) {
+      jobs.get('a')!.fail('Could not reach YouTube.')
+      await tick()
+      queue = makeQueue()
+      expect(queue.due()).toEqual([])
+      expect(queue.due(later)).toEqual(['a'])
+      queue.retry('a')
+      expect(statuses(queue)).toEqual(['a:downloading'])
+    }
+    jobs.get('a')!.fail('Could not reach YouTube.')
+    await tick()
+    expect(queue.due(later)).toEqual([])
+    queue.resume('a') // By hand: starts counting again.
+    jobs.get('a')!.fail('Could not reach YouTube.')
+    await tick()
+    expect(queue.due(later)).toEqual(['a'])
+  })
+  it('does not retry private videos, or downloads you started yourself', async () => {
+    const queue = makeQueue()
+    queue.add(video('a'), options, true)
+    queue.add(video('b'), options)
+    jobs.get('a')!.fail('Private video')
+    jobs.get('b')!.fail('Could not reach YouTube.')
+    await tick()
+    expect(queue.due(Infinity)).toEqual([])
+  })
   it('pauses, frees the slot, resumes and cancels', async () => {
     const queue = makeQueue()
     for (const id of ['a', 'b', 'c']) queue.add(video(id), options)

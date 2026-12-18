@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { DownloadState } from '../../../shared/types'
-import { status } from '../format'
+import { clock, status } from '../format'
 import { store } from '../store'
 
 defineProps<{ item: DownloadState }>()
@@ -14,5 +14,6 @@ defineProps<{ item: DownloadState }>()
       <div :style="{ width: `${(item.progress ?? 0) * 100}%` }"></div>
     </div>
     <p :class="item.status === 'error' ? 'error' : 'meta'">{{ status(item, store.connection?.blocked ?? false) }}</p>
+    <p v-if="item.status === 'error' && item.retryAt" class="meta">SourceTube tries again by itself at about {{ clock(item.retryAt) }}.</p>
   </div>
 </template>

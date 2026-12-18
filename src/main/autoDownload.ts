@@ -1,19 +1,18 @@
 import { downloadOptions, type DownloadOptions, type Settings } from '../shared/settings'
 import type { ChannelOptions, FolderCheck, ImportResult, VideoDetails, VideoSummary } from '../shared/types'
 import type { ChannelStore } from './channelStore'
+import type { Queue } from './queue'
+import { isPermanent } from './ytdlpFormat'
 
 /** Only a few at a time, so that free space is checked again before each further one. */
 const MAX_WAITING = 3
 const TRY_AGAIN_AFTER = 30 * 60_000
 const MAX_FAILURES = 3
-const PERMANENT = /private|members|join this channel|removed|unavailable|not available|terminated|confirm your age|age-restricted/i
-/** YouTube words its rate limit like a missing video. */
-const TEMPORARY = /bot check|try again|limit/i
 
 interface AutoDownloadOptions {
   store: Pick<ChannelStore, 'candidates' | 'decide' | 'get'>
   settings(): Settings
-  queue: { add(video: VideoSummary, options: DownloadOptions, auto?: boolean): void; has(id: string): boolean; unfinished(): number }
+  queue: Pick<Queue, 'add' | 'has' | 'unfinished' | 'due' | 'retry'>
   inLibrary(id: string): boolean
   details(id: string): Promise<VideoDetails>
   /** Regular videos of a channel, newest first, with their lengths. */
@@ -69,6 +68,12 @@ export class AutoDownload {
   private async pass(): Promise<void> {
     let hold: string | null = null
     let failures = 0
+    for (const id of this.o.queue.due()) {
+      if (!this.o.online() || this.o.queue.unfinished() >= MAX_WAITING) break
+      hold = await this.noSpace(this.o.settings())
+      if (hold) break
+      this.o.queue.retry(id)
+    }
     for (const { video, options } of this.o.store.candidates()) {
       if (this.o.inLibrary(video.id) || this.o.queue.has(video.id) || (video.short && options.skipShorts)) {
         this.o.store.decide(video.id, 'skipped')
@@ -85,7 +90,7 @@ export class AutoDownload {
         details = await this.o.details(video.id)
         failures = 0
       } catch (error) {
-        if (PERMANENT.test(String(error)) && !TEMPORARY.test(String(error))) this.o.store.decide(video.id, 'skipped')
+        if (isPermanent(String(error))) this.o.store.decide(video.id, 'skipped')
         else {
           failures++
           this.postpone(video.id)

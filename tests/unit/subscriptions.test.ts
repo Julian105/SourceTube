@@ -171,6 +171,8 @@ describe('automatic downloads', () => {
   let looked: string[]
   let auto: AutoDownload
   let newest: FeedVideo[]
+  let due: string[]
+  let retried: string[]
 
   beforeEach(() => {
     queue = new Map()
@@ -179,11 +181,13 @@ describe('automatic downloads', () => {
     hold = null
     looked = []
     newest = []
+    due = []
+    retried = []
     store.add(A, 'A')
     auto = new AutoDownload({
       store,
       settings: () => defaultSettings(dir),
-      queue: { add: (video, options) => queue.set(video.id, options), has: (id) => queue.has(id), unfinished: () => queue.size },
+      queue: { add: (video, options) => queue.set(video.id, options), has: (id) => queue.has(id), unfinished: () => queue.size, due: () => due, retry: (id) => retried.push(id) },
       inLibrary: (id) => id === 'have',
       details: async (id) => {
         looked.push(id)
@@ -237,6 +241,17 @@ describe('automatic downloads', () => {
     free = 50e9
     await auto.run()
     expect([...queue.keys()]).toEqual(['new'])
+    expect(hold).toBeNull()
+  })
+  it('retries failed downloads, but not while the disk is nearly full', async () => {
+    due = ['failed']
+    free = 5e9
+    await auto.run()
+    expect(retried).toEqual([])
+    expect(hold).toMatch(/less than 10 GB/)
+    free = 50e9
+    await auto.run()
+    expect(retried).toEqual(['failed'])
     expect(hold).toBeNull()
   })
   it('fetches the latest videos on request', async () => {

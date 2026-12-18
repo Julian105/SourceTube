@@ -73,6 +73,10 @@ export interface DownloadState extends DownloadProgress {
   auto: boolean
   status: DownloadStatus
   error: string | null
+  /** How often it was tried again without being asked. */
+  retries: number
+  /** When a failed automatic download is tried again. null: not by itself. */
+  retryAt: number | null
 }
 
 export interface FolderCheck {

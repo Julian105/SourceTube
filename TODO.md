@@ -8,6 +8,7 @@
 - [x] Step 4, subscriptions: channel pages, new videos, FreeTube import, auto-download per channel
 - [x] Download the latest 1, 3, 5 or 10 videos of a channel
 - [x] Per channel: keep only the newest videos
+- [x] Failed automatic downloads are tried again after 30 minutes, up to 3 times
 
 ## Step 5: Extras
 - [ ] File name templates, and an optional folder per channel

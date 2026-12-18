@@ -2,6 +2,10 @@ import type { DownloadOptions } from '../shared/settings'
 import type { DownloadProgress, DownloadState, VideoSummary } from '../shared/types'
 import type { QueuedDownload, StoredVideo } from './db'
 import { removePartialFiles, type DownloadJob, type ReportProgress } from './downloadJob'
+import { isPermanent } from './ytdlpFormat'
+
+const RETRY_AFTER = 30 * 60_000
+const MAX_RETRIES = 3
 
 const NO_PROGRESS: DownloadProgress = { progress: null, downloadedBytes: 0, totalBytes: null, speed: null, eta: null }
 
@@ -49,7 +53,7 @@ export class Queue {
   add(video: VideoSummary, options: DownloadOptions, auto = false): void {
     const existing = this.entries.get(video.id)
     if (existing && (existing.state.status !== 'error' || existing.halting)) return
-    const entry = newEntry({ video, options, auto, status: 'queued', error: null })
+    const entry = newEntry({ video, options, auto, status: 'queued', error: null, retries: 0, retryAt: null })
     this.entries.set(video.id, entry)
     this.save(entry)
     this.next()
@@ -65,6 +69,21 @@ export class Queue {
   resume(id: string): void {
     const entry = this.entries.get(id)
     if (!entry || entry.halting || !['paused', 'error'].includes(entry.state.status)) return
+    entry.state.retries = 0
+    this.setStatus(entry, 'queued')
+    this.next()
+  }
+
+  /** Failed automatic downloads whose time to be tried again has come. */
+  due(now = Date.now()): string[] {
+    return this.list().filter(({ status, retryAt }) => status === 'error' && retryAt !== null && retryAt <= now)
+      .map((state) => state.video.id)
+  }
+
+  retry(id: string): void {
+    const entry = this.entries.get(id)
+    if (entry?.state.status !== 'error' || entry.halting) return
+    entry.state.retries++
     this.setStatus(entry, 'queued')
     this.next()
   }
@@ -144,14 +163,16 @@ export class Queue {
   }
 
   private setStatus(entry: Entry, status: 'queued' | 'paused' | 'error', error: string | null = null): void {
-    Object.assign(entry.state, { status, error, speed: null, eta: null })
+    const { auto, retries } = entry.state
+    const again = status === 'error' && auto && retries < MAX_RETRIES && !isPermanent(error ?? '')
+    Object.assign(entry.state, { status, error, speed: null, eta: null, retryAt: again ? Date.now() + RETRY_AFTER : null })
     this.save(entry)
     this.notify()
   }
 
   private save({ state }: Entry): void {
     const status = state.status === 'paused' || state.status === 'error' ? state.status : 'queued'
-    this.o.store.saveQueued({ video: state.video, options: state.options, auto: state.auto, status, error: state.error })
+    this.o.store.saveQueued({ video: state.video, options: state.options, auto: state.auto, status, error: state.error, retries: state.retries, retryAt: state.retryAt })
   }
 
   /** Progress arrives many times a second; the window needs far fewer updates. */

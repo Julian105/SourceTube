@@ -149,6 +149,12 @@ export function parseProgress(line: string): ProgressLine | null {
 
 export const isBotCheck = (stderr: string): boolean => /not a bot/i.test(stderr)
 
+const PERMANENT = /private|members|join this channel|removed|unavailable|not available|terminated|confirm your age|age-restricted/i
+/** YouTube words its rate limit like a missing video. */
+const TEMPORARY = /bot check|try again|limit|rejected the download/i
+/** Whether trying the same video again later is pointless. */
+export const isPermanent = (error: string): boolean => PERMANENT.test(error) && !TEMPORARY.test(error)
+
 /** Turns yt-dlp's stderr into one readable sentence. */
 export function readableError(stderr: string): string {
   const errors = stderr.split('\n').filter((line) => line.startsWith('ERROR:'))

@@ -12,6 +12,8 @@ export interface QueuedDownload {
   auto: boolean
   status: 'queued' | 'paused' | 'error'
   error: string | null
+  retries: number
+  retryAt: number | null
 }
 
 /**
@@ -48,7 +50,10 @@ const MIGRATIONS = [
    CREATE INDEX feed_by_date ON feed (published);`,
   // 5. Which videos auto-download fetched. Earlier ones count as chosen by hand, so they are never deleted automatically.
   `ALTER TABLE videos ADD COLUMN auto INTEGER NOT NULL DEFAULT 0;
-   ALTER TABLE queue ADD COLUMN auto INTEGER NOT NULL DEFAULT 0;`
+   ALTER TABLE queue ADD COLUMN auto INTEGER NOT NULL DEFAULT 0;`,
+  // 6. Failed automatic downloads are tried again.
+  `ALTER TABLE queue ADD COLUMN retries INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE queue ADD COLUMN retryAt INTEGER;`
 ]
 
 export class Database {
@@ -93,15 +98,18 @@ export class Database {
       options: JSON.parse(row.options as string) as DownloadOptions,
       auto: Boolean(row.auto),
       status: row.status as QueuedDownload['status'],
-      error: row.error as string | null
+      error: row.error as string | null,
+      retries: row.retries as number,
+      retryAt: row.retryAt as number | null
     }))
   }
 
-  saveQueued({ video, options, auto, status, error }: QueuedDownload): void {
+  saveQueued({ video, options, auto, status, error, retries, retryAt }: QueuedDownload): void {
     this.db.prepare(`
-      INSERT INTO queue (id, video, options, auto, status, error) VALUES (?, ?, ?, ?, ?, ?)
-      ON CONFLICT (id) DO UPDATE SET video = excluded.video, options = excluded.options, auto = excluded.auto, status = excluded.status, error = excluded.error
-    `).run(video.id, JSON.stringify(video), JSON.stringify(options), auto ? 1 : 0, status, error)
+      INSERT INTO queue (id, video, options, auto, status, error, retries, retryAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (id) DO UPDATE SET video = excluded.video, options = excluded.options, auto = excluded.auto, status = excluded.status, error = excluded.error,
+        retries = excluded.retries, retryAt = excluded.retryAt
+    `).run(video.id, JSON.stringify(video), JSON.stringify(options), auto ? 1 : 0, status, error, retries, retryAt)
   }
 
   removeQueued(id: string): void {
