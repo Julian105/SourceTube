@@ -23,6 +23,7 @@ Needs `yt-dlp`, `ffmpeg` and Node.js 22 or newer.
 - `src/main/scan.ts`: finding downloaded videos by the ID in their file name
 - `src/main/subscriptions.ts`: checking channels; `feeds.ts`: reading YouTube's RSS; `channelStore.ts`: storing both
 - `src/main/autoDownload.ts`: which new videos are downloaded, and when
+- `src/main/keepNewest.ts`: which old automatic downloads are deleted, for channels set to keep only the newest
 - `src/main/db.ts`: storage. Change its structure only by adding a migration
 - `src/renderer/src`: the interface, one file per screen in `views`, shared state in `store`
 

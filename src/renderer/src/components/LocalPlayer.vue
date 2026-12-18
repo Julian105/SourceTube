@@ -26,9 +26,13 @@ const onTime = (): void => {
 }
 const onClose = (): void => void save()
 
-onMounted(() => window.addEventListener('beforeunload', onClose))
+onMounted(() => {
+  window.addEventListener('beforeunload', onClose)
+  void window.api.setPlaying(id, true)
+})
 onBeforeUnmount(() => {
   window.removeEventListener('beforeunload', onClose)
+  void window.api.setPlaying(id, false)
   void save().then(refreshLibrary)
 })
 </script>

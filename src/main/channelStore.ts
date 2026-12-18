@@ -1,18 +1,19 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { QUALITIES, VIDEO_FORMATS } from '../shared/settings'
-import type { ChannelOptions, FeedKind, FeedVideo, Subscription } from '../shared/types'
+import { LATEST_COUNTS, type ChannelOptions, type FeedKind, type FeedVideo, type Subscription } from '../shared/types'
 import { thumbnailUrl } from '../shared/videoId'
 
 const KEEP_PER_CHANNEL = 100
 
-const DEFAULTS: ChannelOptions = { auto: false, quality: null, videoFormat: null, skipShorts: true, maxMinutes: 0 }
+const DEFAULTS: ChannelOptions = { auto: false, quality: null, videoFormat: null, skipShorts: true, maxMinutes: 0, keepNewest: 0 }
 
 const VALID: Record<keyof ChannelOptions, (value: unknown) => boolean> = {
   auto: (v) => typeof v === 'boolean',
   quality: (v) => v === null || QUALITIES.includes(v as never),
   videoFormat: (v) => v === null || VIDEO_FORMATS.includes(v as never),
   skipShorts: (v) => typeof v === 'boolean',
-  maxMinutes: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 100_000
+  maxMinutes: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 100_000,
+  keepNewest: (v) => v === 0 || LATEST_COUNTS.includes(v as never)
 }
 
 export const cleanChannelOptions = (input: unknown): Partial<ChannelOptions> =>
@@ -53,9 +54,9 @@ export class ChannelStore {
   update(id: string, patch: Partial<ChannelOptions>, now = Date.now()): void {
     const current = this.get(id)
     if (!current) return
-    const { auto, quality, videoFormat, skipShorts, maxMinutes } = { ...current, ...patch }
+    const { auto, quality, videoFormat, skipShorts, maxMinutes, keepNewest } = { ...current, ...patch }
     this.db.prepare('UPDATE channels SET options = ? WHERE id = ?')
-      .run(JSON.stringify({ auto, quality, videoFormat, skipShorts, maxMinutes }), id)
+      .run(JSON.stringify({ auto, quality, videoFormat, skipShorts, maxMinutes, keepNewest }), id)
     // Only videos published from now on, never the whole back catalogue.
     if (auto && !current.auto) this.db.prepare('UPDATE channels SET autoSince = ? WHERE id = ?').run(now, id)
   }

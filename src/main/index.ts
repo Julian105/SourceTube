@@ -7,6 +7,7 @@ import { Database } from './db'
 import { startJob } from './downloadJob'
 import { checkFolder } from './folder'
 import { registerIpc } from './ipc'
+import { KeepNewest } from './keepNewest'
 import { Library } from './library'
 import { serveFile } from './media'
 import { Connection } from './network/connection'
@@ -42,6 +43,11 @@ async function start(): Promise<void> {
     onChange: () => send('library', null),
     onMove: (state) => send('move', state)
   })
+  const keepNewest = new KeepNewest({
+    channel: (id) => db.channels.get(id),
+    videos: () => db.videos(),
+    remove: (id) => library.remove(id)
+  })
   const queue = new Queue({
     store: db,
     startJob: (id, options, report) => startJob(ytdlp, id, options, report),
@@ -52,6 +58,8 @@ async function start(): Promise<void> {
       await thumbnails.save(video.id).catch(() => {}) // Cosmetic: never fail a finished download over it.
       db.addVideo(video)
       send('library', null)
+      // If it fails, for example while videos are being moved, the next download tries again.
+      if (video.auto && video.channelId) await keepNewest.run(video.channelId).catch((error: unknown) => console.error(error))
       setImmediate(() => void autoDownload.run()) // There is room for the next one.
     }
   })
@@ -100,7 +108,7 @@ async function start(): Promise<void> {
     return path ? serveFile(path, request.headers.get('Range')) : new Response(null, { status: 404 })
   })
 
-  registerIpc({ db, library, queue, subscriptions, autoDownload, ytdlp, connection, session: web })
+  registerIpc({ db, library, queue, subscriptions, autoDownload, keepNewest, ytdlp, connection, session: web })
   // The window must not load anything before its traffic goes through the gateway.
   await connection.start()
   await connection.attach(web)

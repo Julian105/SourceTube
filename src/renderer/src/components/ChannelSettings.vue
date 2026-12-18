@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { QUALITIES, VIDEO_FORMATS, type Quality, type VideoFormat } from '../../../shared/settings'
-import type { ChannelOptions, Subscription } from '../../../shared/types'
+import { LATEST_COUNTS, type ChannelOptions, type Subscription } from '../../../shared/types'
+import { count } from '../format'
 import { qualityLabels, videoFormatLabels } from '../labels'
 import { errorText, store, updateChannel } from '../store'
 
@@ -55,6 +56,17 @@ const minutes = (event: Event): number => Math.max(0, Math.round((event.target a
           <span class="meta">minutes, 0 for no limit</span>
         </span>
       </label>
+      <label class="field">
+        <span class="label">Keep only the newest</span>
+        <select :value="channel.keepNewest" @change="save({ keepNewest: Number(value($event)) })">
+          <option :value="0">Keep all</option>
+          <option v-for="n in LATEST_COUNTS" :key="n" :value="n">{{ count(n, 'video') }}</option>
+        </select>
+      </label>
+      <p v-if="channel.keepNewest" class="meta">
+        When a new video has been downloaded, older ones you have watched to the end are deleted from your disk.
+        Videos you haven't finished, and ones you downloaded yourself, always stay.
+      </p>
     </template>
     <p v-if="problem" class="error" role="alert">{{ problem }}</p>
   </div>

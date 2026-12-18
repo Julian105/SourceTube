@@ -9,6 +9,7 @@ export type StoredVideo = Omit<LibraryVideo, 'missing' | 'thumbnail' | 'live' | 
 export interface QueuedDownload {
   video: VideoSummary
   options: DownloadOptions
+  auto: boolean
   status: 'queued' | 'paused' | 'error'
   error: string | null
 }
@@ -44,7 +45,10 @@ const MIGRATIONS = [
      short INTEGER NOT NULL, views INTEGER, decision TEXT
    );
    CREATE INDEX feed_by_channel ON feed (channelId, published);
-   CREATE INDEX feed_by_date ON feed (published);`
+   CREATE INDEX feed_by_date ON feed (published);`,
+  // 5. Which videos auto-download fetched. Earlier ones count as chosen by hand, so they are never deleted automatically.
+  `ALTER TABLE videos ADD COLUMN auto INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE queue ADD COLUMN auto INTEGER NOT NULL DEFAULT 0;`
 ]
 
 export class Database {
@@ -87,16 +91,17 @@ export class Database {
     return this.db.prepare('SELECT * FROM queue ORDER BY position').all().map((row) => ({
       video: JSON.parse(row.video as string) as VideoSummary,
       options: JSON.parse(row.options as string) as DownloadOptions,
+      auto: Boolean(row.auto),
       status: row.status as QueuedDownload['status'],
       error: row.error as string | null
     }))
   }
 
-  saveQueued({ video, options, status, error }: QueuedDownload): void {
+  saveQueued({ video, options, auto, status, error }: QueuedDownload): void {
     this.db.prepare(`
-      INSERT INTO queue (id, video, options, status, error) VALUES (?, ?, ?, ?, ?)
-      ON CONFLICT (id) DO UPDATE SET video = excluded.video, options = excluded.options, status = excluded.status, error = excluded.error
-    `).run(video.id, JSON.stringify(video), JSON.stringify(options), status, error)
+      INSERT INTO queue (id, video, options, auto, status, error) VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT (id) DO UPDATE SET video = excluded.video, options = excluded.options, auto = excluded.auto, status = excluded.status, error = excluded.error
+    `).run(video.id, JSON.stringify(video), JSON.stringify(options), auto ? 1 : 0, status, error)
   }
 
   removeQueued(id: string): void {
@@ -106,10 +111,10 @@ export class Database {
   addVideo(v: StoredVideo): void {
     this.db.prepare(`
       INSERT OR REPLACE INTO videos
-        (id, title, channel, duration, viewCount, description, uploadDate, filePath, fileSize, audioOnly, downloadedAt, channelId)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (id, title, channel, duration, viewCount, description, uploadDate, filePath, fileSize, audioOnly, downloadedAt, channelId, auto)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(v.id, v.title, v.channel, v.duration, v.viewCount, v.description, v.uploadDate,
-      v.filePath, v.fileSize, v.audioOnly ? 1 : 0, v.downloadedAt, v.channelId ?? '')
+      v.filePath, v.fileSize, v.audioOnly ? 1 : 0, v.downloadedAt, v.channelId ?? '', v.auto ? 1 : 0)
   }
 
   videos(): LibraryVideo[] {
@@ -163,6 +168,7 @@ function toVideo(row: Record<string, unknown>): LibraryVideo {
   return {
     ...stored,
     audioOnly: Boolean(row.audioOnly),
+    auto: Boolean(row.auto),
     position: (row.position as number | null) ?? 0,
     watched: Boolean(row.watched),
     live: false,

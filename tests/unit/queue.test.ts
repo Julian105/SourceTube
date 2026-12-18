@@ -54,6 +54,15 @@ beforeEach(() => {
 })
 
 describe('queue', () => {
+  it('remembers across a restart which downloads were automatic', async () => {
+    makeQueue().add(video('a'), options, true)
+    const queue = makeQueue()
+    queue.add(video('b'), options)
+    queue.next()
+    for (const id of ['a', 'b']) jobs.get(id)!.finish()
+    await tick()
+    expect([db.video('a')!.auto, db.video('b')!.auto]).toEqual([true, false])
+  })
   it('respects the parallel limit and moves on when one finishes', async () => {
     const queue = makeQueue()
     for (const id of ['a', 'b', 'c']) queue.add(video(id), options)

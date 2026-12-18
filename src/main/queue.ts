@@ -46,10 +46,10 @@ export class Queue {
     return this.list().filter((state) => state.status !== 'paused' && state.status !== 'error').length
   }
 
-  add(video: VideoSummary, options: DownloadOptions): void {
+  add(video: VideoSummary, options: DownloadOptions, auto = false): void {
     const existing = this.entries.get(video.id)
     if (existing && (existing.state.status !== 'error' || existing.halting)) return
-    const entry = newEntry({ video, options, status: 'queued', error: null })
+    const entry = newEntry({ video, options, auto, status: 'queued', error: null })
     this.entries.set(video.id, entry)
     this.save(entry)
     this.next()
@@ -120,7 +120,7 @@ export class Queue {
     entry.ended = job.done.then(
       async (video) => {
         entry.job = null
-        await this.o.onFinished(video).catch((error: unknown) => console.error('Could not save the video', error))
+        await this.o.onFinished({ ...video, auto: state.auto }).catch((error: unknown) => console.error('Could not save the video', error))
         this.entries.delete(video.id)
         this.o.store.removeQueued(video.id)
       },
@@ -151,7 +151,7 @@ export class Queue {
 
   private save({ state }: Entry): void {
     const status = state.status === 'paused' || state.status === 'error' ? state.status : 'queued'
-    this.o.store.saveQueued({ video: state.video, options: state.options, status, error: state.error })
+    this.o.store.saveQueued({ video: state.video, options: state.options, auto: state.auto, status, error: state.error })
   }
 
   /** Progress arrives many times a second; the window needs far fewer updates. */

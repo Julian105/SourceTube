@@ -10,6 +10,7 @@ import type { AutoDownload } from './autoDownload'
 import { cleanChannelOptions } from './channelStore'
 import { checkFolder } from './folder'
 import { FREETUBE_FILES, readFreeTube } from './freetube'
+import type { KeepNewest } from './keepNewest'
 import type { Library } from './library'
 import type { Connection } from './network/connection'
 import { listInterfaces } from './network/health'
@@ -24,13 +25,14 @@ interface Services {
   queue: Queue
   subscriptions: Subscriptions
   autoDownload: AutoDownload
+  keepNewest: KeepNewest
   ytdlp: Ytdlp
   connection: Connection
   session: Session
 }
 
 /** Answers the interface. Arguments are checked here, because types do not exist at run time. */
-export function registerIpc({ db, library, queue, subscriptions, autoDownload, ytdlp, connection, session }: Services): void {
+export function registerIpc({ db, library, queue, subscriptions, autoDownload, keepNewest, ytdlp, connection, session }: Services): void {
   const requireId = (id: unknown): string => {
     if (!isVideoId(id)) throw new Error('That is not a valid video ID.')
     return id
@@ -67,6 +69,7 @@ export function registerIpc({ db, library, queue, subscriptions, autoDownload, y
 
     history: async () => db.history(),
     saveProgress: async (id, position, duration) => library.saveProgress(requireId(id), Number(position), Number(duration)),
+    setPlaying: async (id, playing) => keepNewest.setPlaying(requireId(id), playing === true),
     removeFromHistory: async (id) => db.removeFromHistory(requireId(id)),
     clearHistory: async () => db.clearHistory(),
 

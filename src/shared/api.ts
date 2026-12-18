@@ -30,6 +30,8 @@ export interface Methods {
 
   history(): Promise<HistoryEntry[]>
   saveProgress(id: string, position: number, duration: number): Promise<void>
+  /** The video that is open in the player is never deleted automatically. */
+  setPlaying(id: string, playing: boolean): Promise<void>
   removeFromHistory(id: string): Promise<void>
   clearHistory(): Promise<void>
 
@@ -71,7 +73,7 @@ export interface Methods {
 export const METHODS = Object.keys({
   search: 1, details: 1, comments: 1, library: 1, openExternally: 1, showInFolder: 1,
   deleteVideo: 1, forgetMissing: 1, scanFolder: 1, moveVideos: 1, stopMoving: 1,
-  history: 1, saveProgress: 1, removeFromHistory: 1, clearHistory: 1,
+  history: 1, saveProgress: 1, setPlaying: 1, removeFromHistory: 1, clearHistory: 1,
   channel: 1, subscriptions: 1, subscribe: 1, unsubscribe: 1, updateSubscription: 1, downloadLatest: 1,
   feed: 1, checkFeeds: 1, subscriptionStatus: 1, importFreeTube: 1,
   downloads: 1, startDownload: 1, pauseDownload: 1, resumeDownload: 1, cancelDownload: 1,

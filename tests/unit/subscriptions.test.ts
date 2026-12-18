@@ -7,10 +7,11 @@ import { cleanChannelOptions, type ChannelStore } from '../../src/main/channelSt
 import { Database } from '../../src/main/db'
 import { parseFeed } from '../../src/main/feeds'
 import { parseFreeTube } from '../../src/main/freetube'
+import { KeepNewest } from '../../src/main/keepNewest'
 import { Subscriptions } from '../../src/main/subscriptions'
 import { channelFromText } from '../../src/shared/channel'
 import { defaultSettings, type DownloadOptions } from '../../src/shared/settings'
-import type { FeedVideo, SubscriptionStatus, VideoDetails } from '../../src/shared/types'
+import type { FeedVideo, LibraryVideo, SubscriptionStatus, VideoDetails } from '../../src/shared/types'
 
 const A = `UC${'a'.repeat(22)}`
 const B = `UC${'b'.repeat(22)}`
@@ -105,6 +106,59 @@ describe('checking feeds', () => {
     await make(count, 0).subs.checkIfDue()
     await make(count, 60, () => false).subs.checkIfDue()
     expect(requests).toBe(2)
+  })
+})
+
+describe('keeping only the newest', () => {
+  const video = (id: string, day: number, extra: Partial<LibraryVideo> = {}): LibraryVideo => ({
+    ...item(id, 0), description: '', uploadDate: `2026010${day}`, filePath: '/x', fileSize: 1, audioOnly: false,
+    downloadedAt: day, missing: false, position: 0, watched: true, auto: true, ...extra
+  })
+  let library: LibraryVideo[]
+  let keep: KeepNewest
+  beforeEach(() => {
+    store.add(A, 'A')
+    keep = new KeepNewest({
+      channel: (id) => store.get(id),
+      videos: () => library,
+      remove: async (id) => { library = library.filter((v) => v.id !== id) }
+    })
+  })
+  const left = async (): Promise<string[]> => {
+    await keep.run(A)
+    return library.map((v) => v.id)
+  }
+
+  it('deletes nothing by default, or once auto-download is off', async () => {
+    library = [video('1', 1), video('2', 2)]
+    store.update(A, { auto: true })
+    expect(await left()).toEqual(['1', '2'])
+    store.update(A, { auto: false, keepNewest: 1 })
+    expect(await left()).toEqual(['1', '2'])
+  })
+  it('deletes watched videos beyond the limit, oldest first by upload date', async () => {
+    library = [video('2', 2, { downloadedAt: 99 }), video('4', 4), video('1', 1), video('3', 3)]
+    store.update(A, { auto: true, keepNewest: 3 })
+    expect(await left()).toEqual(['2', '4', '3'])
+  })
+  it('keeps unfinished, hand-picked and other channels\' videos, and does not count them', async () => {
+    library = [
+      video('new', 9, { watched: false }), video('old', 1), video('unfinished', 2, { watched: false, position: 30 }),
+      video('mine', 8, { auto: false }), video('gone', 7, { missing: true }), video('undated', 1, { uploadDate: null }),
+      video('other', 1, { channelId: B }), video('second', 6)
+    ]
+    store.update(A, { auto: true, keepNewest: 3 })
+    expect(await left()).toEqual(['new', 'unfinished', 'mine', 'gone', 'undated', 'other', 'second'])
+  })
+  it('leaves the video you are watching alone', async () => {
+    library = [video('1', 1), video('2', 2), video('3', 3)]
+    store.update(A, { auto: true, keepNewest: 1 })
+    keep.setPlaying('2', true)
+    keep.setPlaying('1', true)
+    keep.setPlaying('2', false) // Arrives late, after the next one has started.
+    expect(await left()).toEqual(['1', '3'])
+    keep.setPlaying('1', false)
+    expect(await left()).toEqual(['3'])
   })
 })
 

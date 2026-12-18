@@ -13,7 +13,7 @@ const TEMPORARY = /bot check|try again|limit/i
 interface AutoDownloadOptions {
   store: Pick<ChannelStore, 'candidates' | 'decide' | 'get'>
   settings(): Settings
-  queue: { add(video: VideoSummary, options: DownloadOptions): void; has(id: string): boolean; unfinished(): number }
+  queue: { add(video: VideoSummary, options: DownloadOptions, auto?: boolean): void; has(id: string): boolean; unfinished(): number }
   inLibrary(id: string): boolean
   details(id: string): Promise<VideoDetails>
   /** Regular videos of a channel, newest first, with their lengths. */
@@ -96,7 +96,7 @@ export class AutoDownload {
       else if (options.maxMinutes && (details.duration ?? 0) > options.maxMinutes * 60) this.o.store.decide(video.id, 'skipped')
       else {
         this.o.store.decide(video.id, 'queued')
-        this.o.queue.add(details, withChannelOptions(settings, options))
+        this.o.queue.add(details, withChannelOptions(settings, options), true)
       }
     }
     this.o.onHold(hold)

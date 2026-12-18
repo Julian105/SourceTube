@@ -22,6 +22,8 @@ export interface LibraryVideo extends VideoDetails {
   fileSize: number
   audioOnly: boolean
   downloadedAt: number
+  /** Fetched by auto-download, not chosen by hand. */
+  auto?: boolean
   /** The file was moved or deleted outside the app. */
   missing: boolean
   /** Where to continue watching, in seconds. */
@@ -67,6 +69,8 @@ export interface DownloadProgress {
 export interface DownloadState extends DownloadProgress {
   video: VideoSummary
   options: DownloadOptions
+  /** Added by auto-download. */
+  auto: boolean
   status: DownloadStatus
   error: string | null
 }
@@ -136,6 +140,8 @@ export interface ChannelOptions {
   skipShorts: boolean
   /** 0: no limit. */
   maxMinutes: number
+  /** Delete older automatic downloads once watched. 0: keep all. */
+  keepNewest: number
 }
 
 export interface Subscription extends ChannelOptions {
@@ -166,4 +172,5 @@ export interface ImportResult {
   known: number
 }
 
+/** For downloading the latest videos, and for keeping only the newest. */
 export const LATEST_COUNTS = [1, 3, 5, 10]

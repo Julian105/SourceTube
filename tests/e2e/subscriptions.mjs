@@ -100,7 +100,7 @@ try {
   await page.waitForTimeout(300)
   await shot(page, 's4-latest')
   await page.evaluate(async () => { for (const d of await window.api.downloads()) await window.api.cancelDownload(d.video.id) })
-  await setLimit(2)
+  await setLimit(5)
   step(`latest videos on request: "${message}"`)
 
   // Pretend it was switched on a while ago, so that the newest real videos count as new.
@@ -108,6 +108,7 @@ try {
   const db = new DatabaseSync(join(root, 'profile', 'sourcetube.db'))
   const recent = db.prepare('SELECT id, title, published, short FROM feed WHERE channelId = ? ORDER BY published DESC LIMIT 10').all(BLENDER)
   db.prepare('UPDATE channels SET autoSince = ? WHERE id = ?').run(recent.at(-1).published - 1, BLENDER)
+  db.prepare('UPDATE feed SET decision = NULL WHERE channelId = ?').run(BLENDER) // Cancelled above.
   db.close()
   ;({ app, page } = await launch())
   await page.getByRole('heading', { name: 'Subscriptions' }).waitFor() // Now the start page.
@@ -118,21 +119,68 @@ try {
     look.close()
     return n
   }
+  const failed = new Map()
   for (let i = 0; undecided() || (await page.evaluate(() => window.api.downloads())).length; i++) {
-    assert.ok(i < 120, 'auto-download did not finish')
+    if (i >= 200) {
+      const left = await page.evaluate(() => window.api.downloads())
+      assert.fail(`auto-download did not finish: ${undecided()} undecided, ${JSON.stringify(left.map((d) => [d.video.id, d.status, d.error]))}`)
+    }
+    // YouTube sometimes hands out a server that does not exist. Retry, then do without that video.
+    for (const d of await page.evaluate(() => window.api.downloads())) {
+      if (d.status !== 'error') continue
+      const tries = (failed.get(d.video.id) ?? 0) + 1
+      failed.set(d.video.id, tries)
+      console.log(`note: ${d.video.id} failed (${d.error}), ${tries < 3 ? 'retrying' : 'left out'}`)
+      await page.evaluate(([id, retry]) => retry ? window.api.resumeDownload(id) : window.api.cancelDownload(id), [d.video.id, tries < 3])
+    }
     await page.waitForTimeout(2000)
   }
   const library = await page.evaluate(() => window.api.library())
-  assert.ok(library.length && library.every((v) => v.duration <= 120 && recent.some((r) => r.id === v.id)), JSON.stringify(library))
+  assert.ok(library.length && library.every((v) => v.duration <= 300 && recent.some((r) => r.id === v.id)), JSON.stringify(library))
   assert.equal(readdirSync(folder).filter((name) => !name.startsWith('.')).length, library.length)
-  step(`auto-download fetched ${library.length} of ${recent.length} new videos (the others are longer than 2 minutes)`)
+  step(`auto-download fetched ${library.length} of ${recent.length} new videos (the others are longer than 5 minutes, or failed)`)
 
   // A deleted video must stay deleted.
-  await page.evaluate((id) => window.api.deleteVideo(id), library[0].id)
+  const newest = recent.find((r) => library.some((v) => v.id === r.id)).id
+  await page.evaluate((id) => window.api.deleteVideo(id), newest)
   await page.evaluate(() => window.api.checkFeeds())
   await page.waitForTimeout(6000)
   assert.equal((await page.evaluate(() => window.api.downloads())).length, 0)
   step('a deleted video is not downloaded again')
+
+  // Keep only the newest: fetch the newest one again, with the older ones watched and one of them open in the player.
+  const older = library.filter((v) => v.id !== newest)
+  assert.ok(older.length >= 2, 'not enough recent videos to test this')
+  const names = () => readdirSync(folder).filter((name) => !name.startsWith('.'))
+  await page.evaluate((ids) => Promise.all(ids.map((id) => window.api.saveProgress(id, 100, 100))), older.map((v) => v.id))
+  await page.getByRole('button', { name: 'Subscriptions' }).click()
+  await page.getByRole('tab', { name: /^Channels/ }).click()
+  await page.locator('.channels').getByRole('button', { name: 'Blender', exact: true }).click()
+  await page.locator('.field', { hasText: 'Keep only the newest' }).locator('select').selectOption('1')
+  await page.getByText('When a new video has been downloaded').waitFor()
+  await page.waitForTimeout(1500)
+  await shot(page, 's5-keep-newest')
+  assert.equal(names().length, older.length, 'changing the setting must not delete anything')
+  await page.getByRole('button', { name: 'Library' }).click()
+  await page.locator('.card').first().click()
+  await page.locator('video').waitFor()
+  const open = (await page.locator('video').getAttribute('src')).split('/').pop()
+  await page.locator('video').evaluate((v) => v.pause())
+  await page.waitForTimeout(500)
+  await page.evaluate((id) => window.api.saveProgress(id, 100, 100), open) // Watched, but still open.
+  const edit = new DatabaseSync(join(root, 'profile', 'sourcetube.db'))
+  edit.prepare('UPDATE feed SET decision = NULL WHERE id = ?').run(newest)
+  edit.close()
+  await page.evaluate(() => window.api.checkFeeds())
+  const has = (id) => names().some((name) => name.includes(`[${id}]`))
+  for (let i = 0; !has(newest) || names().length > 2; i++) {
+    assert.ok(i < 60, `old videos were not deleted: ${names()}`)
+    await page.waitForTimeout(1000)
+  }
+  await page.waitForTimeout(1500)
+  assert.ok(has(open) && has(newest) && names().length === 2, names().join())
+  assert.equal((await page.evaluate(() => window.api.library())).length, 2)
+  step(`keeping only the newest deleted ${older.length - 1} watched video, but not the one in the player`)
 
   if (library[1]) {
     await page.getByRole('button', { name: 'Library' }).click()
