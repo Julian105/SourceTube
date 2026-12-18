@@ -10,6 +10,7 @@ When one is decided, it moves to `TODO.md`.
 - Clicking the "SourceTube" text opens another window
 - Search for channels, like in FreeTube: results show the channel's icon and name, with a subscribe button
 - Setting (on/off): clicking a video starts the download directly, without pressing the red download button first
+- Media player: option to loop the video
 
 ## Noted earlier
 - AUR package, if other people use SourceTube
