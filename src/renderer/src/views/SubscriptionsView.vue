@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import type { FeedKind } from '../../../shared/types'
 import ImportFreeTube from '../components/ImportFreeTube.vue'
+import TabBar from '../components/TabBar.vue'
 import VideoCard from '../components/VideoCard.vue'
 import { ago, count } from '../format'
 import { errorText, openChannel, showMoreFeed, subs } from '../store'
@@ -9,6 +10,9 @@ import { errorText, openChannel, showMoreFeed, subs } from '../store'
 const tab = ref<FeedKind | 'channels'>('videos')
 const feed = computed(() => (tab.value === 'channels' ? [] : subs[tab.value]))
 const more = computed(() => tab.value !== 'channels' && feed.value.length >= subs.limits[tab.value])
+const tabs = computed<[FeedKind | 'channels', string][]>(() => [
+  ['videos', 'Videos'], ['shorts', 'Shorts'], ['channels', `Channels (${subs.channels.length})`]
+])
 const problem = ref('')
 const failed = computed(() => subs.channels.filter((channel) => channel.error).length)
 const summary = computed(() => {
@@ -32,7 +36,15 @@ const showMore = (): Promise<void> => act(async () => {
 </script>
 
 <template>
-  <h1>Subscriptions</h1>
+  <header class="page-head">
+    <h1>Subscriptions</h1>
+    <template v-if="subs.channels.length">
+      <span class="meta" role="status">{{ summary }}</span>
+      <button class="icon" aria-label="Check for new videos" title="Check for new videos" :disabled="subs.status?.checking" @click="check">
+        <svg viewBox="0 0 24 24" :class="{ turning: subs.status?.checking }"><path d="M19 12a7 7 0 1 1-2-5l2 2m0-5v5h-5" /></svg>
+      </button>
+    </template>
+  </header>
   <p v-if="problem" class="error" role="alert">{{ problem }}</p>
   <template v-if="!subs.channels.length">
     <p class="meta">No subscriptions yet. Open a video, select its channel and press Subscribe, or paste a channel link into the search bar.</p>
@@ -40,15 +52,8 @@ const showMore = (): Promise<void> => act(async () => {
   </template>
   <template v-else>
     <p v-if="subs.status?.hold" class="notice" role="status">{{ subs.status.hold }}</p>
-    <div class="tools">
-      <div class="tabs" role="group" aria-label="Show">
-        <button :aria-pressed="tab === 'videos'" @click="tab = 'videos'">Videos</button>
-        <button :aria-pressed="tab === 'shorts'" @click="tab = 'shorts'">Shorts</button>
-        <button :aria-pressed="tab === 'channels'" @click="tab = 'channels'">Channels ({{ subs.channels.length }})</button>
-      </div>
-      <button :disabled="subs.status?.checking" @click="check">Check now</button>
-      <span class="meta" role="status">{{ summary }}<template v-if="failed">. {{ count(failed, 'channel') }} could not be checked, see Channels</template></span>
-    </div>
+    <TabBar :tabs="tabs" :selected="tab" label="Subscriptions" @select="tab = $event" />
+    <p v-if="failed" class="meta">{{ count(failed, 'channel') }} could not be checked. See Channels for the reason.</p>
     <template v-if="tab !== 'channels'">
       <div class="grid">
         <VideoCard v-for="video in feed" :key="video.id" :video="video" :published="video.published" />

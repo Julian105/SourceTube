@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import type { ChannelPage, ChannelTab } from '../../../shared/types'
 import ChannelSettings from '../components/ChannelSettings.vue'
 import SubscribeButton from '../components/SubscribeButton.vue'
+import TabBar from '../components/TabBar.vue'
 import VideoCard from '../components/VideoCard.vue'
 import { channelById, errorText } from '../store'
 
@@ -64,9 +65,7 @@ onMounted(load)
     <summary>About this channel</summary>
     <p class="description">{{ info.description }}</p>
   </details>
-  <div class="tools tabs" role="group" aria-label="Show">
-    <button v-for="[key, label] in TABS" :key="key" :aria-pressed="tab === key" @click="choose(key)">{{ label }}</button>
-  </div>
+  <TabBar :tabs="TABS" :selected="tab" label="Channel" @select="choose" />
   <div class="grid">
     <VideoCard v-for="video in videos" :key="video.id" :video="video" />
   </div>
