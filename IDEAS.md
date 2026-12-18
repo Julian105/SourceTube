@@ -8,6 +8,7 @@ When one is decided, it moves to `TODO.md`.
 - Side UI elements scale with the window
 - Subscription feed: choose how many videos are displayed
 - Clicking the "SourceTube" text opens another window
+- Search for channels, like in FreeTube: results show the channel's icon and name, with a subscribe button
 
 ## Noted earlier
 - AUR package, if other people use SourceTube
