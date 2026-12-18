@@ -12,6 +12,8 @@
 - [x] Community tab on channel pages
 - [x] Step 5, extras: file name patterns, folder per channel, subtitles, thumbnail, details and chapters in the file, extra `yt-dlp` options
 - [x] Step 6, packaging: AppImage, menu entry and icon, notice when `yt-dlp` or `ffmpeg` is missing
+- [x] Themes: Solarized, Gruvbox, Nord, Dracula, Catppuccin
+- [x] Logo next to the "SourceTube" text
 
 Ideas for later and features on hold are in `IDEAS.md`.
 

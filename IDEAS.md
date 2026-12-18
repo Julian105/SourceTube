@@ -7,7 +7,6 @@ When one is decided, it moves to `TODO.md`.
 - Comments: replace the "Show more" button with a tab, like Videos and Shorts in the subscription feed
 - Side UI elements scale with the window
 - Subscription feed: choose how many videos are displayed
-- Logo next to the "SourceTube" text
 - Clicking the "SourceTube" text opens another window
 
 ## Noted earlier

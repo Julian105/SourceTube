@@ -19,7 +19,9 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 
 .topbar { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 0 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
 .icon { display: grid; place-items: center; padding: 7px; background: none; }
-.brand { width: 112px; font-size: 1.05rem; }
+.brand { display: flex; align-items: center; gap: 8px; width: 142px; font-size: 1.05rem; }
+.logo { width: 24px; height: 24px; stroke-width: 32; }
+.logo .play { fill: var(--accent); stroke: none; }
 .searchbar { display: flex; flex: 1; max-width: 640px; margin: 0 auto; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
 .searchbar:focus-within { border-color: var(--accent); }
 .searchbar input { flex: 1; min-width: 0; padding: 7px 12px; background: none; border: 0; outline: 0; }

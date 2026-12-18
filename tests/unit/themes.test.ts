@@ -37,6 +37,7 @@ describe('themes', () => {
     const used = new Set([...read('style.css').matchAll(/var\((--[\w-]+)\)/g)].map((match) => match[1]!))
     expect(Object.keys(palette).filter((key) => key.startsWith('--')).sort()).toEqual([...used].sort())
     for (const [text, behind] of READABLE) expect(contrast(palette[text]!, palette[behind]!), `${text} on ${behind}`).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(palette['--accent']!, palette['--panel']!), 'logo').toBeGreaterThanOrEqual(3) // Enough for shapes.
     // Decides how the system draws menus and scroll bars.
     expect(palette['color-scheme']).toBe(luminance(palette['--bg']!) > 0.5 ? 'light' : 'dark')
   })

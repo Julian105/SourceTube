@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { back, errorText, go, init, nav, runSearch, store } from './store'
+import AppLogo from './components/AppLogo.vue'
 import ConnectionBadge from './components/ConnectionBadge.vue'
 import MissingTools from './components/MissingTools.vue'
 import SubscriptionsView from './views/SubscriptionsView.vue'
@@ -23,7 +24,7 @@ onMounted(() => init().catch((error) => (startError.value = errorText(error))))
     <button class="icon" aria-label="Back" :disabled="!nav.history.length" @click="back">
       <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>
     </button>
-    <strong class="brand">SourceTube</strong>
+    <strong class="brand"><AppLogo />SourceTube</strong>
     <form class="searchbar" role="search" @submit.prevent="runSearch(text)">
       <input v-model="text" type="search" aria-label="Search" placeholder="Search, or paste a video or channel link" autofocus />
       <button class="icon" aria-label="Search">
