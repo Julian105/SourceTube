@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { checkFolder } from '../../src/main/folder'
 import { parseRange, serveFile } from '../../src/main/media'
-import { downloadArgs, expectedBytes, formatArgs, networkArgs, parseDetails, parseProgress, readableError } from '../../src/main/ytdlpFormat'
+import { commentArgs, downloadArgs, expectedBytes, formatArgs, networkArgs, parseComments, parseDetails, parseProgress, readableError } from '../../src/main/ytdlpFormat'
 import { cleanSettings, defaultSettings, type DownloadOptions } from '../../src/shared/settings'
 import { videoIdFromUrl } from '../../src/shared/videoId'
 
@@ -45,6 +45,15 @@ describe('yt-dlp', () => {
       finished: false, downloaded: 1024, total: 4096.5, speed: null, eta: 3
     })
     expect(parseProgress('something else')).toBeNull()
+  })
+  it('asks for replies only when wanted', () => {
+    expect(commentArgs('aqz-KE-bpKQ', 'top', 20, false)).toContain('youtube:max_comments=20,20,0,0;comment_sort=top')
+    expect(commentArgs('aqz-KE-bpKQ', 'new', 20, true)).toContain('youtube:max_comments=120,20,100,5;comment_sort=new')
+  })
+  it('reads comments, and copes with none', () => {
+    expect(parseComments({ comments: null })).toEqual([])
+    expect(parseComments({ comments: [{ id: 'a', parent: 'root', author: '@x', text: 'hi', like_count: 2 }, { id: 'a.b', parent: 'a' }] }))
+      .toMatchObject([{ id: 'a', parent: null, likes: 2, pinned: false }, { id: 'a.b', parent: 'a', author: 'Unknown', likes: 0 }])
   })
   it('passes network settings on', () => {
     const settings = defaultSettings('/v')

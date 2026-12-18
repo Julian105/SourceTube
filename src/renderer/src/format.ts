@@ -9,10 +9,13 @@ export function duration(seconds: number | null): string {
   return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
 }
 
+export const compact = (value: number): string =>
+  new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(value)
+
 export const views = (count: number | null): string =>
   count === null
     ? ''
-    : `${new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(count)} ${count === 1 ? 'view' : 'views'}`
+    : `${compact(count)} ${count === 1 ? 'view' : 'views'}`
 
 export function bytes(value: number): string {
   const units = ['B', 'KB', 'MB', 'GB', 'TB']

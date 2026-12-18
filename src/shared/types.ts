@@ -93,3 +93,21 @@ export interface NetworkInterface {
   address: string
   likelyVpn: boolean
 }
+
+export type CommentSort = 'top' | 'new'
+
+/** How many comments each press of "Show more" goes up to. yt-dlp starts from the beginning every time. */
+export const COMMENT_LIMITS = [20, 60, 150, 300]
+
+export interface VideoComment {
+  id: string
+  /** The comment this one replies to. */
+  parent: string | null
+  author: string
+  text: string
+  /** As YouTube words it, such as "2 years ago". */
+  time: string
+  likes: number
+  byCreator: boolean
+  pinned: boolean
+}

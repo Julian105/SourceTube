@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import type { DownloadOptions, Settings } from '../shared/settings'
-import type { VideoDetails, VideoSummary } from '../shared/types'
+import type { CommentSort, VideoComment, VideoDetails, VideoSummary } from '../shared/types'
 import { thumbnailUrl } from '../shared/videoId'
 
 export const INFO_PREFIX = 'ST-INFO|'
@@ -32,6 +32,32 @@ export function parseDetails(entry: Json): VideoDetails {
     description: str(entry.description),
     uploadDate: date ? `${date[1]}-${date[2]}-${date[3]}` : null
   }
+}
+
+const REPLIES_PER_COMMENT = 5
+
+export function commentArgs(id: string, sort: CommentSort, limit: number, replies: boolean): string[] {
+  const perComment = replies ? REPLIES_PER_COMMENT : 0
+  // In this order: everything, comments, replies, replies for each comment.
+  const max = [limit * (1 + perComment), limit, limit * perComment, perComment].join(',')
+  return [
+    '-J', '--no-playlist', '--skip-download', '--ignore-no-formats-error', '--write-comments',
+    '--extractor-args', `youtube:max_comments=${max};comment_sort=${sort}`,
+    '--', `https://www.youtube.com/watch?v=${id}`
+  ]
+}
+
+export function parseComments(entry: Json): VideoComment[] {
+  return ((entry.comments ?? []) as Json[]).map((comment) => ({
+    id: str(comment.id),
+    parent: comment.parent && comment.parent !== 'root' ? str(comment.parent) : null,
+    author: str(comment.author) || 'Unknown',
+    text: str(comment.text),
+    time: str(comment._time_text),
+    likes: num(comment.like_count) ?? 0,
+    byCreator: comment.author_is_uploader === true,
+    pinned: comment.is_pinned === true
+  }))
 }
 
 /** Format selection. Sorting (-S) never fails: it takes the closest match there is. */

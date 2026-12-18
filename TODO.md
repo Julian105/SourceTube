@@ -4,6 +4,7 @@
 - [x] Step 1, core loop: search, download with progress, play the local file
 - [x] Step 2, queue and privacy: pause, retry, resume after restart; Tor, VPN and proxy modes
 - [x] Step 3, library: delete, continue where you stopped, history, disk usage, move videos to a new folder, scan the folder
+- [x] Comments below the video, loaded only on request
 
 ## Step 4: Subscriptions and auto-download
 - [ ] Channel pages, with a Subscribe button

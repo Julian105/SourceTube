@@ -1,7 +1,7 @@
 import type { DownloadOptions, Settings } from './settings'
 import type {
-  ConnectionStatus, DownloadState, FolderCheck, HistoryEntry, LibraryVideo, MoveState, NetworkInterface, PublicAddress, ScanResult,
-  VideoDetails, VideoSummary
+  CommentSort, ConnectionStatus, DownloadState, FolderCheck, HistoryEntry, LibraryVideo, MoveState, NetworkInterface, PublicAddress, ScanResult,
+  VideoComment, VideoDetails, VideoSummary
 } from './types'
 
 /**
@@ -12,6 +12,8 @@ import type {
 export interface Methods {
   search(query: string, page: number): Promise<VideoSummary[]>
   details(id: string): Promise<VideoDetails>
+  /** The limit counts comments, not replies. */
+  comments(id: string, sort: CommentSort, limit: number, replies: boolean): Promise<VideoComment[]>
   library(): Promise<LibraryVideo[]>
   openExternally(id: string): Promise<void>
   showInFolder(id: string): Promise<void>
@@ -51,7 +53,7 @@ export interface Methods {
 }
 
 export const METHODS = Object.keys({
-  search: 1, details: 1, library: 1, openExternally: 1, showInFolder: 1,
+  search: 1, details: 1, comments: 1, library: 1, openExternally: 1, showInFolder: 1,
   deleteVideo: 1, forgetMissing: 1, scanFolder: 1, moveVideos: 1, stopMoving: 1,
   history: 1, saveProgress: 1, removeFromHistory: 1, clearHistory: 1,
   downloads: 1, startDownload: 1, pauseDownload: 1, resumeDownload: 1, cancelDownload: 1,

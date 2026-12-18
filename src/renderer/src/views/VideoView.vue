@@ -7,6 +7,7 @@ import DownloadButtons from '../components/DownloadButtons.vue'
 import LocalPlayer from '../components/LocalPlayer.vue'
 import OptionFields from '../components/OptionFields.vue'
 import ProgressRow from '../components/ProgressRow.vue'
+import VideoComments from '../components/VideoComments.vue'
 import { bytes, views } from '../format'
 import { download, errorText, store } from '../store'
 import { useVideo } from '../useVideo'
@@ -99,5 +100,6 @@ watch(() => !saved.value, (needed) => {
       <button @click="load">Try again</button>
     </template>
     <p v-else-if="info.description" class="description">{{ info.description }}</p>
+    <VideoComments v-if="!info.live" :id="video.id" />
   </article>
 </template>

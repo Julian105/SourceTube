@@ -2,9 +2,9 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { createInterface } from 'node:readline'
 import type { Settings } from '../shared/settings'
-import type { VideoDetails, VideoSummary } from '../shared/types'
+import type { CommentSort, VideoComment, VideoDetails, VideoSummary } from '../shared/types'
 import type { Connection } from './network/connection'
-import { isBotCheck, networkArgs, parseDetails, parseSummary, readableError } from './ytdlpFormat'
+import { commentArgs, isBotCheck, networkArgs, parseComments, parseDetails, parseSummary, readableError } from './ytdlpFormat'
 
 const PAGE_SIZE = 20
 const CACHE_MS = 10 * 60 * 1000
@@ -71,6 +71,12 @@ export class Ytdlp {
           '-J', '--no-playlist', '--ignore-no-formats-error', '--', `https://www.youtube.com/watch?v=${id}`
         ]))
       )
+    )
+  }
+
+  comments(id: string, sort: CommentSort, limit: number, replies: boolean): Promise<VideoComment[]> {
+    return this.cached(`comments:${id}:${sort}:${limit}:${replies}`, async () =>
+      parseComments(JSON.parse(await this.output(commentArgs(id, sort, limit, replies))))
     )
   }
 

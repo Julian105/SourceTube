@@ -1,7 +1,7 @@
 import { dialog, ipcMain, shell, type Session } from 'electron'
 import type { Methods } from '../shared/api'
 import { cleanSettings, downloadOptions } from '../shared/settings'
-import type { LibraryVideo } from '../shared/types'
+import { COMMENT_LIMITS, type LibraryVideo } from '../shared/types'
 import { isVideoId } from '../shared/videoId'
 import type { Database } from './db'
 import { checkFolder } from './folder'
@@ -36,6 +36,10 @@ export function registerIpc({ db, library, queue, ytdlp, connection, session }: 
   const methods: Methods = {
     search: (query, page) => ytdlp.search(String(query).trim().slice(0, 300), Math.min(10, Math.max(1, Number(page) || 1))),
     details: (id) => ytdlp.details(requireId(id)),
+    comments: (id, sort, limit, replies) => {
+      const allowed = COMMENT_LIMITS.includes(limit) ? limit : COMMENT_LIMITS[0]!
+      return ytdlp.comments(requireId(id), sort === 'new' ? 'new' : 'top', allowed, replies === true)
+    },
     library: async () => db.videos(),
     openExternally: async (id) => {
       const error = await shell.openPath(requireVideo(id).filePath)
