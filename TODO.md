@@ -11,9 +11,12 @@
 - [x] Failed automatic downloads are tried again after 30 minutes, up to 3 times
 - [x] Community tab on channel pages
 - [x] Step 5, extras: file name patterns, folder per channel, subtitles, thumbnail, details and chapters in the file, extra `yt-dlp` options
+- [x] Step 6, packaging: AppImage, menu entry and icon, notice when `yt-dlp` or `ffmpeg` is missing
 
-## Step 6: Packaging
-- [ ] AppImage with a menu entry, then an AUR package if wanted
+## Ideas
+- AUR package, if other people use SourceTube
+- Keep checking subscriptions in the background, with a tray icon
+- Chapters in the built-in player
 
 ## On hold
 - Tor downloads: search works, but YouTube refused every address tried

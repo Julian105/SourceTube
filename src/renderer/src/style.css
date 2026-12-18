@@ -100,6 +100,10 @@ section:last-child { border: 0; }
 .example { margin-left: 162px; overflow-wrap: anywhere; }
 .field .text.short { width: 90px; height: auto; }
 .notice { padding: 10px 14px; border-radius: 6px; background: var(--raised); border: 1px solid var(--error); }
+main > .notice { margin-bottom: 20px; }
+.tools-missing button { background: var(--bg); border-color: var(--line); }
+.tools-missing p { margin: 0 0 8px; }
+.tools-missing code { user-select: text; padding: 2px 6px; border-radius: 4px; background: var(--bg); }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .buttons p { flex-basis: 100%; margin: 0; }
 .sidebar .connection { margin-top: auto; }

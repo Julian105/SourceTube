@@ -5,6 +5,7 @@ import { isVideoId } from '../shared/videoId'
 import { AutoDownload } from './autoDownload'
 import { Database } from './db'
 import { startJob } from './downloadJob'
+import { cleanEnvironment } from './environment'
 import { checkFolder } from './folder'
 import { registerIpc } from './ipc'
 import { KeepNewest } from './keepNewest'
@@ -117,6 +118,8 @@ async function start(): Promise<void> {
   createWindow()
   everyMinute()
 }
+
+cleanEnvironment(process.env)
 
 // Look like a normal browser, instead of announcing SourceTube to every site.
 app.userAgentFallback = app.userAgentFallback.replace(/ (sourcetube|electron)\/\S+/gi, '')

@@ -1,8 +1,10 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
+import { cleanEnvironment } from '../../src/main/environment'
 import { checkFolder } from '../../src/main/folder'
+import { checkTools } from '../../src/main/tools'
 import { parseRange, serveFile } from '../../src/main/media'
 import { commentArgs, downloadArgs, embedArgs, expectedBytes, formatArgs, nameTemplate, networkArgs, parseComments, parseDetails, parseProgress, readableError } from '../../src/main/ytdlpFormat'
 import { extraArgsProblem, splitArgs } from '../../src/shared/extraArgs'
@@ -138,6 +140,24 @@ describe('serving files', () => {
     expect(response.headers.get('Content-Range')).toBe('bytes 2-4/10')
     expect(await response.text()).toBe('234')
     expect((await serveFile(join(dir, 'gone.mp4'), null)).status).toBe(404)
+  })
+})
+
+describe('programs on the system', () => {
+  it('removes what an AppImage adds to the environment', () => {
+    const env: Record<string, string | undefined> = {
+      APPDIR: '/tmp/.mount_x', PATH: '/tmp/.mount_x:/tmp/.mount_x/usr/sbin:/usr/bin', LD_LIBRARY_PATH: '/tmp/.mount_x/usr/lib',
+      XDG_DATA_DIRS: '/tmp/.mount_x/usr/share/:/usr/share', HOME: '/home/u'
+    }
+    cleanEnvironment(env, '/home/u')
+    expect(env).toEqual({ APPDIR: '/tmp/.mount_x', PATH: '/usr/bin:/home/u/.local/bin', XDG_DATA_DIRS: '/usr/share', HOME: '/home/u' })
+  })
+  it('names what is missing', () => {
+    const bin = join(dir, 'bin')
+    mkdirSync(bin)
+    expect(checkTools(bin)).toEqual({ missing: ['yt-dlp', 'ffmpeg'], recommended: ['deno'], install: null })
+    for (const name of ['yt-dlp', 'ffmpeg', 'apt']) writeFileSync(join(bin, name), '', { mode: 0o755 })
+    expect(checkTools(`/nope:${bin}`)).toMatchObject({ missing: ['ffprobe'], install: 'sudo apt install yt-dlp ffmpeg' })
   })
 })
 

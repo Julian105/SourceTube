@@ -93,6 +93,15 @@ export interface DownloadState extends DownloadProgress {
   retryAt: number | null
 }
 
+/** Programs SourceTube needs on the system. */
+export interface ToolCheck {
+  missing: string[]
+  /** Missing too, but not essential. */
+  recommended: string[]
+  /** The command that installs them here, if known. */
+  install: string | null
+}
+
 export interface FolderCheck {
   ok: boolean
   message: string | null

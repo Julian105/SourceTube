@@ -1,7 +1,7 @@
 import type { DownloadOptions, Settings } from './settings'
 import type {
   ChannelOptions, ChannelPage, ChannelTab, CommentSort, ConnectionStatus, DownloadState, FeedKind, FeedVideo, FolderCheck, HistoryEntry,
-  ImportResult, LibraryVideo, MoveState, NetworkInterface, PostsPage, PublicAddress, ScanResult, SubtitleTrack, Subscription, SubscriptionStatus,
+  ImportResult, LibraryVideo, MoveState, NetworkInterface, PostsPage, PublicAddress, ScanResult, SubtitleTrack, Subscription, SubscriptionStatus, ToolCheck,
   VideoComment, VideoDetails, VideoSummary
 } from './types'
 
@@ -67,6 +67,7 @@ export interface Methods {
   pickFolder(current: string): Promise<string | null>
   checkFolder(folder: string): Promise<FolderCheck>
   toolVersion(): Promise<string>
+  checkTools(): Promise<ToolCheck>
   /** Says what is wrong with extra yt-dlp arguments, or null. */
   checkExtraArgs(args: string): Promise<string | null>
 
@@ -83,7 +84,7 @@ export const METHODS = Object.keys({
   channel: 1, posts: 1, subscriptions: 1, subscribe: 1, unsubscribe: 1, updateSubscription: 1, downloadLatest: 1,
   feed: 1, checkFeeds: 1, subscriptionStatus: 1, importFreeTube: 1,
   downloads: 1, startDownload: 1, pauseDownload: 1, resumeDownload: 1, cancelDownload: 1,
-  getSettings: 1, setSettings: 1, pickFolder: 1, checkFolder: 1, toolVersion: 1, checkExtraArgs: 1,
+  getSettings: 1, setSettings: 1, pickFolder: 1, checkFolder: 1, toolVersion: 1, checkTools: 1, checkExtraArgs: 1,
   connectionStatus: 1, networkInterfaces: 1, publicAddress: 1
 } satisfies Record<keyof Methods, 1>) as (keyof Methods)[]
 

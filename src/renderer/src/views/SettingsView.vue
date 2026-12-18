@@ -9,9 +9,11 @@ import SubscriptionSettings from '../components/SubscriptionSettings.vue'
 import { errorText, saveSettings, store } from '../store'
 
 const version = ref('')
+const noDeno = ref(false)
 const problem = ref('')
 onMounted(async () => {
   try {
+    noDeno.value = (await window.api.checkTools()).recommended.includes('deno')
     version.value = await window.api.toolVersion()
   } catch (error) {
     problem.value = errorText(error)
@@ -59,6 +61,8 @@ onMounted(async () => {
       <h2>Downloader</h2>
       <p v-if="problem" class="error">{{ problem }}</p>
       <p v-else class="meta">yt-dlp {{ version || '…' }}</p>
+      <p class="meta">SourceTube uses the yt-dlp and ffmpeg installed on your system. Keep yt-dlp up to date: old versions often stop working with YouTube.</p>
+      <p v-if="noDeno" class="error">deno is not installed. yt-dlp uses it for YouTube, and without it downloads may fail or lack some formats.</p>
     </section>
   </template>
 </template>

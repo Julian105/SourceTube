@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { back, errorText, go, init, nav, runSearch, store } from './store'
 import ConnectionBadge from './components/ConnectionBadge.vue'
+import MissingTools from './components/MissingTools.vue'
 import SubscriptionsView from './views/SubscriptionsView.vue'
 import ChannelView from './views/ChannelView.vue'
 import SearchView from './views/SearchView.vue'
@@ -56,6 +57,7 @@ onMounted(() => init().catch((error) => (startError.value = errorText(error))))
 
   <main>
     <p v-if="startError" class="error" role="alert">SourceTube could not start properly. {{ startError }}</p>
+    <MissingTools />
     <p v-if="store.connection?.blocked" class="notice" role="status">
       <strong>No traffic is leaving the app.</strong> {{ store.connection.message }} Downloads continue once the connection is back.
     </p>

@@ -2,16 +2,34 @@
 
 Browse YouTube on Linux, download videos with `yt-dlp`, and watch the local files. Nothing is streamed.
 
-Needs `yt-dlp`, `ffmpeg` and Node.js 22 or newer.
+## You need yt-dlp and ffmpeg
 
-- `npm install`, then `npm start`: build and run the app
+**`yt-dlp` and `ffmpeg` are not included and must be installed on your system.** SourceTube cannot search or download without them, and tells you at the start if one is missing. `deno` is recommended: `yt-dlp` uses it for YouTube.
+
+- Arch: `sudo pacman -S yt-dlp ffmpeg deno`
+- Fedora: `sudo dnf install yt-dlp ffmpeg-free`
+- Debian and Ubuntu: `sudo apt install yt-dlp ffmpeg`. The `yt-dlp` there is often too old for YouTube; see the [yt-dlp installation guide](https://github.com/yt-dlp/yt-dlp/wiki/Installation) for a current one.
+
+Keep `yt-dlp` up to date: YouTube changes often, and old versions stop working.
+
+## Install
+
+Needs Node.js 22 or newer, only for building.
+
+- `npm install`, then `npm run install-app`: builds the app and puts it in your menu, in your home folder. Run it again after a change.
+- `npm run uninstall-app`: removes it again. Videos and settings stay.
+- `npm run package`: only builds the AppImage, into `dist`. It runs on its own: make it executable and start it.
+
+## Develop
+
+- `npm start`: build and run without installing
 - `npm run dev`: run with live reload
 - `npm run typecheck` and `npm test`: quick checks
 - `npm run test:e2e`: drives the real app against YouTube in a temporary profile
-
 - `npm run test:subscriptions`: the same for subscriptions and auto-download
 - `npm run test:posts`: the same for community posts
 - `npm run test:files`: the same for file names, subtitles and formats
+- `npm run test:package`: installs the AppImage into a throwaway home folder and starts it
 - `npm run test:vpn`: cuts a pretend VPN in an isolated network (no root needed)
 - `npm run test:tor`: records all connections in Tor mode and fails if any bypass Tor (needs `strace` and Tor)
 
@@ -29,6 +47,8 @@ Needs `yt-dlp`, `ffmpeg` and Node.js 22 or newer.
 - `src/main/posts.ts`: community posts, read from YouTube's own page
 - `src/main/subtitles.ts`: reads the subtitles inside a file for the built-in player
 - `src/shared/extraArgs.ts`: which extra `yt-dlp` options are refused
+- `src/main/tools.ts`: looks for yt-dlp and ffmpeg; `environment.ts`: keeps the AppImage's own libraries away from them
+- `electron-builder.yml`, `scripts/install.mjs`, `build`: packaging, menu entry and icon
 - `src/main/db.ts`: storage. Change its structure only by adding a migration
 - `src/renderer/src`: the interface, one file per screen in `views`, shared state in `store`
 

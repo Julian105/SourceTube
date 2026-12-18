@@ -1,0 +1,20 @@
+appId: io.github.julian105.sourcetube
+productName: SourceTube
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+electronLanguages: [en-US]
+toolsets:
+  # Needs no extra system library (libfuse2), and keeps Chromium's sandbox on.
+  appimage: 1.0.3
+linux:
+  target: AppImage
+  syncDesktopName: true
+  category: AudioVideo
+  icon: build/icon.png
+  artifactName: SourceTube-${version}-${arch}.AppImage
+npmRebuild: false
+publish: null

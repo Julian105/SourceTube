@@ -18,6 +18,7 @@ import { isPostsToken, type PostReader } from './posts'
 import type { Queue } from './queue'
 import { readSubtitles } from './subtitles'
 import type { Subscriptions } from './subscriptions'
+import { checkTools } from './tools'
 import { currentWindow } from './window'
 import type { Ytdlp } from './ytdlp'
 
@@ -148,6 +149,7 @@ export function registerIpc({ db, library, queue, subscriptions, autoDownload, k
     },
     checkFolder: (folder) => checkFolder(String(folder)),
     toolVersion: () => ytdlp.version(),
+    checkTools: async () => checkTools(),
     checkExtraArgs: (args) => ytdlp.checkExtraArgs(String(args)),
 
     connectionStatus: async () => connection.status(),
