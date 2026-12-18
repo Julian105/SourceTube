@@ -3,7 +3,7 @@ import { dialog, ipcMain, shell, type Session } from 'electron'
 import type { Methods } from '../shared/api'
 import { cleanSettings, downloadOptions } from '../shared/settings'
 import { isChannelId, isChannelRef } from '../shared/channel'
-import { CHANNEL_TABS, COMMENT_LIMITS, type LibraryVideo } from '../shared/types'
+import { CHANNEL_TABS, COMMENT_LIMITS, LATEST_COUNTS, type LibraryVideo } from '../shared/types'
 import { isVideoId } from '../shared/videoId'
 import type { Database } from './db'
 import type { AutoDownload } from './autoDownload'
@@ -80,6 +80,10 @@ export function registerIpc({ db, library, queue, subscriptions, autoDownload, y
     updateSubscription: async (id, patch) => {
       db.channels.update(requireChannel(id), cleanChannelOptions(patch))
       void autoDownload.run()
+    },
+    downloadLatest: (id, count) => {
+      if (!LATEST_COUNTS.includes(count)) throw new Error('That number of videos is not available.')
+      return autoDownload.downloadLatest(requireChannel(id), count)
     },
     feed: async (kind, limit) =>
       db.channels.feed(kind === 'shorts' ? 'shorts' : 'videos', Math.min(2000, Math.max(1, Number(limit) || 1))),

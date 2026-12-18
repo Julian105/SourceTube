@@ -165,3 +165,5 @@ export interface ImportResult {
   added: number
   known: number
 }
+
+export const LATEST_COUNTS = [1, 3, 5, 10]

@@ -116,6 +116,7 @@ describe('automatic downloads', () => {
   let hold: string | null
   let looked: string[]
   let auto: AutoDownload
+  let newest: FeedVideo[]
 
   beforeEach(() => {
     queue = new Map()
@@ -123,6 +124,7 @@ describe('automatic downloads', () => {
     free = 500e9
     hold = null
     looked = []
+    newest = []
     store.add(A, 'A')
     auto = new AutoDownload({
       store,
@@ -135,6 +137,7 @@ describe('automatic downloads', () => {
         if (result instanceof Error) throw result
         return { ...item(id, 0), description: '', uploadDate: null, duration: 60, ...result }
       },
+      newest: async () => newest,
       checkFolder: async () => ({ ok: true, message: null, freeBytes: free }),
       online: () => true,
       onHold: (reason) => (hold = reason)
@@ -181,6 +184,18 @@ describe('automatic downloads', () => {
     await auto.run()
     expect([...queue.keys()]).toEqual(['new'])
     expect(hold).toBeNull()
+  })
+  it('fetches the latest videos on request', async () => {
+    newest = [{ ...item('live', 9), live: true }, item('1', 8), item('have', 7), item('3', 6), item('4', 5)]
+    expect(await auto.downloadLatest(A, 3)).toEqual({ added: 2, known: 1 })
+    expect([...queue.keys()]).toEqual(['1', '3'])
+    expect(queue.get('1')).toMatchObject({ quality: '720' })
+  })
+  it('applies the channel\'s own limits to the latest videos', async () => {
+    store.update(A, { auto: true, quality: '480', maxMinutes: 10 }, NOW)
+    newest = [{ ...item('long', 3), duration: 601 }, { ...item('1', 2), duration: 600 }, item('2', 1)]
+    expect(await auto.downloadLatest(A, 1)).toEqual({ added: 1, known: 0 })
+    expect([...queue]).toMatchObject([['1', { quality: '480' }]])
   })
   it('queues only a few at a time', async () => {
     store.update(A, { auto: true }, NOW)

@@ -83,6 +83,26 @@ try {
   assert.equal((await page.evaluate(() => window.api.downloads())).length, 0)
   step('switching auto-download on downloads nothing old')
 
+  // The channel's length limit applies here too. Cancelled again, to keep the next part simple.
+  const setLimit = async (minutes) => {
+    await page.getByRole('spinbutton').fill(String(minutes))
+    await page.getByRole('spinbutton').blur()
+    await page.waitForTimeout(500)
+  }
+  await setLimit(6)
+  await page.locator('.latest select').selectOption('3')
+  await page.locator('.latest').getByRole('button', { name: 'Download' }).click()
+  await page.locator('.latest [role=status]').waitFor({ timeout: 30_000 })
+  const message = await page.locator('.latest [role=status]').innerText()
+  const latest = await page.evaluate(() => window.api.downloads())
+  assert.ok(latest.every((d) => d.video.duration <= 360 && d.options.quality === '480'), JSON.stringify(latest))
+  assert.ok(latest.length > 0 && message.startsWith(String(latest.length)), message)
+  await page.waitForTimeout(300)
+  await shot(page, 's4-latest')
+  await page.evaluate(async () => { for (const d of await window.api.downloads()) await window.api.cancelDownload(d.video.id) })
+  await setLimit(2)
+  step(`latest videos on request: "${message}"`)
+
   // Pretend it was switched on a while ago, so that the newest real videos count as new.
   await app.close()
   const db = new DatabaseSync(join(root, 'profile', 'sourcetube.db'))

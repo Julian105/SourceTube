@@ -39,6 +39,8 @@ export interface Methods {
   subscribe(id: string, name: string): Promise<void>
   unsubscribe(id: string): Promise<void>
   updateSubscription(id: string, patch: Partial<ChannelOptions>): Promise<void>
+  /** Downloads the newest regular videos of a channel, without Shorts and streams. */
+  downloadLatest(id: string, count: number): Promise<ImportResult>
   /** The newest videos of all subscribed channels. */
   feed(kind: FeedKind, limit: number): Promise<FeedVideo[]>
   checkFeeds(): Promise<void>
@@ -70,7 +72,7 @@ export const METHODS = Object.keys({
   search: 1, details: 1, comments: 1, library: 1, openExternally: 1, showInFolder: 1,
   deleteVideo: 1, forgetMissing: 1, scanFolder: 1, moveVideos: 1, stopMoving: 1,
   history: 1, saveProgress: 1, removeFromHistory: 1, clearHistory: 1,
-  channel: 1, subscriptions: 1, subscribe: 1, unsubscribe: 1, updateSubscription: 1,
+  channel: 1, subscriptions: 1, subscribe: 1, unsubscribe: 1, updateSubscription: 1, downloadLatest: 1,
   feed: 1, checkFeeds: 1, subscriptionStatus: 1, importFreeTube: 1,
   downloads: 1, startDownload: 1, pauseDownload: 1, resumeDownload: 1, cancelDownload: 1,
   getSettings: 1, setSettings: 1, pickFolder: 1, checkFolder: 1, toolVersion: 1,

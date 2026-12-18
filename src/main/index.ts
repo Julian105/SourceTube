@@ -73,6 +73,7 @@ async function start(): Promise<void> {
     queue,
     inLibrary: (id) => db.video(id) !== null,
     details: (id) => ytdlp.details(id),
+    newest: async (id) => (await ytdlp.channel(id, 'videos', 1)).videos,
     checkFolder,
     online,
     onHold: (reason) => subscriptions.setHold(reason)

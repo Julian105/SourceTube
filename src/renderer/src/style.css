@@ -152,3 +152,6 @@ section:last-child { border: 0; }
 .channel-head h1 { margin: 0; }
 .channel-settings { max-width: 720px; margin-bottom: 16px; }
 .channel-settings > .check { margin-bottom: 10px; }
+
+.latest { margin-bottom: 16px; }
+.latest select { margin-left: 8px; }

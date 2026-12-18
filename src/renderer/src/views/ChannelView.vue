@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import type { ChannelPage, ChannelTab } from '../../../shared/types'
 import ChannelSettings from '../components/ChannelSettings.vue'
+import DownloadLatest from '../components/DownloadLatest.vue'
 import SubscribeButton from '../components/SubscribeButton.vue'
 import TabBar from '../components/TabBar.vue'
 import VideoCard from '../components/VideoCard.vue'
@@ -61,6 +62,7 @@ onMounted(load)
     <SubscribeButton v-if="info.id" :id="info.id" :name="info.name || subscription?.name || ''" />
   </header>
   <ChannelSettings v-if="subscription" :channel="subscription" />
+  <DownloadLatest v-if="info.id" :channel="info.id" />
   <details v-if="info.description" class="override">
     <summary>About this channel</summary>
     <p class="description">{{ info.description }}</p>

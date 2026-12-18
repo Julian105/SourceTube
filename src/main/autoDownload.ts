@@ -1,5 +1,5 @@
 import { downloadOptions, type DownloadOptions, type Settings } from '../shared/settings'
-import type { ChannelOptions, FolderCheck, VideoDetails, VideoSummary } from '../shared/types'
+import type { ChannelOptions, FolderCheck, ImportResult, VideoDetails, VideoSummary } from '../shared/types'
 import type { ChannelStore } from './channelStore'
 
 /** Only a few at a time, so that free space is checked again before each further one. */
@@ -11,11 +11,13 @@ const PERMANENT = /private|members|join this channel|removed|unavailable|not ava
 const TEMPORARY = /bot check|try again|limit/i
 
 interface AutoDownloadOptions {
-  store: Pick<ChannelStore, 'candidates' | 'decide'>
+  store: Pick<ChannelStore, 'candidates' | 'decide' | 'get'>
   settings(): Settings
   queue: { add(video: VideoSummary, options: DownloadOptions): void; has(id: string): boolean; unfinished(): number }
   inLibrary(id: string): boolean
   details(id: string): Promise<VideoDetails>
+  /** Regular videos of a channel, newest first, with their lengths. */
+  newest(channelId: string): Promise<VideoSummary[]>
   checkFolder(folder: string): Promise<FolderCheck>
   online(): boolean
   onHold(reason: string | null): void
@@ -45,6 +47,23 @@ export class AutoDownload {
     } finally {
       this.running = false
     }
+  }
+
+  /** Asked for by hand, so it also fetches videos that are old, or that were deleted before. */
+  async downloadLatest(channelId: string, count: number): Promise<ImportResult> {
+    const channel = this.o.store.get(channelId)
+    const options = channel?.auto ? channel : null // Otherwise its settings are not visible on the page.
+    const limit = (options?.maxMinutes || Infinity) * 60
+    const videos = (await this.o.newest(channelId))
+      .filter((video) => !video.live && (video.duration ?? 0) <= limit)
+      .slice(0, count)
+    const wanted = videos.filter((video) => !this.o.inLibrary(video.id) && !this.o.queue.has(video.id))
+    const settings = this.o.settings()
+    for (const video of wanted) {
+      this.o.store.decide(video.id, 'queued')
+      this.o.queue.add(video, options ? withChannelOptions(settings, options) : downloadOptions(settings))
+    }
+    return { added: wanted.length, known: videos.length - wanted.length }
   }
 
   private async pass(): Promise<void> {
