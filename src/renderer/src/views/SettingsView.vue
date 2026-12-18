@@ -6,6 +6,8 @@ import MoveVideos from '../components/MoveVideos.vue'
 import NetworkSettings from '../components/NetworkSettings.vue'
 import OptionFields from '../components/OptionFields.vue'
 import SubscriptionSettings from '../components/SubscriptionSettings.vue'
+import type { Theme } from '../../../shared/settings'
+import { themeLabels } from '../labels'
 import { errorText, saveSettings, store } from '../store'
 
 const version = ref('')
@@ -51,9 +53,8 @@ onMounted(async () => {
       <label class="field">
         <span class="label">Theme</span>
         <select :value="store.settings.theme"
-          @change="saveSettings({ theme: ($event.target as HTMLSelectElement).value as 'dark' | 'light' })">
-          <option value="dark">Dark</option>
-          <option value="light">Light</option>
+          @change="saveSettings({ theme: ($event.target as HTMLSelectElement).value as Theme })">
+          <option v-for="(label, theme) in themeLabels" :key="theme" :value="theme">{{ label }}</option>
         </select>
       </label>
     </section>

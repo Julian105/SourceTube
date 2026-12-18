@@ -1,0 +1,44 @@
+/*
+ * One block of colours per theme. To add a theme: copy a block, and add its name to THEMES (shared/settings.ts) and labels.ts.
+ * The tests check that nothing is missing and that text is readable. Colours of known themes are adjusted where it was not.
+ */
+:root[data-theme='dark'] {
+  --bg: #1b1b1d; --panel: #26262a; --raised: #34343a; --line: #3d3d44;
+  --text: #f1f1f3; --muted: #adadb6; --accent: #f04f43; --on-accent: #1b0503; --error: #ff9a90; --ok: #4fb873;
+  color-scheme: dark;
+}
+:root[data-theme='light'] {
+  --bg: #f4f4f6; --panel: #ffffff; --raised: #e6e6ea; --line: #d0d0d7;
+  --text: #1c1c20; --muted: #5c5c66; --accent: #c4281c; --on-accent: #ffffff; --error: #b3261e; --ok: #1b7a3d;
+  color-scheme: light;
+}
+:root[data-theme='solarized-dark'] {
+  --bg: #002b36; --panel: #073642; --raised: #0f4552; --line: #1c505d;
+  --text: #eee8d5; --muted: #9fb0b1; --accent: #2f97df; --on-accent: #00161c; --error: #ff9488; --ok: #a3b81a;
+  color-scheme: dark;
+}
+:root[data-theme='solarized-light'] {
+  --bg: #fdf6e3; --panel: #f5eed9; --raised: #e6dfca; --line: #d8d0b8;
+  --text: #073642; --muted: #4b6067; --accent: #1a6ca8; --on-accent: #ffffff; --error: #b3231f; --ok: #566300;
+  color-scheme: light;
+}
+:root[data-theme='gruvbox'] {
+  --bg: #282828; --panel: #32302f; --raised: #45403d; --line: #504945;
+  --text: #ebdbb2; --muted: #bdae93; --accent: #fe8019; --on-accent: #1d1200; --error: #ff9583; --ok: #b8bb26;
+  color-scheme: dark;
+}
+:root[data-theme='nord'] {
+  --bg: #2e3440; --panel: #3b4252; --raised: #434c5e; --line: #4c566a;
+  --text: #eceff4; --muted: #c0c8d6; --accent: #88c0d0; --on-accent: #1b2530; --error: #f5aeb5; --ok: #a3be8c;
+  color-scheme: dark;
+}
+:root[data-theme='dracula'] {
+  --bg: #282a36; --panel: #323544; --raised: #44475a; --line: #4d5066;
+  --text: #f8f8f2; --muted: #b9c0dc; --accent: #bd93f9; --on-accent: #1c1230; --error: #ff9c9c; --ok: #50fa7b;
+  color-scheme: dark;
+}
+:root[data-theme='catppuccin'] {
+  --bg: #1e1e2e; --panel: #28283b; --raised: #383a50; --line: #45475a;
+  --text: #cdd6f4; --muted: #a9b1cf; --accent: #cba6f7; --on-accent: #1e1230; --error: #f5a3b8; --ok: #a6e3a1;
+  color-scheme: dark;
+}

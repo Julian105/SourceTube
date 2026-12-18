@@ -9,7 +9,7 @@ export const VIDEO_FORMATS = ['compatible', 'smallest', 'webm', 'mkv'] as const
 export const AUDIO_FORMATS = ['m4a', 'mp3', 'opus'] as const
 /** Every pattern is followed by the video ID, which is how "Scan folder" recognises videos. */
 export const FILE_NAMES = ['title', 'channel-title', 'date-title', 'date-channel-title'] as const
-export const THEMES = ['dark', 'light'] as const
+export const THEMES = ['dark', 'light', 'solarized-dark', 'solarized-light', 'gruvbox', 'nord', 'dracula', 'catppuccin'] as const
 export const CONNECTIONS = ['direct', 'tor', 'vpn', 'proxy'] as const
 export const COOKIE_BROWSERS = ['off', 'firefox', 'chromium', 'chrome', 'brave', 'edge', 'opera', 'vivaldi'] as const
 
@@ -17,6 +17,7 @@ export type Quality = (typeof QUALITIES)[number]
 export type VideoFormat = (typeof VIDEO_FORMATS)[number]
 export type AudioFormat = (typeof AUDIO_FORMATS)[number]
 export type FileName = (typeof FILE_NAMES)[number]
+export type Theme = (typeof THEMES)[number]
 export type ConnectionMode = (typeof CONNECTIONS)[number]
 
 interface Definition<T> {
