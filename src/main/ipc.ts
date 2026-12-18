@@ -45,6 +45,7 @@ export function registerIpc({ db, library, queue, ytdlp, connection, session }: 
 
     deleteVideo: (id) => library.remove(requireId(id)),
     forgetMissing: async () => library.forgetMissing(),
+    scanFolder: () => library.scan(db.settings().folder),
     moveVideos: (from) => library.move(String(from), db.settings().folder),
     stopMoving: async () => library.stopMoving(),
 

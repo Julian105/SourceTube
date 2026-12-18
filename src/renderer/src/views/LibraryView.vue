@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import type { LibraryVideo } from '../../../shared/types'
+import type { LibraryVideo, ScanResult } from '../../../shared/types'
 import ConfirmButton from '../components/ConfirmButton.vue'
 import VideoCard from '../components/VideoCard.vue'
 import { bytes, count } from '../format'
@@ -40,13 +40,39 @@ async function act(action: () => Promise<void>): Promise<void> {
     problem.value = errorText(error)
   }
 }
+const scanning = ref(false)
+const found = ref<ScanResult | null>(null)
+const scanText = computed(() => {
+  if (!found.value) return ''
+  const { added, relinked, unrecognised } = found.value
+  const parts = [
+    added && `${count(added, 'video')} added. Missing details are being looked up on YouTube.`,
+    relinked && `${count(relinked, 'missing video')} found again.`,
+    !added && !relinked && 'No new videos found.',
+    unrecognised && `${count(unrecognised, 'file')} skipped, with no YouTube ID in the name.`
+  ]
+  return parts.filter(Boolean).join(' ')
+})
+async function scan(): Promise<void> {
+  scanning.value = true
+  found.value = null
+  await act(async () => {
+    found.value = await window.api.scanFolder()
+  })
+  scanning.value = false
+}
 const remove = (id: string): Promise<void> => act(() => window.api.deleteVideo(id))
 const forget = (): Promise<void> => act(() => window.api.forgetMissing())
 </script>
 
 <template>
   <h1>Library</h1>
-  <p v-if="!store.library.length" class="meta">No videos yet. Search for one and download it.</p>
+  <p v-if="problem" class="error" role="alert">{{ problem }}</p>
+  <p v-if="scanText" role="status">{{ scanText }}</p>
+  <template v-if="!store.library.length">
+    <p class="meta">No videos yet. Search for one and download it, or scan the download folder for videos you already have.</p>
+    <button :disabled="scanning" @click="scan">{{ scanning ? 'Scanning…' : 'Scan folder' }}</button>
+  </template>
   <template v-else>
     <p class="meta">
       {{ count(present.length, 'video') }} using {{ bytes(used) }}<template v-if="free !== null">, {{ bytes(free) }} free on the download drive</template>
@@ -56,8 +82,8 @@ const forget = (): Promise<void> => act(() => window.api.forgetMissing())
       <select v-model="sort" aria-label="Sort by">
         <option v-for="(item, key) in SORTS" :key="key" :value="key">{{ item.label }}</option>
       </select>
+      <button :disabled="scanning" title="Look for videos in the download folder" @click="scan">{{ scanning ? 'Scanning…' : 'Scan folder' }}</button>
     </div>
-    <p v-if="problem" class="error" role="alert">{{ problem }}</p>
     <div class="grid">
       <div v-for="video in shown" :key="video.id" class="item">
         <VideoCard :video="video" in-library />

@@ -19,6 +19,7 @@ Needs `yt-dlp`, `ffmpeg` and Node.js 22 or newer.
 - `src/main/network`: the gateway all traffic passes through; Tor, VPN and proxy modes; blocking when they are down
 - `src/main/queue.ts`: what downloads when; `downloadJob.ts`: one download; `ytdlp.ts`: running yt-dlp
 - `src/main/library.ts`: deleting and moving videos, remembering positions
+- `src/main/scan.ts`: finding downloaded videos by the ID in their file name
 - `src/main/db.ts`: storage. Change its structure only by adding a migration
 - `src/renderer/src`: the interface, one file per screen in `views`
 

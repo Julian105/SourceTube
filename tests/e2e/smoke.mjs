@@ -1,7 +1,7 @@
 // Drives the real app against the real YouTube, using a throwaway profile and folder.
 // Usage: npm run test:e2e [-- <folder for screenshots>]
 import assert from 'node:assert/strict'
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron } from 'playwright-core'
@@ -136,13 +136,35 @@ try {
   assert.deepEqual([readdirSync(folder).length, readdirSync(second).length], [0, 1])
   step('videos move to a new folder')
 
+  // Lose the whole database, rename the file and put it in a subfolder: a scan must bring it back.
+  await app.close()
+  for (const name of readdirSync(join(root, 'profile'))) if (name.startsWith('sourcetube.db')) rmSync(join(root, 'profile', name))
+  mkdirSync(join(second, 'sub'))
+  renameSync(join(second, readdirSync(second).find((n) => n.endsWith('.mp4'))), join(second, 'sub', 'My name [jNQXAC9IVRw].mp4'))
+  ;({ app, page } = await launch())
+  await page.evaluate((folder) => window.api.setSettings({ folder, theme: 'light' }), second)
+  await page.reload()
+  await page.getByRole('button', { name: 'Library' }).click()
+  await page.getByRole('button', { name: 'Scan folder' }).click()
+  await page.getByText('1 video added.').waitFor()
+  await page.locator('.card').getByText('Me at the zoo').waitFor({ timeout: 30_000 })
+  await page.locator('.card').getByText('jawed').waitFor()
+  await page.waitForTimeout(500)
+  await shot(page, '10-scan')
+  step('scanning rebuilds a lost library')
+  renameSync(join(second, 'sub', 'My name [jNQXAC9IVRw].mp4'), join(second, 'Me at the zoo [jNQXAC9IVRw].mp4'))
+  rmSync(join(second, 'sub'), { recursive: true })
+  await page.getByRole('button', { name: 'Scan folder' }).click()
+  await page.getByText('1 missing video found again.').waitFor()
+  step('scanning finds a moved file')
+
   await page.getByRole('button', { name: 'Library' }).click()
   await page.getByRole('button', { name: 'Delete' }).click()
   await shot(page, '8-delete')
   await page.getByRole('button', { name: 'Keep' }).click()
   assert.equal(readdirSync(second).length, 1)
   await page.locator('.card').click()
-  await page.locator('video').waitFor()
+  await page.waitForFunction(() => document.querySelector('video')?.currentTime > 6) // Long enough to be in the history.
   await page.getByRole('button', { name: 'Delete' }).click()
   await page.locator('.danger').click()
   await page.getByRole('button', { name: 'Download', exact: true }).waitFor()

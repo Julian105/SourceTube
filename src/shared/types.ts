@@ -35,6 +35,14 @@ export interface HistoryEntry {
   watchedAt: number
 }
 
+export interface ScanResult {
+  added: number
+  /** Known videos whose file was found in a new place. */
+  relinked: number
+  /** Video files without a YouTube ID in their name. */
+  unrecognised: number
+}
+
 /** Progress of moving videos to another folder. */
 export interface MoveState {
   running: boolean

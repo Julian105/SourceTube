@@ -1,7 +1,7 @@
 import type { DownloadOptions, Settings } from './settings'
 import type {
-  ConnectionStatus, DownloadState, FolderCheck, HistoryEntry, LibraryVideo, MoveState, NetworkInterface, PublicAddress, VideoDetails,
-  VideoSummary
+  ConnectionStatus, DownloadState, FolderCheck, HistoryEntry, LibraryVideo, MoveState, NetworkInterface, PublicAddress, ScanResult,
+  VideoDetails, VideoSummary
 } from './types'
 
 /**
@@ -19,6 +19,8 @@ export interface Methods {
   deleteVideo(id: string): Promise<void>
   /** Drops library entries whose file is gone. */
   forgetMissing(): Promise<void>
+  /** Looks for videos in the download folder that the library does not know. Their details follow later. */
+  scanFolder(): Promise<ScanResult>
   /** Moves the videos in this folder to the current download folder. Reports through the "move" event. */
   moveVideos(from: string): Promise<void>
   stopMoving(): Promise<void>
@@ -50,7 +52,7 @@ export interface Methods {
 
 export const METHODS = Object.keys({
   search: 1, details: 1, library: 1, openExternally: 1, showInFolder: 1,
-  deleteVideo: 1, forgetMissing: 1, moveVideos: 1, stopMoving: 1,
+  deleteVideo: 1, forgetMissing: 1, scanFolder: 1, moveVideos: 1, stopMoving: 1,
   history: 1, saveProgress: 1, removeFromHistory: 1, clearHistory: 1,
   downloads: 1, startDownload: 1, pauseDownload: 1, resumeDownload: 1, cancelDownload: 1,
   getSettings: 1, setSettings: 1, pickFolder: 1, checkFolder: 1, toolVersion: 1,

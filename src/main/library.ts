@@ -1,14 +1,18 @@
 import { constants } from 'node:fs'
 import { access, copyFile, mkdir, rename, rm, rmdir, stat, unlink } from 'node:fs/promises'
 import { basename, dirname, extname, join } from 'node:path'
-import type { MoveState } from '../shared/types'
+import type { MoveState, ScanResult, VideoDetails } from '../shared/types'
 import { thumbnailUrl } from '../shared/videoId'
 import type { Database } from './db'
 import { checkFolder } from './folder'
+import { readDuration, scanFolder } from './scan'
 
 const WATCHED_SHARE = 0.95
+const MAX_FAILURES = 3
 
 interface LibraryOptions {
+  lookUp(id: string): Promise<VideoDetails>
+  saveThumbnail(id: string): Promise<void>
   removeThumbnail(id: string): Promise<void>
   onChange(): void
   onMove(state: MoveState): void
@@ -18,6 +22,8 @@ interface LibraryOptions {
 export class Library {
   private moving = false
   private stopRequested = false
+  private scanning: Promise<ScanResult> | null = null
+  private lookingUp = false
 
   constructor(private db: Database, private o: LibraryOptions) {}
 
@@ -35,6 +41,69 @@ export class Library {
   forgetMissing(): void {
     for (const video of this.db.videos()) if (video.missing) this.db.removeVideo(video.id)
     this.o.onChange()
+  }
+
+  /** Never deletes anything: it only adds videos and corrects where their files are. */
+  scan(folder: string): Promise<ScanResult> {
+    if (this.moving) return Promise.reject(new Error('Videos are being moved. Wait for that to finish, or stop it first.'))
+    this.scanning ??= this.runScan(folder).finally(() => (this.scanning = null))
+    return this.scanning
+  }
+
+  private async runScan(folder: string): Promise<ScanResult> {
+    const { files, unrecognised } = await scanFolder(folder).catch(() => {
+      throw new Error('The download folder cannot be read. Is its drive connected?')
+    })
+    const result: ScanResult = { added: 0, relinked: 0, unrecognised }
+    for (const file of files) {
+      const known = this.db.video(file.id)
+      if (known && !known.missing) continue
+      if (known) {
+        this.db.relink(file.id, file.path, file.size)
+        result.relinked++
+        continue
+      }
+      const duration = await readDuration(file.path)
+      this.db.addVideo({
+        id: file.id, title: file.title, channel: '', duration, viewCount: null, description: '', uploadDate: null,
+        filePath: file.path, fileSize: file.size, audioOnly: file.audioOnly, downloadedAt: Math.round(file.modified)
+      })
+      result.added++
+    }
+    this.o.onChange()
+    void this.lookUpDetails()
+    return result
+  }
+
+  /** Completes videos found by a scan, one at a time. Whatever fails is tried again at the next scan. */
+  private async lookUpDetails(): Promise<void> {
+    if (this.lookingUp) return
+    this.lookingUp = true
+    const tried = new Set<string>()
+    let failures = 0
+    try {
+      while (failures < MAX_FAILURES) {
+        const next = this.db.videos().find((video) => !video.channel && !video.missing && !tried.has(video.id))
+        if (!next) break
+        tried.add(next.id)
+        await this.o.saveThumbnail(next.id).catch(() => {})
+        try {
+          const { title, channel, duration, viewCount, description, uploadDate } = await this.o.lookUp(next.id)
+          const current = this.db.video(next.id) // It may have been deleted or moved meanwhile.
+          if (current) {
+            this.db.addVideo({
+              ...current, title, channel, viewCount, description, uploadDate, duration: duration ?? current.duration
+            })
+          }
+          failures = 0
+        } catch {
+          failures++ // Perhaps removed from YouTube. Several in a row: perhaps offline or refused, so stop asking.
+        }
+        this.o.onChange()
+      }
+    } finally {
+      this.lookingUp = false
+    }
   }
 
   saveProgress(id: string, position: number, duration: number): void {
@@ -57,6 +126,7 @@ export class Library {
   /** Moves the videos in one folder to another, one at a time. A failure leaves the original in place. */
   async move(from: string, to: string): Promise<void> {
     if (this.moving) return
+    await this.scanning
     const videos = this.db.videos().filter((video) => !video.missing && dirname(video.filePath) === from)
     if (from === to || !videos.length) return
     this.moving = true

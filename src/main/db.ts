@@ -115,6 +115,10 @@ export class Database {
     this.db.prepare('UPDATE videos SET filePath = ? WHERE id = ?').run(filePath, id)
   }
 
+  relink(id: string, filePath: string, fileSize: number): void {
+    this.db.prepare('UPDATE videos SET filePath = ?, fileSize = ? WHERE id = ?').run(filePath, fileSize, id)
+  }
+
   history(): HistoryEntry[] {
     return this.db.prepare('SELECT * FROM history ORDER BY watchedAt DESC LIMIT 1000').all().map((row) => ({
       video: JSON.parse(row.video as string) as VideoSummary,

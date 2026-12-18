@@ -33,6 +33,8 @@ async function start(): Promise<void> {
   const ytdlp = new Ytdlp(connection, () => db.settings())
   const thumbnails = new Thumbnails(join(data, 'thumbnails'), web)
   const library = new Library(db, {
+    lookUp: (id) => ytdlp.details(id),
+    saveThumbnail: (id) => thumbnails.save(id),
     removeThumbnail: (id) => thumbnails.remove(id),
     onChange: () => send('library', null),
     onMove: (state) => send('move', state)

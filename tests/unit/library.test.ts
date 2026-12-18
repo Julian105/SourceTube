@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { Database } from '../../src/main/db'
 import { Library } from '../../src/main/library'
+import { parseFileName } from '../../src/main/scan'
 import { defaultSettings } from '../../src/shared/settings'
 import type { MoveState } from '../../src/shared/types'
 
@@ -16,6 +17,8 @@ let dir: string
 let db: Database
 let library: Library
 let moves: MoveState[]
+let lookUps: string[]
+let offline: boolean
 
 function add(id: string, folder = join(dir, 'old')): string {
   mkdirSync(folder, { recursive: true })
@@ -33,7 +36,20 @@ beforeEach(() => {
   mkdirSync(dir)
   db = new Database(join(dir, 'x.db'), defaultSettings(dir))
   moves = []
-  library = new Library(db, { removeThumbnail: async () => {}, onChange: () => {}, onMove: (state) => moves.push(state) })
+  lookUps = []
+  offline = false
+  library = new Library(db, {
+    lookUp: async (id) => {
+      lookUps.push(id)
+      if (offline) throw new Error('offline')
+      return {
+        id, title: `Real ${id}`, channel: 'Channel', duration: 5, viewCount: 1, thumbnail: '', live: false,
+        description: 'd', uploadDate: null
+      }
+    },
+    saveThumbnail: async () => {},
+    removeThumbnail: async () => {}, onChange: () => {}, onMove: (state) => moves.push(state)
+  })
 })
 
 describe('library', () => {
@@ -95,5 +111,53 @@ describe('moving', () => {
     expect(moves.at(-1)).toMatchObject({ running: false, done: 0 })
     expect(moves.at(-1)!.error).toBeTruthy()
     expect(existsSync(a)).toBe(true)
+  })
+})
+
+describe('scanning', () => {
+  const A = 'aqz-KE-bpKQ'
+  const B = 'jNQXAC9IVRw'
+  const put = (path: string): string => {
+    const full = join(dir, 'videos', path)
+    mkdirSync(join(full, '..'), { recursive: true })
+    writeFileSync(full, 'x')
+    return full
+  }
+  const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20))
+
+  it('recognises its own file names', () => {
+    expect(parseFileName(`A [live] title [${A}].mp4`)).toEqual({ id: A, title: 'A [live] title', audioOnly: false })
+    expect(parseFileName(`T [${A}] (2).mp3`)).toEqual({ id: A, title: 'T', audioOnly: true })
+    for (const name of ['holiday.mp4', `T [${A}].txt`, 'Film [x264-GROUPS].mkv']) expect(parseFileName(name)).toBeNull()
+  })
+  it('adds unknown videos, finds moved ones, and leaves the rest alone', async () => {
+    const moved = put(`sub/folder/Renamed [${B}].mp4`)
+    db.addVideo({
+      id: B, title: 'Zoo', channel: 'jawed', duration: 19, viewCount: 1, description: '', uploadDate: null,
+      filePath: '/gone.mp4', fileSize: 9, audioOnly: false, downloadedAt: 1
+    })
+    put(`Bunny [${A}].mp4`)
+    put('holiday.mp4')
+    put(`.incomplete/x/Half [${'a'.repeat(10)}A].mp4`)
+    expect(await library.scan(join(dir, 'videos'))).toEqual({ added: 1, relinked: 1, unrecognised: 1 })
+    expect(db.video(B)).toMatchObject({ title: 'Zoo', filePath: moved, missing: false })
+    await settle()
+    expect(lookUps).toEqual([A])
+    expect(db.video(A)).toMatchObject({ title: `Real ${A}`, channel: 'Channel', description: 'd', fileSize: 1 })
+    expect(await library.scan(join(dir, 'videos'))).toEqual({ added: 0, relinked: 0, unrecognised: 1 })
+  })
+  it('works offline, and completes the details at a later scan', async () => {
+    put(`Bunny [${A}].mp4`)
+    offline = true
+    await library.scan(join(dir, 'videos'))
+    await settle()
+    expect(db.video(A)).toMatchObject({ title: 'Bunny', channel: '' })
+    offline = false
+    await library.scan(join(dir, 'videos'))
+    await settle()
+    expect(db.video(A)!.channel).toBe('Channel')
+  })
+  it('explains when the folder is not there', async () => {
+    await expect(library.scan(join(dir, 'nope'))).rejects.toThrow(/cannot be read/)
   })
 })
