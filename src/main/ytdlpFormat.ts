@@ -1,0 +1,124 @@
+import { join } from 'node:path'
+import type { DownloadOptions, VideoDetails, VideoSummary } from '../shared/types'
+
+export const INFO_PREFIX = 'ST-INFO|'
+export const PROGRESS_PREFIX = 'ST-PROGRESS|'
+export const FILE_PREFIX = 'ST-FILE|'
+
+const num = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isFinite(value) ? value : null
+const str = (value: unknown): string => (typeof value === 'string' ? value : '')
+
+type Json = Record<string, any>
+
+export function parseSummary(entry: Json): VideoSummary {
+  return {
+    id: str(entry.id),
+    title: str(entry.title) || 'Untitled video',
+    channel: str(entry.channel) || str(entry.uploader),
+    duration: num(entry.duration),
+    viewCount: num(entry.view_count),
+    thumbnail: `https://i.ytimg.com/vi/${str(entry.id)}/mqdefault.jpg`,
+    live: ['is_live', 'is_upcoming', 'post_live'].includes(entry.live_status)
+  }
+}
+
+export function parseDetails(entry: Json): VideoDetails {
+  const date = /^(\d{4})(\d\d)(\d\d)$/.exec(str(entry.upload_date))
+  return {
+    ...parseSummary(entry),
+    description: str(entry.description),
+    uploadDate: date ? `${date[1]}-${date[2]}-${date[3]}` : null
+  }
+}
+
+/** Format selection. Sorting (-S) never fails: it takes the closest match there is. */
+export function formatArgs(o: DownloadOptions): string[] {
+  if (o.quality === 'audio') {
+    const codec = o.audioFormat === 'opus' ? 'opus' : 'aac'
+    return ['-f', 'ba/b', '-S', `lang,channels:2,acodec:${codec}`, '-x', '--audio-format', o.audioFormat]
+  }
+  const size = o.quality === 'best' ? 'res' : `res:${o.quality}`
+  const fps = o.prefer60fps ? 'fps' : 'fps:30'
+  const codecs = {
+    compatible: 'vcodec:h264,channels:2,acodec:aac',
+    smallest: 'vcodec:av01,channels:2,acodec:opus',
+    webm: 'vcodec:vp9,channels:2,acodec:opus',
+    mkv: 'channels:2'
+  }[o.videoFormat]
+  const container = { compatible: 'mp4/mkv', smallest: 'webm/mkv', webm: 'webm/mkv', mkv: 'mkv' }[o.videoFormat]
+  // AV1 at 60 fps is usually still smaller than VP9 at 30, so there the codec comes first.
+  const order = o.videoFormat === 'smallest' ? `${codecs},${fps}` : `${fps},${codecs}`
+  const args = ['-f', 'bv+ba/b', '-S', `lang,${size},${order},proto`, '--merge-output-format', container]
+  // A ready-made single file is never merged, so MKV has to be asked for separately.
+  return o.videoFormat === 'mkv' ? [...args, '--remux-video', 'mkv'] : args
+}
+
+export const tempFolder = (folder: string, id: string): string => join(folder, '.incomplete', id)
+
+export function downloadArgs(id: string, o: DownloadOptions): string[] {
+  const progress = ['status', 'downloaded_bytes', 'total_bytes', 'total_bytes_estimate', 'speed', 'eta']
+    .map((field) => `%(progress.${field})s`)
+    .join('|')
+  return [
+    '--no-playlist', '--no-simulate', '--quiet', '--progress', '--newline', '--no-mtime',
+    '--progress-template', `download:${PROGRESS_PREFIX}${progress}`,
+    '--print', `before_dl:${INFO_PREFIX}%()j`,
+    '--print', `after_move:${FILE_PREFIX}%(filepath)s`,
+    ...formatArgs(o),
+    '-P', `home:${o.folder}`,
+    '-P', `temp:${tempFolder(o.folder, id)}`,
+    '-o', '%(title).150B [%(id)s].%(ext)s',
+    '--', `https://www.youtube.com/watch?v=${id}`
+  ]
+}
+
+/** Total size of all parts (video and audio are separate downloads). */
+export function expectedBytes(info: Json): number | null {
+  const parts: Json[] = info.requested_formats ?? info.requested_downloads ?? [info]
+  let total = 0
+  for (const part of parts) {
+    const size = num(part.filesize) ?? num(part.filesize_approx)
+    if (size === null) return null
+    total += size
+  }
+  return total || null
+}
+
+export interface ProgressLine {
+  finished: boolean
+  downloaded: number
+  total: number | null
+  speed: number | null
+  eta: number | null
+}
+
+export function parseProgress(line: string): ProgressLine | null {
+  if (!line.startsWith(PROGRESS_PREFIX)) return null
+  const [status, downloaded, total, estimate, speed, eta] = line.slice(PROGRESS_PREFIX.length).split('|')
+  const parse = (text?: string): number | null => {
+    const value = Number.parseFloat(text ?? '')
+    return Number.isFinite(value) ? value : null
+  }
+  return {
+    finished: status === 'finished',
+    downloaded: parse(downloaded) ?? 0,
+    total: parse(total) ?? parse(estimate),
+    speed: parse(speed),
+    eta: parse(eta)
+  }
+}
+
+/** Turns yt-dlp's stderr into one readable sentence. */
+export function readableError(stderr: string): string {
+  const errors = stderr.split('\n').filter((line) => line.startsWith('ERROR:'))
+  const last = (errors.at(-1) ?? stderr.trim().split('\n').at(-1) ?? '').replace(/^ERROR:\s*(\[[^\]]+\]\s*)?([\w-]{11}:\s*)?/, '')
+  if (/not a bot/i.test(last)) return 'YouTube is asking for a bot check and refused this request. Try again later.'
+  if (/429|too many requests/i.test(last)) return 'YouTube is limiting requests from your connection. Try again later.'
+  if (/name resolution|failed to resolve|network is unreachable|connection refused|timed out/i.test(last))
+    return 'Could not reach YouTube. Check your internet connection.'
+  if (/no space left/i.test(last)) return 'The disk is full.'
+  if (/HTTP Error 403|nsig|signature extraction|requested format is not available/i.test(last))
+    return `YouTube rejected the download. Updating yt-dlp often fixes this. (${last})`
+  return last || 'yt-dlp stopped without giving a reason.'
+}

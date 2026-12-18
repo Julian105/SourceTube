@@ -1,0 +1,37 @@
+import type { DownloadState } from '../../shared/types'
+
+export function duration(seconds: number | null): string {
+  if (seconds === null) return ''
+  const total = Math.round(seconds)
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = String(total % 60).padStart(2, '0')
+  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
+}
+
+export const views = (count: number | null): string =>
+  count === null
+    ? ''
+    : `${new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(count)} ${count === 1 ? 'view' : 'views'}`
+
+export function bytes(value: number): string {
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let unit = 0
+  while (value >= 1000 && unit < units.length - 1) {
+    value /= 1000
+    unit++
+  }
+  return `${value.toFixed(unit < 2 || value >= 100 ? 0 : 1)} ${units[unit]}`
+}
+
+export function status(item: DownloadState): string {
+  if (item.status === 'queued') return 'Waiting for another download'
+  if (item.status === 'processing') return 'Finishing the file'
+  if (item.status === 'error') return item.error ?? 'Download failed'
+  if (item.progress === null) return 'Starting download'
+  const parts = [`${Math.floor(item.progress * 100)}%`]
+  parts.push(item.totalBytes ? `${bytes(item.downloadedBytes)} of ${bytes(item.totalBytes)}` : bytes(item.downloadedBytes))
+  if (item.speed) parts.push(`${bytes(item.speed)}/s`)
+  if (item.eta !== null) parts.push(`${duration(item.eta)} left`)
+  return parts.join(' · ')
+}

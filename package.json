@@ -1,0 +1,28 @@
+{
+  "name": "sourcetube",
+  "productName": "SourceTube",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browse YouTube, download videos with yt-dlp, and watch the local files",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite build && electron .",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run tests/unit",
+    "test:e2e": "electron-vite build && node tests/e2e/smoke.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "electron": "^45.8.2",
+    "electron-vite": "^6.0.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
+    "vue": "^3.5.48",
+    "vue-tsc": "^3.4.3"
+  }
+}
