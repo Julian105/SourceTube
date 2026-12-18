@@ -20,7 +20,7 @@ interface SubscriptionsOptions {
 export class Subscriptions {
   private state: SubscriptionStatus = { checking: false, done: 0, total: 0, lastCheck: null, hold: null }
   private again = false
-  /** When the last check of all channels got nowhere, for example because the computer was offline. */
+  /** When a check last got nowhere, for example because the computer was offline. All channels are then checked again soon. */
   private failedAt: number | null = null
 
   constructor(private o: SubscriptionsOptions) {}
@@ -85,12 +85,15 @@ export class Subscriptions {
         this.update({ done: this.state.done + 1 })
       }
     }
-    await Promise.all(Array.from({ length: PARALLEL }, work))
+    // Waits for all of them even if one fails, so that "checking" is always taken back, and not too early.
+    const results = await Promise.allSettled(Array.from({ length: PARALLEL }, work))
+    const failure = results.find((result) => result.status === 'rejected')
+    const complete = !failure && reached && !waiting.length
     let { lastCheck } = this.state
-    if (!only) {
-      const complete = reached && !waiting.length
-      if (complete) lastCheck = Date.now()
-      this.failedAt = complete ? null : Date.now()
+    if (!complete) this.failedAt = Date.now()
+    else if (!only) {
+      this.failedAt = null
+      lastCheck = Date.now()
     }
     this.update({ checking: false, lastCheck })
     this.o.onFeed()
@@ -98,6 +101,7 @@ export class Subscriptions {
       this.again = false
       await this.check()
     }
+    if (failure) throw failure.reason // Could not be saved, for example because the disk is full.
   }
 
   private update(patch: Partial<SubscriptionStatus>): void {
