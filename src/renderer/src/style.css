@@ -128,3 +128,15 @@ section:last-child { border: 0; }
 .comments .reply { margin: 10px 0 0 28px; }
 .comments strong { color: var(--text); }
 .comments .creator { color: var(--accent); }
+
+.tools { align-items: center; }
+.tools .check, .channel-settings > .check { padding: 0; }
+.tabs { display: flex; gap: 6px; }
+.tabs button[aria-pressed='true'] { background: var(--text); color: var(--bg); font-weight: 600; }
+.channels { list-style: none; margin: 0; padding: 0; max-width: 1060px; }
+.channels li { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.channels .error { font-size: 0.87rem; }
+.channel-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-bottom: 16px; }
+.channel-head h1 { margin: 0; }
+.channel-settings { max-width: 720px; margin-bottom: 16px; }
+.channel-settings > .check { margin-bottom: 10px; }

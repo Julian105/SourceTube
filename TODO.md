@@ -5,18 +5,7 @@
 - [x] Step 2, queue and privacy: pause, retry, resume after restart; Tor, VPN and proxy modes
 - [x] Step 3, library: delete, continue where you stopped, history, disk usage, move videos to a new folder, scan the folder
 - [x] Comments below the video, loaded only on request
-
-## Step 4: Subscriptions and auto-download
-- [ ] Channel pages, with a Subscribe button
-- [ ] Subscriptions screen with new videos from all channels, using YouTube's RSS feeds
-- [ ] Import subscriptions from FreeTube
-- [ ] Auto-download new videos, switched on per channel (off by default)
-  - [ ] Only videos published after it was switched on, never the whole back catalogue
-  - [ ] Quality and format per channel, otherwise the normal settings
-  - [ ] Options to skip Shorts and to set a maximum length; skip live streams until they have ended
-  - [ ] Stop when the disk is nearly full, since videos are kept until you delete them
-  - [ ] Check for new videos at startup and at a chosen interval while the app is open
-- [ ] Split `store.ts` in the interface into smaller parts
+- [x] Step 4, subscriptions: channel pages, new videos, FreeTube import, auto-download per channel
 
 ## Step 5: Extras
 - [ ] File name templates, and an optional folder per channel

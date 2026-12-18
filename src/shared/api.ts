@@ -1,6 +1,7 @@
 import type { DownloadOptions, Settings } from './settings'
 import type {
-  CommentSort, ConnectionStatus, DownloadState, FolderCheck, HistoryEntry, LibraryVideo, MoveState, NetworkInterface, PublicAddress, ScanResult,
+  ChannelOptions, ChannelPage, ChannelTab, CommentSort, ConnectionStatus, DownloadState, FeedVideo, FolderCheck, HistoryEntry,
+  ImportResult, LibraryVideo, MoveState, NetworkInterface, PublicAddress, ScanResult, Subscription, SubscriptionStatus,
   VideoComment, VideoDetails, VideoSummary
 } from './types'
 
@@ -32,6 +33,19 @@ export interface Methods {
   removeFromHistory(id: string): Promise<void>
   clearHistory(): Promise<void>
 
+  /** The channel is given by its ID or @handle. */
+  channel(ref: string, tab: ChannelTab, page: number): Promise<ChannelPage>
+  subscriptions(): Promise<Subscription[]>
+  subscribe(id: string, name: string): Promise<void>
+  unsubscribe(id: string): Promise<void>
+  updateSubscription(id: string, patch: Partial<ChannelOptions>): Promise<void>
+  /** The newest videos of all subscribed channels. */
+  feed(limit: number, shorts: boolean): Promise<FeedVideo[]>
+  checkFeeds(): Promise<void>
+  subscriptionStatus(): Promise<SubscriptionStatus>
+  /** Reads FreeTube's own file, or asks for one. null: cancelled. */
+  importFreeTube(): Promise<ImportResult | null>
+
   downloads(): Promise<DownloadState[]>
   startDownload(video: VideoSummary, overrides?: Partial<DownloadOptions>): Promise<void>
   pauseDownload(id: string): Promise<void>
@@ -56,6 +70,8 @@ export const METHODS = Object.keys({
   search: 1, details: 1, comments: 1, library: 1, openExternally: 1, showInFolder: 1,
   deleteVideo: 1, forgetMissing: 1, scanFolder: 1, moveVideos: 1, stopMoving: 1,
   history: 1, saveProgress: 1, removeFromHistory: 1, clearHistory: 1,
+  channel: 1, subscriptions: 1, subscribe: 1, unsubscribe: 1, updateSubscription: 1,
+  feed: 1, checkFeeds: 1, subscriptionStatus: 1, importFreeTube: 1,
   downloads: 1, startDownload: 1, pauseDownload: 1, resumeDownload: 1, cancelDownload: 1,
   getSettings: 1, setSettings: 1, pickFolder: 1, checkFolder: 1, toolVersion: 1,
   connectionStatus: 1, networkInterfaces: 1, publicAddress: 1
@@ -67,6 +83,9 @@ export interface Events {
   library: null
   connection: ConnectionStatus
   move: MoveState
+  subscriptions: SubscriptionStatus
+  /** Channels or their videos changed. */
+  feed: null
 }
 
 export interface Api extends Methods {

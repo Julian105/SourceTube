@@ -1,9 +1,11 @@
-import type { ConnectionMode, DownloadOptions } from './settings'
+import type { ConnectionMode, DownloadOptions, Quality, VideoFormat } from './settings'
 
 export interface VideoSummary {
   id: string
   title: string
   channel: string
+  /** Missing for videos saved before channels were supported. */
+  channelId?: string
   duration: number | null
   viewCount: number | null
   thumbnail: string
@@ -110,4 +112,54 @@ export interface VideoComment {
   likes: number
   byCreator: boolean
   pinned: boolean
+}
+
+export const CHANNEL_TABS = ['videos', 'shorts', 'streams'] as const
+export type ChannelTab = (typeof CHANNEL_TABS)[number]
+
+export interface ChannelPage {
+  /** Empty if it could not be determined. */
+  id: string
+  name: string
+  description: string
+  videos: VideoSummary[]
+  more: boolean
+}
+
+/** What can be set for each subscribed channel. */
+export interface ChannelOptions {
+  /** Download new videos automatically. */
+  auto: boolean
+  /** null: use the normal settings. */
+  quality: Quality | null
+  videoFormat: VideoFormat | null
+  skipShorts: boolean
+  /** 0: no limit. */
+  maxMinutes: number
+}
+
+export interface Subscription extends ChannelOptions {
+  id: string
+  name: string
+  /** Why the last check failed. */
+  error: string | null
+}
+
+export interface FeedVideo extends VideoSummary {
+  published: number
+  short: boolean
+}
+
+export interface SubscriptionStatus {
+  checking: boolean
+  done: number
+  total: number
+  lastCheck: number | null
+  /** Why automatic downloads are waiting. */
+  hold: string | null
+}
+
+export interface ImportResult {
+  added: number
+  known: number
 }

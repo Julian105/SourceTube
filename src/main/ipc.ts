@@ -1,14 +1,20 @@
+import { existsSync } from 'node:fs'
 import { dialog, ipcMain, shell, type Session } from 'electron'
 import type { Methods } from '../shared/api'
 import { cleanSettings, downloadOptions } from '../shared/settings'
-import { COMMENT_LIMITS, type LibraryVideo } from '../shared/types'
+import { isChannelId, isChannelRef } from '../shared/channel'
+import { CHANNEL_TABS, COMMENT_LIMITS, type LibraryVideo } from '../shared/types'
 import { isVideoId } from '../shared/videoId'
 import type { Database } from './db'
+import type { AutoDownload } from './autoDownload'
+import { cleanChannelOptions } from './channelStore'
 import { checkFolder } from './folder'
+import { FREETUBE_FILES, readFreeTube } from './freetube'
 import type { Library } from './library'
 import type { Connection } from './network/connection'
 import { listInterfaces } from './network/health'
 import type { Queue } from './queue'
+import type { Subscriptions } from './subscriptions'
 import { currentWindow } from './window'
 import type { Ytdlp } from './ytdlp'
 
@@ -16,15 +22,21 @@ interface Services {
   db: Database
   library: Library
   queue: Queue
+  subscriptions: Subscriptions
+  autoDownload: AutoDownload
   ytdlp: Ytdlp
   connection: Connection
   session: Session
 }
 
 /** Answers the interface. Arguments are checked here, because types do not exist at run time. */
-export function registerIpc({ db, library, queue, ytdlp, connection, session }: Services): void {
+export function registerIpc({ db, library, queue, subscriptions, autoDownload, ytdlp, connection, session }: Services): void {
   const requireId = (id: unknown): string => {
     if (!isVideoId(id)) throw new Error('That is not a valid video ID.')
+    return id
+  }
+  const requireChannel = (id: unknown): string => {
+    if (!isChannelId(id)) throw new Error('That is not a valid channel.')
     return id
   }
   const requireVideo = (id: unknown): LibraryVideo => {
@@ -57,6 +69,37 @@ export function registerIpc({ db, library, queue, ytdlp, connection, session }: 
     saveProgress: async (id, position, duration) => library.saveProgress(requireId(id), Number(position), Number(duration)),
     removeFromHistory: async (id) => db.removeFromHistory(requireId(id)),
     clearHistory: async () => db.clearHistory(),
+
+    channel: (ref, tab, page) => {
+      if (!isChannelRef(ref)) throw new Error('That is not a valid channel.')
+      return ytdlp.channel(ref, CHANNEL_TABS.includes(tab) ? tab : 'videos', Math.min(50, Math.max(1, Number(page) || 1)))
+    },
+    subscriptions: async () => db.channels.list(),
+    subscribe: async (id, name) => subscriptions.subscribe(requireChannel(id), String(name).slice(0, 200)),
+    unsubscribe: async (id) => subscriptions.unsubscribe(requireChannel(id)),
+    updateSubscription: async (id, patch) => {
+      db.channels.update(requireChannel(id), cleanChannelOptions(patch))
+      void autoDownload.run()
+    },
+    feed: async (limit, shorts) => db.channels.feed(Math.min(2000, Math.max(1, Number(limit) || 1)), shorts === true),
+    checkFeeds: () => {
+      connection.assertUsable()
+      return subscriptions.check()
+    },
+    subscriptionStatus: async () => subscriptions.status(),
+    importFreeTube: async () => {
+      let path = FREETUBE_FILES.find((file) => existsSync(file))
+      const window = currentWindow()
+      if (!path && window) {
+        const result = await dialog.showOpenDialog(window, {
+          title: 'Choose a FreeTube subscriptions file',
+          filters: [{ name: 'FreeTube', extensions: ['db'] }],
+          properties: ['openFile', 'showHiddenFiles']
+        })
+        path = result.filePaths[0]
+      }
+      return path ? subscriptions.importChannels(await readFreeTube(path)) : null
+    },
 
     downloads: async () => queue.list(),
     startDownload: async (video, overrides) => {

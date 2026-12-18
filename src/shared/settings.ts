@@ -65,6 +65,13 @@ const definitions = {
   retries: number(10, 0, 100),
   cookiesFrom: choice(COOKIE_BROWSERS, 'off'),
 
+  // Subscriptions
+  /** Minutes between checks for new videos. 0: only when asked. */
+  checkEvery: number(60, 0, 1440),
+  /** Automatic downloads stop when less than this is free. */
+  keepFreeGb: number(10, 0, 100_000),
+  feedShorts: flag(true),
+
   // Privacy
   connection: choice(CONNECTIONS, 'direct'),
   torAddress: text('127.0.0.1:9050', (v) => parseHostPort(v) !== null),

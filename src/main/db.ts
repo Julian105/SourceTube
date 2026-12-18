@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { cleanSettings, type DownloadOptions, type Settings } from '../shared/settings'
+import { ChannelStore } from './channelStore'
 import type { HistoryEntry, LibraryVideo, VideoSummary } from '../shared/types'
 
 export type StoredVideo = Omit<LibraryVideo, 'missing' | 'thumbnail' | 'live' | 'position' | 'watched'>
@@ -32,16 +33,29 @@ const MIGRATIONS = [
   // 3. Kept apart from videos, so that a deleted video stays in the history.
   `CREATE TABLE history (
      id TEXT PRIMARY KEY, video TEXT NOT NULL, position REAL NOT NULL, watched INTEGER NOT NULL, watchedAt INTEGER NOT NULL
-   );`
+   );`,
+  // 4. Subscriptions.
+  `ALTER TABLE videos ADD COLUMN channelId TEXT NOT NULL DEFAULT '';
+   CREATE TABLE channels (
+     id TEXT PRIMARY KEY, name TEXT NOT NULL, options TEXT NOT NULL, autoSince INTEGER NOT NULL, error TEXT
+   );
+   CREATE TABLE feed (
+     id TEXT PRIMARY KEY, channelId TEXT NOT NULL, title TEXT NOT NULL, published INTEGER NOT NULL,
+     short INTEGER NOT NULL, views INTEGER, decision TEXT
+   );
+   CREATE INDEX feed_by_channel ON feed (channelId, published);
+   CREATE INDEX feed_by_date ON feed (published);`
 ]
 
 export class Database {
   private db: DatabaseSync
+  readonly channels: ChannelStore
 
   constructor(path: string, private defaults: Settings) {
     this.db = new DatabaseSync(path)
     this.db.exec('PRAGMA journal_mode = WAL')
     this.migrate()
+    this.channels = new ChannelStore(this.db)
   }
 
   private migrate(): void {
@@ -92,10 +106,10 @@ export class Database {
   addVideo(v: StoredVideo): void {
     this.db.prepare(`
       INSERT OR REPLACE INTO videos
-        (id, title, channel, duration, viewCount, description, uploadDate, filePath, fileSize, audioOnly, downloadedAt)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (id, title, channel, duration, viewCount, description, uploadDate, filePath, fileSize, audioOnly, downloadedAt, channelId)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(v.id, v.title, v.channel, v.duration, v.viewCount, v.description, v.uploadDate,
-      v.filePath, v.fileSize, v.audioOnly ? 1 : 0, v.downloadedAt)
+      v.filePath, v.fileSize, v.audioOnly ? 1 : 0, v.downloadedAt, v.channelId ?? '')
   }
 
   videos(): LibraryVideo[] {

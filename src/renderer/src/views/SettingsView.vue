@@ -4,6 +4,7 @@ import ConnectionSettings from '../components/ConnectionSettings.vue'
 import MoveVideos from '../components/MoveVideos.vue'
 import NetworkSettings from '../components/NetworkSettings.vue'
 import OptionFields from '../components/OptionFields.vue'
+import SubscriptionSettings from '../components/SubscriptionSettings.vue'
 import { errorText, saveSettings, store } from '../store'
 
 const version = ref('')
@@ -25,6 +26,10 @@ onMounted(async () => {
       <OptionFields :options="store.settings" @change="saveSettings" />
       <p class="meta">Changes apply to new downloads. Videos you already have stay where they are until you move them.</p>
       <MoveVideos />
+    </section>
+    <section>
+      <h2>Subscriptions</h2>
+      <SubscriptionSettings :settings="store.settings" />
     </section>
     <section id="connection">
       <h2>Connection</h2>

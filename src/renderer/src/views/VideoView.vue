@@ -9,7 +9,7 @@ import OptionFields from '../components/OptionFields.vue'
 import ProgressRow from '../components/ProgressRow.vue'
 import VideoComments from '../components/VideoComments.vue'
 import { bytes, views } from '../format'
-import { download, errorText, store } from '../store'
+import { download, errorText, openChannel, store } from '../store'
 import { useVideo } from '../useVideo'
 
 const props = defineProps<{ video: VideoSummary }>()
@@ -82,7 +82,10 @@ watch(() => !saved.value, (needed) => {
     <p v-if="actionError" class="error" role="alert">{{ actionError }}</p>
 
     <h1>{{ info.title || (detailsError ? 'Video' : 'Loading…') }}</h1>
-    <p class="channel">{{ info.channel }}</p>
+    <p class="channel">
+      <button v-if="info.channelId" class="link" @click="openChannel(info.channelId, info.channel)">{{ info.channel }}</button>
+      <template v-else>{{ info.channel }}</template>
+    </p>
     <p class="meta">{{ facts }}</p>
 
     <div v-if="saved" class="actions">

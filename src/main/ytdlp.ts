@@ -2,11 +2,12 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { createInterface } from 'node:readline'
 import type { Settings } from '../shared/settings'
-import type { CommentSort, VideoComment, VideoDetails, VideoSummary } from '../shared/types'
+import type { ChannelPage, ChannelTab, CommentSort, VideoComment, VideoDetails, VideoSummary } from '../shared/types'
 import type { Connection } from './network/connection'
 import { commentArgs, isBotCheck, networkArgs, parseComments, parseDetails, parseSummary, readableError } from './ytdlpFormat'
 
 const PAGE_SIZE = 20
+const CHANNEL_PAGE_SIZE = 30
 const CACHE_MS = 10 * 60 * 1000
 /** YouTube turns many Tor addresses away, so try a few before giving up. */
 const TOR_ATTEMPTS = 5
@@ -60,6 +61,28 @@ export class Ytdlp {
         '--flat-playlist', '-J', '-I', `${end - PAGE_SIZE + 1}:${end}`, '--', `ytsearch${end}:${query}`
       ])
       return (JSON.parse(json).entries ?? []).filter(Boolean).map(parseSummary)
+    })
+  }
+
+  channel(ref: string, tab: ChannelTab, page: number): Promise<ChannelPage> {
+    return this.cached(`channel:${ref}:${tab}:${page}`, async () => {
+      const end = page * CHANNEL_PAGE_SIZE
+      const path = ref.startsWith('@') ? encodeURIComponent(ref) : `channel/${ref}`
+      let data
+      try {
+        data = JSON.parse(await this.output([
+          '--flat-playlist', '-J', '-I', `${end - CHANNEL_PAGE_SIZE + 1}:${end}`, '--', `https://www.youtube.com/${path}/${tab}`
+        ]))
+      } catch (error) {
+        // Many channels have no Shorts or streams, which yt-dlp reports as an error.
+        if (!/does not have a \w+ tab/i.test(String(error))) throw error
+        data = {}
+      }
+      const id: string = data.channel_id ?? (ref.startsWith('@') ? '' : ref)
+      const name: string = data.channel ?? data.uploader ?? ''
+      const videos = ((data.entries ?? []) as Record<string, unknown>[]).filter(Boolean)
+        .map((entry) => parseSummary({ ...entry, channel: name, channel_id: id }))
+      return { id, name, description: data.description ?? '', videos, more: videos.length === CHANNEL_PAGE_SIZE }
     })
   }
 

@@ -18,6 +18,7 @@ export function parseSummary(entry: Json): VideoSummary {
     id: str(entry.id),
     title: str(entry.title) || 'Untitled video',
     channel: str(entry.channel) || str(entry.uploader),
+    channelId: str(entry.channel_id),
     duration: num(entry.duration),
     viewCount: num(entry.view_count),
     thumbnail: thumbnailUrl(str(entry.id)),

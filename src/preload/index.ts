@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { METHODS, type Events } from '../shared/api'
 
-const EVENTS: (keyof Events)[] = ['downloads', 'library', 'connection', 'move']
+const EVENTS: (keyof Events)[] = ['downloads', 'library', 'connection', 'move', 'subscriptions', 'feed']
 
 contextBridge.exposeInMainWorld('api', {
   ...Object.fromEntries(METHODS.map((name) => [name, (...args: unknown[]) => ipcRenderer.invoke(name, ...args)])),

@@ -37,6 +37,15 @@ export class Queue {
     return [...this.entries.values()].map((entry) => entry.state)
   }
 
+  has(id: string): boolean {
+    return this.entries.has(id)
+  }
+
+  /** How many are downloading or waiting to. */
+  unfinished(): number {
+    return this.list().filter((state) => state.status !== 'paused' && state.status !== 'error').length
+  }
+
   add(video: VideoSummary, options: DownloadOptions): void {
     const existing = this.entries.get(video.id)
     if (existing && (existing.state.status !== 'error' || existing.halting)) return

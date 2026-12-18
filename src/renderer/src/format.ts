@@ -41,3 +41,14 @@ export function status(item: DownloadState, blocked: boolean): string {
 }
 
 export const count = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? '' : 's'}`
+
+const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ['year', 31_536_000], ['month', 2_592_000], ['week', 604_800], ['day', 86_400], ['hour', 3600], ['minute', 60]
+]
+
+/** "3 days ago" */
+export function ago(time: number): string {
+  const seconds = (Date.now() - time) / 1000
+  const unit = UNITS.find(([, size]) => seconds >= size)
+  return unit ? new Intl.RelativeTimeFormat('en').format(-Math.floor(seconds / unit[1]), unit[0]) : 'just now'
+}

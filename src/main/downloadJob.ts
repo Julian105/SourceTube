@@ -40,9 +40,9 @@ export function startJob(ytdlp: Ytdlp, id: string, options: DownloadOptions, rep
     if (!info || !filePath) throw new Error('yt-dlp finished but did not report a file.')
     const { size } = await stat(filePath)
     await removePartialFiles(id, options.folder)
-    const { title, channel, duration, viewCount, description, uploadDate } = parseDetails(info)
+    const { title, channel, channelId, duration, viewCount, description, uploadDate } = parseDetails(info)
     return {
-      id, title, channel, duration, viewCount, description, uploadDate,
+      id, title, channel, channelId, duration, viewCount, description, uploadDate,
       filePath, fileSize: size, audioOnly: options.quality === 'audio', downloadedAt: Date.now()
     }
   }

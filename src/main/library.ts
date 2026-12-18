@@ -88,11 +88,11 @@ export class Library {
         tried.add(next.id)
         await this.o.saveThumbnail(next.id).catch(() => {})
         try {
-          const { title, channel, duration, viewCount, description, uploadDate } = await this.o.lookUp(next.id)
+          const { title, channel, channelId, duration, viewCount, description, uploadDate } = await this.o.lookUp(next.id)
           const current = this.db.video(next.id) // It may have been deleted or moved meanwhile.
           if (current) {
             this.db.addVideo({
-              ...current, title, channel, viewCount, description, uploadDate, duration: duration ?? current.duration
+              ...current, title, channel, channelId, viewCount, description, uploadDate, duration: duration ?? current.duration
             })
           }
           failures = 0
@@ -109,10 +109,10 @@ export class Library {
   saveProgress(id: string, position: number, duration: number): void {
     const video = this.db.video(id)
     if (!video || !(position >= 0) || !(duration > 0)) return
-    const { title, channel, viewCount, live } = video
+    const { title, channel, channelId, viewCount, live } = video
     const watched = position >= duration * WATCHED_SHARE
     this.db.saveHistory({
-      video: { id, title, channel, duration: video.duration ?? duration, viewCount, live, thumbnail: thumbnailUrl(id) },
+      video: { id, title, channel, channelId, duration: video.duration ?? duration, viewCount, live, thumbnail: thumbnailUrl(id) },
       position: watched ? 0 : position, // Next time, start from the beginning.
       watched,
       watchedAt: Date.now()

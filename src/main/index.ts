@@ -2,13 +2,16 @@ import { join } from 'node:path'
 import { app, dialog, protocol, session } from 'electron'
 import { defaultSettings } from '../shared/settings'
 import { isVideoId } from '../shared/videoId'
+import { AutoDownload } from './autoDownload'
 import { Database } from './db'
 import { startJob } from './downloadJob'
+import { checkFolder } from './folder'
 import { registerIpc } from './ipc'
 import { Library } from './library'
 import { serveFile } from './media'
 import { Connection } from './network/connection'
 import { Queue } from './queue'
+import { Subscriptions } from './subscriptions'
 import { Thumbnails } from './thumbnails'
 import { createWindow, currentWindow, send } from './window'
 import { Ytdlp } from './ytdlp'
@@ -49,10 +52,39 @@ async function start(): Promise<void> {
       await thumbnails.save(video.id).catch(() => {}) // Cosmetic: never fail a finished download over it.
       db.addVideo(video)
       send('library', null)
+      setImmediate(() => void autoDownload.run()) // There is room for the next one.
     }
   })
+  const online = (): boolean => !connection.status().blocked
+  const subscriptions = new Subscriptions({
+    store: db.channels,
+    fetch: (url, init) => web.fetch(url, init),
+    online,
+    interval: () => db.settings().checkEvery,
+    onStatus: (status) => send('subscriptions', status),
+    onFeed: () => {
+      send('feed', null)
+      void autoDownload.run()
+    }
+  })
+  const autoDownload = new AutoDownload({
+    store: db.channels,
+    settings: () => db.settings(),
+    queue,
+    inLibrary: (id) => db.video(id) !== null,
+    details: (id) => ytdlp.details(id),
+    checkFolder,
+    online,
+    onHold: (reason) => subscriptions.setHold(reason)
+  })
+  const everyMinute = (): void => {
+    void subscriptions.checkIfDue()
+    void autoDownload.run() // Space may have been freed, or a stream may have ended.
+  }
+  const timer = setInterval(everyMinute, 60_000)
 
   app.on('will-quit', () => {
+    clearInterval(timer)
     queue.close()
     ytdlp.killAll()
     connection.stop()
@@ -67,12 +99,16 @@ async function start(): Promise<void> {
     return path ? serveFile(path, request.headers.get('Range')) : new Response(null, { status: 404 })
   })
 
-  registerIpc({ db, library, queue, ytdlp, connection, session: web })
+  registerIpc({ db, library, queue, subscriptions, autoDownload, ytdlp, connection, session: web })
   // The window must not load anything before its traffic goes through the gateway.
   await connection.start()
   await connection.attach(web)
   createWindow()
+  everyMinute()
 }
+
+// Look like a normal browser, instead of announcing SourceTube to every site.
+app.userAgentFallback = app.userAgentFallback.replace(/ (sourcetube|electron)\/\S+/gi, '')
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()
