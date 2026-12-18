@@ -32,15 +32,49 @@ try {
   await shot(page, '1-search')
   step(`search returned ${await page.locator('.card').count()} videos`)
 
-  // Cancel: a long video is stopped midway and must leave nothing behind.
+  // Pause, quit in the middle, continue after a restart, then cancel without leaving anything behind.
+  const progress = async () => {
+    await page.getByText(/^\d+% · /).waitFor({ timeout: 60_000 })
+    return page.evaluate(async () => (await window.api.downloads())[0].downloadedBytes)
+  }
+  await page.evaluate(() => window.api.setSettings({ speedLimit: 2 }))
   await page.getByRole('searchbox').fill('https://www.youtube.com/watch?v=aqz-KE-bpKQ')
   await page.keyboard.press('Enter')
   await page.getByRole('button', { name: 'Download', exact: true }).click()
-  await page.getByText(/^\d+% · /).waitFor({ timeout: 60_000 })
+  await progress()
   await shot(page, '2-downloading')
+  await page.waitForTimeout(4000)
+  await page.getByRole('button', { name: 'Pause' }).click()
+  await page.getByText('Paused').waitFor()
+  const before = await page.evaluate(async () => (await window.api.downloads())[0].downloadedBytes)
+  await page.getByRole('button', { name: 'Resume' }).click()
+  const resumed = await progress()
+  assert.ok(resumed >= before * 0.8, `started over: ${before} -> ${resumed}`)
+  step(`pause and resume continue at the same place (${before} -> ${resumed} bytes)`)
+
+  await page.waitForTimeout(2000)
+  await app.close()
+  ;({ app, page } = await launch())
+  await page.getByRole('button', { name: 'Downloads' }).click()
+  const restarted = await progress()
+  assert.ok(restarted >= before * 0.8, `started over: ${before} -> ${restarted}`)
+  step(`download continues after a restart (${restarted} bytes)`)
+
+  // An unreachable Tor must stop everything, and the download must wait rather than fail.
+  await page.evaluate(() => window.api.setSettings({ connection: 'tor', torAddress: '127.0.0.1:9' }))
+  await page.getByText('No traffic is leaving the app.').waitFor()
+  await page.getByText('Waiting for the connection').waitFor()
+  const refused = await page.evaluate(() => window.api.search('blocked test', 1).then(() => null, (e) => e.message))
+  assert.match(refused, /Tor is not running/)
+  await shot(page, '3-blocked')
+  await page.evaluate(() => window.api.setSettings({ connection: 'direct' }))
+  await progress()
+  step('blocks when Tor is down, and continues by itself afterwards')
+
   await page.getByRole('button', { name: 'Cancel' }).click()
-  await page.getByRole('button', { name: 'Download', exact: true }).waitFor()
+  await page.getByText('Nothing here yet.').waitFor()
   assert.deepEqual(readdirSync(folder), [])
+  await page.evaluate(() => window.api.setSettings({ speedLimit: 0 }))
   step('cancel removes partial files')
 
   // Download, play and seek "Me at the zoo" (19 seconds).
@@ -59,12 +93,13 @@ try {
     return { time: video.currentTime, duration: video.duration, width: video.videoWidth }
   })
   assert.ok(played.time > 12 && played.width > 0, JSON.stringify(played))
-  await shot(page, '3-playing')
+  await shot(page, '4-playing')
   step(`plays and seeks: ${JSON.stringify(played)}; file: ${readdirSync(folder)}`)
 
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByText(/^yt-dlp \d/).waitFor()
-  await shot(page, '4-settings')
+  await page.locator('#connection').scrollIntoViewIfNeeded()
+  await shot(page, '5-settings')
 
   // The library survives a restart.
   await app.close()
@@ -76,7 +111,7 @@ try {
   await page.getByRole('button', { name: 'Downloads' }).click()
   await page.locator('.card').first().waitFor()
   await page.waitForTimeout(500)
-  await shot(page, '5-downloads-light')
+  await shot(page, '6-downloads-light')
   step('library survives a restart')
 } catch (error) {
   await shot(page, 'failure')

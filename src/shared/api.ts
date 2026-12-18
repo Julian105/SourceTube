@@ -1,0 +1,54 @@
+import type { DownloadOptions, Settings } from './settings'
+import type {
+  ConnectionStatus, DownloadState, FolderCheck, LibraryVideo, NetworkInterface, PublicAddress, VideoDetails, VideoSummary
+} from './types'
+
+/**
+ * Everything the interface can ask the backend to do.
+ * To add a function: declare it here, list its name in METHODS, implement it in main/ipc.ts.
+ * The type checker complains until all three are done.
+ */
+export interface Methods {
+  search(query: string, page: number): Promise<VideoSummary[]>
+  details(id: string): Promise<VideoDetails>
+  library(): Promise<LibraryVideo[]>
+  openExternally(id: string): Promise<void>
+  showInFolder(id: string): Promise<void>
+
+  downloads(): Promise<DownloadState[]>
+  startDownload(video: VideoSummary, overrides?: Partial<DownloadOptions>): Promise<void>
+  pauseDownload(id: string): Promise<void>
+  /** Continues a paused download, or retries a failed one. */
+  resumeDownload(id: string): Promise<void>
+  /** Removes it from the queue, along with its partial files. */
+  cancelDownload(id: string): Promise<void>
+
+  getSettings(): Promise<Settings>
+  setSettings(patch: Partial<Settings>): Promise<Settings>
+  pickFolder(current: string): Promise<string | null>
+  checkFolder(folder: string): Promise<FolderCheck>
+  toolVersion(): Promise<string>
+
+  connectionStatus(): Promise<ConnectionStatus>
+  networkInterfaces(): Promise<NetworkInterface[]>
+  /** Asks check.torproject.org which address the outside world sees. */
+  publicAddress(): Promise<PublicAddress>
+}
+
+export const METHODS = Object.keys({
+  search: 1, details: 1, library: 1, openExternally: 1, showInFolder: 1,
+  downloads: 1, startDownload: 1, pauseDownload: 1, resumeDownload: 1, cancelDownload: 1,
+  getSettings: 1, setSettings: 1, pickFolder: 1, checkFolder: 1, toolVersion: 1,
+  connectionStatus: 1, networkInterfaces: 1, publicAddress: 1
+} satisfies Record<keyof Methods, 1>) as (keyof Methods)[]
+
+/** Messages the backend sends on its own. */
+export interface Events {
+  downloads: DownloadState[]
+  library: null
+  connection: ConnectionStatus
+}
+
+export interface Api extends Methods {
+  on<K extends keyof Events>(event: K, callback: (data: Events[K]) => void): void
+}

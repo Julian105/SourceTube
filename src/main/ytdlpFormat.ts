@@ -1,5 +1,6 @@
 import { join } from 'node:path'
-import type { DownloadOptions, VideoDetails, VideoSummary } from '../shared/types'
+import type { DownloadOptions, Settings } from '../shared/settings'
+import type { VideoDetails, VideoSummary } from '../shared/types'
 
 export const INFO_PREFIX = 'ST-INFO|'
 export const PROGRESS_PREFIX = 'ST-PROGRESS|'
@@ -52,6 +53,15 @@ export function formatArgs(o: DownloadOptions): string[] {
   const args = ['-f', 'bv+ba/b', '-S', `lang,${size},${order},proto`, '--merge-output-format', container]
   // A ready-made single file is never merged, so MKV has to be asked for separately.
   return o.videoFormat === 'mkv' ? [...args, '--remux-video', 'mkv'] : args
+}
+
+/** Settings that apply to everything yt-dlp does. */
+export function networkArgs(s: Settings): string[] {
+  return [
+    '--retries', String(s.retries), '--fragment-retries', String(s.retries), '--socket-timeout', '30',
+    ...(s.speedLimit ? ['--limit-rate', `${s.speedLimit}M`] : []),
+    ...(s.cookiesFrom === 'off' ? [] : ['--cookies-from-browser', s.cookiesFrom])
+  ]
 }
 
 export const tempFolder = (folder: string, id: string): string => join(folder, '.incomplete', id)
@@ -109,14 +119,17 @@ export function parseProgress(line: string): ProgressLine | null {
   }
 }
 
+export const isBotCheck = (stderr: string): boolean => /not a bot/i.test(stderr)
+
 /** Turns yt-dlp's stderr into one readable sentence. */
 export function readableError(stderr: string): string {
   const errors = stderr.split('\n').filter((line) => line.startsWith('ERROR:'))
   const last = (errors.at(-1) ?? stderr.trim().split('\n').at(-1) ?? '').replace(/^ERROR:\s*(\[[^\]]+\]\s*)?([\w-]{11}:\s*)?/, '')
-  if (/not a bot/i.test(last)) return 'YouTube is asking for a bot check and refused this request. Try again later.'
+  if (isBotCheck(last)) return 'YouTube is asking for a bot check and refused this request. Try again later.'
   if (/429|too many requests/i.test(last)) return 'YouTube is limiting requests from your connection. Try again later.'
-  if (/name resolution|failed to resolve|network is unreachable|connection refused|timed out/i.test(last))
-    return 'Could not reach YouTube. Check your internet connection.'
+  if (/cookies/i.test(last) && /could not|failed|unsupported|permission/i.test(last)) return `The browser's cookies could not be read. (${last})`
+  if (/Tunnel connection failed|name resolution|failed to resolve|network is unreachable|connection refused|timed out/i.test(last))
+    return 'Could not reach YouTube. Check your connection.'
   if (/no space left/i.test(last)) return 'The disk is full.'
   if (/HTTP Error 403|nsig|signature extraction|requested format is not available/i.test(last))
     return `YouTube rejected the download. Updating yt-dlp often fixes this. (${last})`

@@ -1,4 +1,4 @@
-import type { AudioFormat, Quality, VideoFormat } from '../../shared/types'
+import type { AudioFormat, ConnectionMode, Quality, VideoFormat } from '../../shared/settings'
 
 export const qualityLabels: Record<Quality, string> = {
   best: 'Best available', '2160': '2160p (4K)', '1440': '1440p', '1080': '1080p', '720': '720p', '480': '480p', audio: 'Audio only'
@@ -7,3 +7,6 @@ export const videoFormatLabels: Record<VideoFormat, string> = {
   compatible: 'MP4, plays almost anywhere', smallest: 'Smallest file (AV1 or VP9)', webm: 'WebM', mkv: 'MKV'
 }
 export const audioFormatLabels: Record<AudioFormat, string> = { m4a: 'M4A', mp3: 'MP3', opus: 'Opus' }
+export const connectionLabels: Record<ConnectionMode, string> = {
+  direct: 'Direct', tor: 'Tor', vpn: 'VPN', proxy: 'Proxy'
+}

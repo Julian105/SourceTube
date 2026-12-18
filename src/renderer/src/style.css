@@ -34,9 +34,9 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .searchbar input { flex: 1; min-width: 0; padding: 7px 12px; background: none; border: 0; outline: 0; }
 
 .sidebar { display: flex; flex-direction: column; gap: 4px; padding: 12px 8px; background: var(--panel); border-right: 1px solid var(--line); }
-.sidebar button { display: flex; align-items: center; gap: 12px; padding: 9px 12px; background: none; text-align: left; }
+.sidebar button { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: none; text-align: left; }
 .sidebar button[aria-current] { background: var(--raised); font-weight: 600; }
-.badge { margin-left: auto; padding: 0 7px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: 0.8rem; }
+.badge { margin: 0 -4px 0 auto; padding: 0 7px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: 0.8rem; }
 
 main { overflow-y: auto; padding: 24px; }
 .empty { max-width: 46ch; margin: 18vh auto 0; text-align: center; color: var(--muted); }
@@ -91,3 +91,14 @@ section:last-child { border: 0; }
 .folder code { padding: 7px 10px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); overflow-wrap: anywhere; }
 .check { display: flex; align-items: center; gap: 10px; padding-top: 8px; }
 .check input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
+
+.text { padding: 7px 10px; width: 100%; max-width: 360px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); }
+.field .text.short { width: 90px; height: auto; }
+.notice { padding: 10px 14px; border-radius: 6px; background: var(--raised); border: 1px solid var(--error); }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.buttons p { flex-basis: 100%; margin: 0; }
+.sidebar .connection { margin-top: auto; }
+.connection small { display: block; color: var(--muted); font-size: 0.78rem; }
+.connection .up { color: #4fb873; }
+.connection .down { color: var(--error); }
+.connection .plain { color: var(--muted); }

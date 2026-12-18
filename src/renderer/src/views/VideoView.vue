@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import type { DownloadOptions, VideoDetails, VideoSummary } from '../../../shared/types'
+import type { DownloadOptions } from '../../../shared/settings'
+import type { VideoDetails, VideoSummary } from '../../../shared/types'
+import DownloadButtons from '../components/DownloadButtons.vue'
 import OptionFields from '../components/OptionFields.vue'
 import ProgressRow from '../components/ProgressRow.vue'
 import { bytes, views } from '../format'
-import { download, downloadById, errorText, libraryById, store } from '../store'
+import { download, errorText, store } from '../store'
+import { useVideo } from '../useVideo'
 
 const props = defineProps<{ video: VideoSummary }>()
 const online = ref<VideoDetails | null>(null)
@@ -13,11 +16,7 @@ const actionError = ref('')
 const playError = ref(false)
 const overrides = ref<Partial<DownloadOptions>>({})
 
-const saved = computed(() => {
-  const video = libraryById.value.get(props.video.id)
-  return video && !video.missing ? video : null
-})
-const current = computed(() => downloadById.value.get(props.video.id))
+const { saved, current } = useVideo(() => props.video.id)
 const info = computed<VideoSummary & Partial<VideoDetails>>(() => saved.value ?? online.value ?? props.video)
 const options = computed(() => store.settings && { ...store.settings, ...overrides.value })
 const facts = computed(() =>
@@ -46,7 +45,6 @@ async function act(action: () => Promise<void>): Promise<void> {
   }
 }
 const start = (): Promise<void> => act(() => download(online.value ?? props.video, overrides.value))
-const cancel = (): Promise<void> => window.api.cancelDownload(props.video.id)
 const openExternally = (): Promise<void> => window.api.openExternally(props.video.id)
 const showInFolder = (): Promise<void> => window.api.showInFolder(props.video.id)
 
@@ -67,8 +65,8 @@ onMounted(() => {
         <div class="overlay">
           <ProgressRow v-if="current" :item="current" />
           <p v-else-if="info.live">Live and upcoming videos can be downloaded once the stream has ended and been processed.</p>
-          <button v-if="current && current.status !== 'error'" @click="act(cancel)">Cancel</button>
-          <button v-else-if="!info.live" class="primary" @click="start">{{ current ? 'Try again' : 'Download' }}</button>
+          <DownloadButtons v-if="current" :item="current" />
+          <button v-else-if="!info.live" class="primary" @click="start">Download</button>
         </div>
       </template>
     </div>
@@ -84,7 +82,7 @@ onMounted(() => {
       <button @click="act(openExternally)">Open in video player</button>
       <button @click="act(showInFolder)">Show in folder</button>
     </div>
-    <details v-else-if="options && !info.live && (!current || current.status === 'error')" class="override">
+    <details v-else-if="options && !info.live && !current" class="override">
       <summary>Options for this download</summary>
       <OptionFields :options="options" @change="overrides = { ...overrides, ...$event }" />
     </details>

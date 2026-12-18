@@ -9,5 +9,17 @@ Needs `yt-dlp`, `ffmpeg` and Node.js 22 or newer.
 - `npm run typecheck` and `npm test`: quick checks
 - `npm run test:e2e`: drives the real app against YouTube in a temporary profile
 
-All network access must go through `src/main/connection.ts`, so that Tor, VPN and proxy modes can cover everything.
-`.sync-exclude.lst` keeps `node_modules` and build output out of Nextcloud.
+- `npm run test:vpn`: cuts a pretend VPN in an isolated network (no root needed)
+- `npm run test:tor`: records all connections in Tor mode and fails if any bypass Tor (needs `strace` and Tor)
+
+## Where things are
+
+- `src/shared`: settings (`settings.ts`) and the functions the interface can call (`api.ts`)
+- `src/main/index.ts`: connects the parts below
+- `src/main/network`: the gateway all traffic passes through; Tor, VPN and proxy modes; blocking when they are down
+- `src/main/queue.ts`: what downloads when; `downloadJob.ts`: one download; `ytdlp.ts`: running yt-dlp
+- `src/main/db.ts`: storage. Change its structure only by adding a migration
+- `src/renderer/src`: the interface, one file per screen in `views`
+
+New code that uses the network must go through the gateway (`Connection`).
+`.sync-exclude.lst` keeps `node_modules`, build output and `.git` out of Nextcloud.

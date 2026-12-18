@@ -24,8 +24,9 @@ export function bytes(value: number): string {
   return `${value.toFixed(unit < 2 || value >= 100 ? 0 : 1)} ${units[unit]}`
 }
 
-export function status(item: DownloadState): string {
-  if (item.status === 'queued') return 'Waiting for another download'
+export function status(item: DownloadState, blocked: boolean): string {
+  if (item.status === 'queued') return blocked ? 'Waiting for the connection' : 'Waiting for another download'
+  if (item.status === 'paused') return 'Paused'
   if (item.status === 'processing') return 'Finishing the file'
   if (item.status === 'error') return item.error ?? 'Download failed'
   if (item.progress === null) return 'Starting download'

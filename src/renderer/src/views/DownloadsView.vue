@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import DownloadButtons from '../components/DownloadButtons.vue'
 import ProgressRow from '../components/ProgressRow.vue'
 import VideoCard from '../components/VideoCard.vue'
 import { openVideo, store } from '../store'
 
 const finished = computed(() => store.library.filter((video) => !video.missing))
 const missing = computed(() => store.library.length - finished.value.length)
-const cancel = (id: string): Promise<void> => window.api.cancelDownload(id)
 </script>
 
 <template>
@@ -18,7 +18,7 @@ const cancel = (id: string): Promise<void> => window.api.cancelDownload(id)
         <button class="link" @click="openVideo(item.video)">{{ item.video.title || item.video.id }}</button>
         <ProgressRow :item="item" />
       </div>
-      <button @click="cancel(item.video.id)">{{ item.status === 'error' ? 'Dismiss' : 'Cancel' }}</button>
+      <DownloadButtons :item="item" />
     </li>
   </ul>
   <p v-if="!store.library.length && !store.downloads.length" class="meta">Nothing here yet. Search for a video and download it.</p>

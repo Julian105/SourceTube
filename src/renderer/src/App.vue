@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { back, errorText, go, init, runSearch, store } from './store'
+import ConnectionBadge from './components/ConnectionBadge.vue'
 import SearchView from './views/SearchView.vue'
 import VideoView from './views/VideoView.vue'
 import DownloadsView from './views/DownloadsView.vue'
@@ -37,10 +38,14 @@ onMounted(() => init().catch((error) => (startError.value = errorText(error))))
     <button :aria-current="store.page.name === 'settings' ? 'page' : undefined" @click="go({ name: 'settings' })">
       <svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9" /><circle cx="15.5" cy="7" r="2.5" /><circle cx="8.5" cy="17" r="2.5" /></svg>Settings
     </button>
+    <ConnectionBadge />
   </nav>
 
   <main>
     <p v-if="startError" class="error" role="alert">SourceTube could not start properly. {{ startError }}</p>
+    <p v-if="store.connection?.blocked" class="notice" role="status">
+      <strong>No traffic is leaving the app.</strong> {{ store.connection.message }} Downloads continue once the connection is back.
+    </p>
     <SearchView v-if="store.page.name === 'search'" />
     <DownloadsView v-else-if="store.page.name === 'downloads'" />
     <SettingsView v-else-if="store.page.name === 'settings'" />

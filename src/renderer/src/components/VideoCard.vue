@@ -2,16 +2,14 @@
 import { computed } from 'vue'
 import type { VideoSummary } from '../../../shared/types'
 import { bytes, duration, views } from '../format'
-import { downloadById, libraryById, openVideo } from '../store'
+import { openVideo } from '../store'
+import { useVideo } from '../useVideo'
 
 const props = defineProps<{ video: VideoSummary }>()
-const saved = computed(() => {
-  const video = libraryById.value.get(props.video.id)
-  return video && !video.missing ? video : null
-})
-const current = computed(() => downloadById.value.get(props.video.id))
+const { saved, current } = useVideo(() => props.video.id)
 const badge = computed(() => {
   if (current.value?.status === 'error') return 'Failed'
+  if (current.value?.status === 'paused') return 'Paused'
   if (current.value) return current.value.progress === null ? 'Waiting' : `${Math.floor(current.value.progress * 100)}%`
   return saved.value ? 'Downloaded' : ''
 })

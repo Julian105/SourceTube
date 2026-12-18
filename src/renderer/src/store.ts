@@ -1,5 +1,6 @@
 import { computed, reactive, toRaw, watchEffect } from 'vue'
-import type { DownloadOptions, DownloadState, LibraryVideo, Settings, VideoSummary } from '../../shared/types'
+import type { DownloadOptions, Settings } from '../../shared/settings'
+import type { ConnectionStatus, DownloadState, LibraryVideo, VideoSummary } from '../../shared/types'
 import { videoIdFromUrl } from '../../shared/videoId'
 
 export type Page = { name: 'search' } | { name: 'downloads' } | { name: 'settings' } | { name: 'video'; video: VideoSummary }
@@ -8,6 +9,7 @@ export const store = reactive({
   page: { name: 'search' } as Page,
   history: [] as Page[],
   settings: null as Settings | null,
+  connection: null as ConnectionStatus | null,
   downloads: [] as DownloadState[],
   library: [] as LibraryVideo[],
   query: '',
@@ -31,12 +33,14 @@ export async function init(): Promise<void> {
   const refreshLibrary = async (): Promise<void> => {
     store.library = await window.api.library()
   }
-  window.api.onDownloads((downloads) => (store.downloads = downloads))
-  window.api.onLibraryChanged(() => void refreshLibrary())
+  window.api.on('downloads', (downloads) => (store.downloads = downloads))
+  window.api.on('library', () => void refreshLibrary())
+  window.api.on('connection', (status) => (store.connection = status))
   // Notices files that were moved or deleted outside the app.
   window.addEventListener('focus', () => void refreshLibrary())
   watchEffect(() => (document.documentElement.dataset.theme = store.settings?.theme ?? 'dark'))
   store.settings = await window.api.getSettings()
+  store.connection = await window.api.connectionStatus()
   store.downloads = await window.api.downloads()
   await refreshLibrary()
 }

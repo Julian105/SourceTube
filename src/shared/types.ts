@@ -1,24 +1,4 @@
-export const QUALITIES = ['best', '2160', '1440', '1080', '720', '480', 'audio'] as const
-export type Quality = (typeof QUALITIES)[number]
-
-export const VIDEO_FORMATS = ['compatible', 'smallest', 'webm', 'mkv'] as const
-export type VideoFormat = (typeof VIDEO_FORMATS)[number]
-
-export const AUDIO_FORMATS = ['m4a', 'mp3', 'opus'] as const
-export type AudioFormat = (typeof AUDIO_FORMATS)[number]
-
-export interface DownloadOptions {
-  folder: string
-  quality: Quality
-  videoFormat: VideoFormat
-  audioFormat: AudioFormat
-  /** Take 60 fps when offered. Off by default: 30 fps files are much smaller. */
-  prefer60fps: boolean
-}
-
-export interface Settings extends DownloadOptions {
-  theme: 'dark' | 'light'
-}
+import type { ConnectionMode, DownloadOptions } from './settings'
 
 export interface VideoSummary {
   id: string
@@ -44,17 +24,21 @@ export interface LibraryVideo extends VideoDetails {
   missing: boolean
 }
 
-export type DownloadStatus = 'queued' | 'downloading' | 'processing' | 'error'
+export type DownloadStatus = 'queued' | 'downloading' | 'processing' | 'paused' | 'error'
 
-export interface DownloadState {
-  video: VideoSummary
-  status: DownloadStatus
+export interface DownloadProgress {
   /** 0 to 1, or null while the size is unknown. */
   progress: number | null
   downloadedBytes: number
   totalBytes: number | null
   speed: number | null
   eta: number | null
+}
+
+export interface DownloadState extends DownloadProgress {
+  video: VideoSummary
+  options: DownloadOptions
+  status: DownloadStatus
   error: string | null
 }
 
@@ -64,20 +48,21 @@ export interface FolderCheck {
   freeBytes: number | null
 }
 
-export interface Api {
-  search(query: string, page: number): Promise<VideoSummary[]>
-  details(id: string): Promise<VideoDetails>
-  startDownload(video: VideoSummary, overrides?: Partial<DownloadOptions>): Promise<void>
-  cancelDownload(id: string): Promise<void>
-  downloads(): Promise<DownloadState[]>
-  library(): Promise<LibraryVideo[]>
-  getSettings(): Promise<Settings>
-  setSettings(patch: Partial<Settings>): Promise<Settings>
-  pickFolder(current: string): Promise<string | null>
-  checkFolder(folder: string): Promise<FolderCheck>
-  openExternally(id: string): Promise<void>
-  showInFolder(id: string): Promise<void>
-  toolVersion(): Promise<string>
-  onDownloads(callback: (downloads: DownloadState[]) => void): () => void
-  onLibraryChanged(callback: () => void): () => void
+export interface ConnectionStatus {
+  mode: ConnectionMode
+  up: boolean
+  /** Nothing is allowed out until the connection is back. */
+  blocked: boolean
+  message: string | null
+}
+
+export interface PublicAddress {
+  ip: string
+  isTor: boolean
+}
+
+export interface NetworkInterface {
+  name: string
+  address: string
+  likelyVpn: boolean
 }

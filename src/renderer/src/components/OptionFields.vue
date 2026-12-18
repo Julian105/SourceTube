@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { AUDIO_FORMATS, QUALITIES, VIDEO_FORMATS, type DownloadOptions, type FolderCheck } from '../../../shared/types'
+import { AUDIO_FORMATS, QUALITIES, VIDEO_FORMATS, type DownloadOptions } from '../../../shared/settings'
+import type { FolderCheck } from '../../../shared/types'
 import { bytes } from '../format'
 import { audioFormatLabels, qualityLabels, videoFormatLabels } from '../labels'
 

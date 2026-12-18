@@ -11,7 +11,9 @@
     "start": "electron-vite build && electron .",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run tests/unit",
-    "test:e2e": "electron-vite build && node tests/e2e/smoke.mjs"
+    "test:e2e": "electron-vite build && node tests/e2e/smoke.mjs",
+    "test:vpn": "unshare -rn npx vitest run tests/vpn",
+    "test:tor": "electron-vite build && node tests/e2e/tor-leak.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",

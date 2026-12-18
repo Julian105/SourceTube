@@ -4,9 +4,8 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { checkFolder } from '../../src/main/folder'
 import { parseRange, serveFile } from '../../src/main/media'
-import { cleanSettings } from '../../src/main/settings'
-import { downloadArgs, expectedBytes, formatArgs, parseDetails, parseProgress, readableError } from '../../src/main/ytdlpFormat'
-import type { DownloadOptions } from '../../src/shared/types'
+import { downloadArgs, expectedBytes, formatArgs, networkArgs, parseDetails, parseProgress, readableError } from '../../src/main/ytdlpFormat'
+import { cleanSettings, defaultSettings, type DownloadOptions } from '../../src/shared/settings'
 import { videoIdFromUrl } from '../../src/shared/videoId'
 
 const options: DownloadOptions = {
@@ -47,6 +46,13 @@ describe('yt-dlp', () => {
     })
     expect(parseProgress('something else')).toBeNull()
   })
+  it('passes network settings on', () => {
+    const settings = defaultSettings('/v')
+    expect(networkArgs(settings)).not.toContain('--limit-rate')
+    expect(networkArgs({ ...settings, speedLimit: 1.5, cookiesFrom: 'firefox' })).toEqual(
+      expect.arrayContaining(['--limit-rate', '1.5M', '--cookies-from-browser', 'firefox'])
+    )
+  })
   it('adds up the video and audio sizes', () => {
     expect(expectedBytes({ requested_formats: [{ filesize: 10 }, { filesize_approx: 5 }] })).toBe(15)
     expect(expectedBytes({ requested_formats: [{ filesize: 10 }, {}] })).toBeNull()
@@ -85,6 +91,8 @@ describe('serving files', () => {
 
 describe('settings and folder', () => {
   it('drops unknown or invalid settings', () => {
+    expect(cleanSettings({ torAddress: 'nonsense', proxyUrl: 'ftp://x', parallelDownloads: 99, toString: 1 })).toEqual({})
+    expect(cleanSettings({ proxyUrl: 'socks5://u:p@host:1080' })).toHaveProperty('proxyUrl')
     expect(cleanSettings({ quality: '720', videoFormat: 'exe', folder: 'relative', extra: 1 })).toEqual({ quality: '720' })
   })
   it('accepts a folder that can be created and rejects files and locked places', async () => {

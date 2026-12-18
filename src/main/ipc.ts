@@ -1,0 +1,83 @@
+import { dialog, ipcMain, shell, type Session } from 'electron'
+import type { Methods } from '../shared/api'
+import { cleanSettings, downloadOptions } from '../shared/settings'
+import type { LibraryVideo } from '../shared/types'
+import { isVideoId } from '../shared/videoId'
+import type { Database } from './db'
+import { checkFolder } from './folder'
+import type { Connection } from './network/connection'
+import { listInterfaces } from './network/health'
+import type { Queue } from './queue'
+import { currentWindow } from './window'
+import type { Ytdlp } from './ytdlp'
+
+interface Services {
+  db: Database
+  queue: Queue
+  ytdlp: Ytdlp
+  connection: Connection
+  session: Session
+}
+
+/** Answers the interface. Arguments are checked here, because types do not exist at run time. */
+export function registerIpc({ db, queue, ytdlp, connection, session }: Services): void {
+  const requireId = (id: unknown): string => {
+    if (!isVideoId(id)) throw new Error('That is not a valid video ID.')
+    return id
+  }
+  const requireVideo = (id: unknown): LibraryVideo => {
+    const video = db.video(requireId(id))
+    if (!video || video.missing) throw new Error('The file is no longer there.')
+    return video
+  }
+
+  const methods: Methods = {
+    search: (query, page) => ytdlp.search(String(query).trim().slice(0, 300), Math.min(10, Math.max(1, Number(page) || 1))),
+    details: (id) => ytdlp.details(requireId(id)),
+    library: async () => db.videos(),
+    openExternally: async (id) => {
+      const error = await shell.openPath(requireVideo(id).filePath)
+      if (error) throw new Error(error)
+    },
+    showInFolder: async (id) => shell.showItemInFolder(requireVideo(id).filePath),
+
+    downloads: async () => queue.list(),
+    startDownload: async (video, overrides) => {
+      requireId(video?.id)
+      queue.add(video, downloadOptions({ ...db.settings(), ...cleanSettings(overrides) }))
+    },
+    pauseDownload: (id) => queue.pause(requireId(id)),
+    resumeDownload: async (id) => queue.resume(requireId(id)),
+    cancelDownload: (id) => queue.cancel(requireId(id)),
+
+    getSettings: async () => db.settings(),
+    setSettings: async (patch) => {
+      const clean = cleanSettings(patch)
+      if (Object.keys(clean).length !== Object.keys(patch ?? {}).length) throw new Error('That value is not valid.')
+      db.saveSettings(clean)
+      await connection.update(db.settings())
+      queue.next()
+      return db.settings()
+    },
+    pickFolder: async (current) => {
+      const window = currentWindow()
+      if (!window) return null
+      const result = await dialog.showOpenDialog(window, {
+        title: 'Choose where videos are saved',
+        defaultPath: String(current),
+        properties: ['openDirectory', 'createDirectory']
+      })
+      return result.canceled ? null : (result.filePaths[0] ?? null)
+    },
+    checkFolder: (folder) => checkFolder(String(folder)),
+    toolVersion: () => ytdlp.version(),
+
+    connectionStatus: async () => connection.status(),
+    networkInterfaces: async () => listInterfaces(),
+    publicAddress: () => connection.publicAddress(session)
+  }
+
+  for (const [name, method] of Object.entries(methods)) {
+    ipcMain.handle(name, (_event, ...args) => (method as (...args: unknown[]) => unknown)(...args))
+  }
+}

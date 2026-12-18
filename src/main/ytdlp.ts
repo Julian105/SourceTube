@@ -1,44 +1,132 @@
 import { spawn, type ChildProcess } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
 import { createInterface } from 'node:readline'
+import type { Settings } from '../shared/settings'
 import type { VideoDetails, VideoSummary } from '../shared/types'
-import { ytdlpArgs } from './connection'
-import { parseDetails, parseSummary, readableError } from './ytdlpFormat'
+import type { Connection } from './network/connection'
+import { isBotCheck, networkArgs, parseDetails, parseSummary, readableError } from './ytdlpFormat'
 
 const PAGE_SIZE = 20
 const CACHE_MS = 10 * 60 * 1000
-const running = new Set<ChildProcess>()
+/** YouTube turns many Tor addresses away, so try a few before giving up. */
+const TOR_ATTEMPTS = 5
 
 export interface YtdlpProcess {
   done: Promise<void>
   kill(): void
 }
 
-/** Runs yt-dlp without a shell, calling onLine for each line of output. */
-export function runYtdlp(args: string[], onLine: (line: string) => void): YtdlpProcess {
-  // detached gives it its own process group, so cancelling also stops ffmpeg.
-  const child = spawn('yt-dlp', ['--ignore-config', '--no-warnings', ...ytdlpArgs(), ...args], {
-    detached: true,
-    stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PYTHONIOENCODING: 'utf-8' }
-  })
-  running.add(child)
-  let stderr = ''
-  child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
-    stderr = (stderr + chunk).slice(-20_000)
-  })
-  createInterface({ input: child.stdout }).on('line', onLine)
-  const done = new Promise<void>((resolve, reject) => {
-    child.on('error', (error: NodeJS.ErrnoException) => {
-      running.delete(child)
-      reject(new Error(error.code === 'ENOENT' ? 'yt-dlp is not installed.' : error.message))
+class YtdlpError extends Error {
+  constructor(message: string, readonly botCheck: boolean) {
+    super(message)
+  }
+}
+
+export class Ytdlp {
+  private running = new Set<ChildProcess>()
+  private cache = new Map<string, { at: number; value: Promise<unknown> }>()
+
+  constructor(private connection: Connection, private settings: () => Settings) {}
+
+  /** Runs yt-dlp, calling onLine for each line of output. */
+  run(args: string[], onLine: (line: string) => void): YtdlpProcess {
+    let child: ChildProcess | null = null
+    let killed = false
+    const attempt = async (left: number): Promise<void> => {
+      this.connection.assertUsable()
+      const network = ['--proxy', this.connection.proxyUrl(randomBytes(8).toString('hex')), ...networkArgs(this.settings())]
+      try {
+        await this.spawn([...network, ...args], onLine, (started) => (child = started))
+      } catch (error) {
+        const retry = error instanceof YtdlpError && error.botCheck && this.connection.status().mode === 'tor'
+        if (!retry || killed) throw error
+        if (left <= 1) throw new Error(`YouTube refused ${TOR_ATTEMPTS} different Tor addresses. Trying again later may work.`)
+        await attempt(left - 1)
+      }
+    }
+    return {
+      done: attempt(TOR_ATTEMPTS),
+      kill: () => {
+        killed = true
+        if (child) killGroup(child)
+      }
+    }
+  }
+
+  search(query: string, page: number): Promise<VideoSummary[]> {
+    return this.cached(`search:${page}:${query}`, async () => {
+      const end = page * PAGE_SIZE
+      const json = await this.output([
+        '--flat-playlist', '-J', '-I', `${end - PAGE_SIZE + 1}:${end}`, '--', `ytsearch${end}:${query}`
+      ])
+      return (JSON.parse(json).entries ?? []).filter(Boolean).map(parseSummary)
     })
-    child.on('close', (code) => {
-      running.delete(child)
-      if (code === 0) resolve()
-      else reject(new Error(readableError(stderr)))
+  }
+
+  details(id: string): Promise<VideoDetails> {
+    return this.cached(`details:${id}`, async () =>
+      parseDetails(
+        // Upcoming videos have no formats yet, but still have a page worth showing.
+        JSON.parse(await this.output([
+          '-J', '--no-playlist', '--ignore-no-formats-error', '--', `https://www.youtube.com/watch?v=${id}`
+        ]))
+      )
+    )
+  }
+
+  /** Needs no network, so it works while the connection is blocked. */
+  async version(): Promise<string> {
+    let version = ''
+    await this.spawn(['--version'], (line) => (version += line), () => {})
+    return version
+  }
+
+  killAll(): void {
+    this.running.forEach(killGroup)
+  }
+
+  private async output(args: string[]): Promise<string> {
+    const lines: string[] = []
+    await this.run(args, (line) => lines.push(line)).done
+    return lines.join('\n')
+  }
+
+  private spawn(args: string[], onLine: (line: string) => void, onStart: (child: ChildProcess) => void): Promise<void> {
+    // detached gives it its own process group, so cancelling also stops ffmpeg.
+    const child = spawn('yt-dlp', ['--ignore-config', '--no-warnings', ...args], {
+      detached: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, PYTHONIOENCODING: 'utf-8' }
     })
-  })
-  return { done, kill: () => killGroup(child) }
+    this.running.add(child)
+    onStart(child)
+    let stderr = ''
+    child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
+      stderr = (stderr + chunk).slice(-20_000)
+    })
+    createInterface({ input: child.stdout }).on('line', onLine)
+    return new Promise<void>((resolve, reject) => {
+      child.on('error', (error: NodeJS.ErrnoException) => {
+        this.running.delete(child)
+        reject(new Error(error.code === 'ENOENT' ? 'yt-dlp is not installed.' : error.message))
+      })
+      child.on('close', (code) => {
+        this.running.delete(child)
+        if (code === 0) resolve()
+        else reject(new YtdlpError(readableError(stderr), isBotCheck(stderr)))
+      })
+    })
+  }
+
+  private cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+    const hit = this.cache.get(key)
+    if (hit && Date.now() - hit.at < CACHE_MS) return hit.value as Promise<T>
+    const value = load()
+    this.cache.set(key, { at: Date.now(), value })
+    value.catch(() => this.cache.delete(key))
+    if (this.cache.size > 200) this.cache.delete(this.cache.keys().next().value!)
+    return value
+  }
 }
 
 function killGroup(child: ChildProcess): void {
@@ -49,44 +137,3 @@ function killGroup(child: ChildProcess): void {
     // Already gone.
   }
 }
-
-export const killAll = (): void => running.forEach(killGroup)
-
-async function output(args: string[]): Promise<string> {
-  const lines: string[] = []
-  await runYtdlp(args, (line) => lines.push(line)).done
-  return lines.join('\n')
-}
-
-const cache = new Map<string, { at: number; value: Promise<unknown> }>()
-
-function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
-  const hit = cache.get(key)
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.value as Promise<T>
-  const value = load()
-  cache.set(key, { at: Date.now(), value })
-  value.catch(() => cache.delete(key))
-  if (cache.size > 200) cache.delete(cache.keys().next().value!)
-  return value
-}
-
-export function search(query: string, page: number): Promise<VideoSummary[]> {
-  return cached(`search:${page}:${query}`, async () => {
-    const end = page * PAGE_SIZE
-    const json = await output([
-      '--flat-playlist', '-J', '-I', `${end - PAGE_SIZE + 1}:${end}`, '--', `ytsearch${end}:${query}`
-    ])
-    return (JSON.parse(json).entries ?? []).filter(Boolean).map(parseSummary)
-  })
-}
-
-export function details(id: string): Promise<VideoDetails> {
-  return cached(`details:${id}`, async () =>
-    parseDetails(
-      // Upcoming videos have no formats yet, but still have a page worth showing.
-      JSON.parse(await output(['-J', '--no-playlist', '--ignore-no-formats-error', '--', `https://www.youtube.com/watch?v=${id}`]))
-    )
-  )
-}
-
-export const version = (): Promise<string> => output(['--version'])
