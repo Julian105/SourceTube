@@ -4,7 +4,8 @@ Possible features, not promises. Just add a line, rough notes are fine.
 When one is decided, it moves to `TODO.md`.
 
 ## My ideas
-- 
+- Comments: replace the "Show more" button with a tab, like Videos and Shorts in the subscription feed
+- Side UI elements scale with the window
 
 ## Noted earlier
 - AUR package, if other people use SourceTube
