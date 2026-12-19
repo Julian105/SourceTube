@@ -102,6 +102,19 @@ describe('running yt-dlp', () => {
     fake('echo "ERROR: [youtube:tab] @x: HTTP Error 404: Not Found" >&2; exit 1')
     await expect(ytdlp.channel('@x', 'videos', 1)).rejects.toThrow(/404/)
   })
+  it('finds channels, and leaves out whatever else is in the results', async () => {
+    const id = `UC${'a'.repeat(22)}`
+    fake(`echo '${JSON.stringify({ entries: [{ id, title: 'N' }, { id: ID, title: 'a video' }, null] })}'`)
+    expect((await ytdlp.searchChannels('a&b c', 2)).map((channel) => channel.id)).toEqual([id])
+    expect(calls()[0]!.at(-1)).toBe('https://www.youtube.com/results?search_query=a%26b%20c&sp=EgIQAg%253D%253D')
+  })
+  it('reads a playlist page by page, without videos that cannot be seen', async () => {
+    const entries = [{ id: ID, title: 'One', duration: 5 }, { id: 'aaaaaaaaaa0', title: '[Private video]', duration: null }, { id: 'aaaaaaaaaa4', title: '[Deleted video]' }]
+    fake(`echo '${JSON.stringify({ title: 'Series', channel: 'C', channel_id: 'UC1', playlist_count: 250, entries })}'`)
+    expect(await ytdlp.playlist('PL123', 2)).toMatchObject({ title: 'Series', channel: 'C', channelId: 'UC1', total: 250, videos: [{ id: ID }], more: true })
+    expect((await ytdlp.playlist('PL123', 3)).more).toBe(false)
+    expect(calls()[0]!.slice(-4)).toEqual(['-I', '101:200', '--', 'https://www.youtube.com/playlist?list=PL123'])
+  })
   it('says so when yt-dlp is not installed', async () => {
     vi.stubEnv('PATH', join(dir, 'nothing'))
     await expect(ytdlp.version()).rejects.toThrow('yt-dlp is not installed.')

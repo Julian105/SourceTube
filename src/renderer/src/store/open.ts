@@ -10,6 +10,15 @@ export const starting = reactive(new Set<string>())
 export const download = (video: VideoSummary, overrides?: Partial<DownloadOptions>): Promise<void> =>
   window.api.startDownload(plain(video), overrides ? plain(overrides) : undefined)
 
+/** The ones that can be downloaded and are not already here or on their way. */
+export const downloadable = (videos: VideoSummary[]): VideoSummary[] =>
+  videos.filter((video) => !video.live && libraryById.value.get(video.id)?.missing !== false && !downloadById.value.has(video.id))
+
+/** One after another, so that they are downloaded in this order. */
+export async function downloadAll(videos: VideoSummary[]): Promise<void> {
+  for (const video of downloadable(videos)) await download(video)
+}
+
 /** For clicks on a video. Depending on the settings, this also downloads it. */
 export async function openVideo(video: VideoSummary): Promise<void> {
   const { id } = video

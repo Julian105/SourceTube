@@ -6,6 +6,8 @@ export type Page =
   | { name: 'video'; video: VideoSummary }
   /** ref: channel ID or @handle. */
   | { name: 'channel'; ref: string; title: string }
+  /** A playlist on YouTube. */
+  | { name: 'playlist'; id: string }
 
 export const nav = reactive({
   page: { name: 'search' } as Page,

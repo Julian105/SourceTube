@@ -1,14 +1,18 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { createInterface } from 'node:readline'
+import { isChannelId } from '../shared/channel'
 import { extraArgsProblem, splitArgs } from '../shared/extraArgs'
 import type { Settings } from '../shared/settings'
-import type { ChannelPage, ChannelTab, CommentSort, VideoComment, VideoDetails, VideoSummary } from '../shared/types'
+import type { ChannelPage, ChannelSummary, ChannelTab, CommentSort, PlaylistPage, VideoComment, VideoDetails, VideoSummary } from '../shared/types'
 import type { Connection } from './network/connection'
-import { commentArgs, isBotCheck, networkArgs, parseComments, parseDetails, parseSummary, readableError } from './ytdlpFormat'
+import { commentArgs, isBotCheck, networkArgs, parseChannel, parseComments, parseDetails, parseSummary, readableError } from './ytdlpFormat'
 
 const PAGE_SIZE = 20
 const CHANNEL_PAGE_SIZE = 30
+const PLAYLIST_PAGE_SIZE = 100
+/** YouTube's own code for "only channels". It has to arrive there encoded twice. */
+const ONLY_CHANNELS = 'EgIQAg%253D%253D'
 const CACHE_MS = 10 * 60 * 1000
 /** YouTube turns many Tor addresses away, so try a few before giving up. */
 const TOR_ATTEMPTS = 5
@@ -65,15 +69,37 @@ export class Ytdlp {
     })
   }
 
+  searchChannels(query: string, page: number): Promise<ChannelSummary[]> {
+    return this.cached(`channels:${page}:${query}`, async () => {
+      const entries = await this.list(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}&sp=${ONLY_CHANNELS}`, page, PAGE_SIZE)
+      return ((entries.entries ?? []) as Record<string, unknown>[]).filter((entry) => isChannelId(entry?.id)).map(parseChannel)
+    })
+  }
+
+  playlist(id: string, page: number): Promise<PlaylistPage> {
+    return this.cached(`playlist:${id}:${page}`, async () => {
+      const data = await this.list(`https://www.youtube.com/playlist?list=${id}`, page, PLAYLIST_PAGE_SIZE)
+      const entries = ((data.entries ?? []) as Record<string, unknown>[]).filter(Boolean)
+      const total = typeof data.playlist_count === 'number' ? data.playlist_count : null
+      return {
+        title: data.title ?? 'Playlist', channel: data.channel ?? '', channelId: data.channel_id ?? '', total,
+        videos: entries.filter((entry) => !/^\[(Private|Deleted) video\]$/.test(String(entry.title))).map(parseSummary),
+        more: total === null ? entries.length === PLAYLIST_PAGE_SIZE : total > page * PLAYLIST_PAGE_SIZE
+      }
+    })
+  }
+
+  /** One page of a list on YouTube, without looking at each video. */
+  private async list(url: string, page: number, size: number): Promise<Record<string, any>> {
+    return JSON.parse(await this.output(['--flat-playlist', '-J', '-I', `${(page - 1) * size + 1}:${page * size}`, '--', url]))
+  }
+
   channel(ref: string, tab: ChannelTab, page: number): Promise<ChannelPage> {
     return this.cached(`channel:${ref}:${tab}:${page}`, async () => {
-      const end = page * CHANNEL_PAGE_SIZE
       const path = ref.startsWith('@') ? encodeURIComponent(ref) : `channel/${ref}`
-      let data
+      let data: Record<string, any>
       try {
-        data = JSON.parse(await this.output([
-          '--flat-playlist', '-J', '-I', `${end - CHANNEL_PAGE_SIZE + 1}:${end}`, '--', `https://www.youtube.com/${path}/${tab}`
-        ]))
+        data = await this.list(`https://www.youtube.com/${path}/${tab}`, page, CHANNEL_PAGE_SIZE)
       } catch (error) {
         // Many channels have no Shorts or streams, which yt-dlp reports as an error.
         if (!/does not have a \w+ tab/i.test(String(error))) throw error

@@ -11,6 +11,7 @@ import LibraryView from './views/LibraryView.vue'
 import HistoryView from './views/HistoryView.vue'
 import VideoView from './views/VideoView.vue'
 import DownloadsView from './views/DownloadsView.vue'
+import PlaylistView from './views/PlaylistView.vue'
 import SettingsView from './views/SettingsView.vue'
 
 const text = ref('')
@@ -26,7 +27,7 @@ onMounted(() => init().catch((error) => (startError.value = errorText(error))))
     </button>
     <strong class="brand"><AppLogo />SourceTube</strong>
     <form class="searchbar" role="search" @submit.prevent="runSearch(text)">
-      <input v-model="text" type="search" aria-label="Search" placeholder="Search, or paste a video or channel link" autofocus />
+      <input v-model="text" type="search" aria-label="Search" placeholder="Search, or paste a video, channel or playlist link" autofocus />
       <button class="icon" aria-label="Search">
         <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" /></svg>
       </button>
@@ -65,6 +66,7 @@ onMounted(() => init().catch((error) => (startError.value = errorText(error))))
     <SearchView v-if="nav.page.name === 'search'" />
     <SubscriptionsView v-else-if="nav.page.name === 'subscriptions'" />
     <ChannelView v-else-if="nav.page.name === 'channel'" :key="nav.page.ref" :channel="nav.page.ref" :title="nav.page.title" />
+    <PlaylistView v-else-if="nav.page.name === 'playlist'" :id="nav.page.id" :key="nav.page.id" />
     <DownloadsView v-else-if="nav.page.name === 'downloads'" />
     <LibraryView v-else-if="nav.page.name === 'library'" />
     <HistoryView v-else-if="nav.page.name === 'history'" />

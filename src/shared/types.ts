@@ -157,6 +157,28 @@ export interface ChannelPage {
   more: boolean
 }
 
+/** A channel in the search results. */
+export interface ChannelSummary {
+  id: string
+  name: string
+  /** Such as "@Blender". May be empty, like the picture. */
+  handle: string
+  picture: string
+  subscribers: number | null
+  description: string
+}
+
+/** Part of a playlist on YouTube. */
+export interface PlaylistPage {
+  title: string
+  channel: string
+  channelId: string
+  /** How many videos it has altogether, including ones that are private or were deleted. */
+  total: number | null
+  videos: VideoSummary[]
+  more: boolean
+}
+
 /** A community post. Times and numbers are as YouTube words them. */
 export interface Post {
   id: string

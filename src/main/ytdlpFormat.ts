@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { parseLanguages, type DownloadOptions, type Settings } from '../shared/settings'
-import type { CommentSort, VideoComment, VideoDetails, VideoSummary } from '../shared/types'
+import type { ChannelSummary, CommentSort, VideoComment, VideoDetails, VideoSummary } from '../shared/types'
 import { thumbnailUrl } from '../shared/videoId'
 
 export const INFO_PREFIX = 'ST-INFO|'
@@ -23,6 +23,20 @@ export function parseSummary(entry: Json): VideoSummary {
     viewCount: num(entry.view_count),
     thumbnail: thumbnailUrl(str(entry.id)),
     live: ['is_live', 'is_upcoming', 'post_live'].includes(entry.live_status)
+  }
+}
+
+const PICTURE = /^https:\/\/[\w.-]+\.(ggpht|googleusercontent)\.com\//
+
+export function parseChannel(entry: Json): ChannelSummary {
+  const picture = str(((entry.thumbnails ?? []) as Json[]).at(-1)?.url).replace(/^\/\//, 'https://')
+  return {
+    id: str(entry.id),
+    name: str(entry.title) || str(entry.channel),
+    handle: str(entry.uploader_id),
+    picture: PICTURE.test(picture) ? picture : '',
+    subscribers: num(entry.channel_follower_count),
+    description: str(entry.description)
   }
 }
 

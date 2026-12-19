@@ -72,6 +72,11 @@ describe('requests from the interface', () => {
     for (const id of ['UCshort', '../x', null, `${CHANNEL}/x`, {}]) await expect(call(name, id, '')).rejects.toThrow('not a valid channel')
     expect(reached).toEqual([])
   })
+  it('refuses anything that is not a playlist', async () => {
+    for (const id of ['', 'short', '../../x/y/z/etc', null, 'PLa1F2ddGya_-&x=1']) await expect(call('playlist', id, 1)).rejects.toThrow('not a valid playlist')
+    await call('playlist', 'PLa1F2ddGya_-', 1e9)
+    expect(reached).toEqual([['ytdlp.playlist', 'PLa1F2ddGya_-', 50]])
+  })
   it('refuses to start a download without a valid ID', async () => {
     for (const video of [null, undefined, {}, { id: '--exec' }]) await expect(call('startDownload', video)).rejects.toThrow('not a valid video ID')
     expect(reached).toEqual([])

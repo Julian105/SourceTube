@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, reactive } from 'vue'
-import { download, feedLimit, init, nav, openVideo, saveSettings, showMoreFeed, starting, store, subs, updateChannel } from '../../src/renderer/src/store'
+import { download, downloadAll, feedLimit, init, nav, openVideo, saveSettings, showMoreFeed, starting, store, subs, updateChannel } from '../../src/renderer/src/store'
 import { useVideo } from '../../src/renderer/src/useVideo'
 
 let calls: [string, ...unknown[]][]
@@ -116,6 +116,15 @@ describe('interface data', () => {
     store.downloads = [{ video: { id: 'gone' }, status: 'queued' }] as never
     const state = (id: string): unknown[] => [useVideo(() => id).saved.value?.id, useVideo(() => id).current.value?.status]
     expect([state('a'), state('gone'), state('x')]).toEqual([['a', undefined], [undefined, 'queued'], [undefined, undefined]])
+  })
+})
+
+describe('downloading several', () => {
+  it('takes them in order, without live ones and ones that are here or on their way', async () => {
+    store.library = [{ id: 'saved', missing: false }, { id: 'gone', missing: true }] as never
+    store.downloads = [{ video: { id: 'queued' } }] as never
+    await downloadAll(['b', 'saved', 'gone', 'queued', 'a', 'live'].map((id) => ({ id, live: id === 'live' })) as never)
+    expect(calls.map(([, video]) => (video as { id: string }).id)).toEqual(['b', 'gone', 'a'])
   })
 })
 

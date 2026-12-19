@@ -1,7 +1,7 @@
 import type { DownloadOptions, Settings } from './settings'
 import type {
-  ChannelOptions, ChannelPage, ChannelTab, CommentSort, ConnectionStatus, DownloadState, FeedKind, FeedVideo, FolderCheck, HistoryEntry,
-  ImportResult, LibraryVideo, MoveState, NetworkInterface, PostsPage, PublicAddress, ScanResult, SubtitleTrack, Subscription, SubscriptionStatus, ToolCheck,
+  ChannelOptions, ChannelPage, ChannelSummary, ChannelTab, CommentSort, ConnectionStatus, DownloadState, FeedKind, FeedVideo, FolderCheck, HistoryEntry,
+  ImportResult, LibraryVideo, MoveState, NetworkInterface, PlaylistPage, PostsPage, PublicAddress, ScanResult, SubtitleTrack, Subscription, SubscriptionStatus, ToolCheck,
   VideoComment, VideoDetails, VideoSummary
 } from './types'
 
@@ -12,6 +12,9 @@ import type {
  */
 export interface Methods {
   search(query: string, page: number): Promise<VideoSummary[]>
+  searchChannels(query: string, page: number): Promise<ChannelSummary[]>
+  /** A playlist on YouTube. */
+  playlist(id: string, page: number): Promise<PlaylistPage>
   details(id: string): Promise<VideoDetails>
   /** The limit counts comments, not replies. */
   comments(id: string, sort: CommentSort, limit: number, replies: boolean): Promise<VideoComment[]>
@@ -78,7 +81,7 @@ export interface Methods {
 }
 
 export const METHODS = Object.keys({
-  search: 1, details: 1, comments: 1, library: 1, subtitles: 1, openExternally: 1, showInFolder: 1,
+  search: 1, searchChannels: 1, playlist: 1, details: 1, comments: 1, library: 1, subtitles: 1, openExternally: 1, showInFolder: 1,
   deleteVideo: 1, forgetMissing: 1, scanFolder: 1, moveVideos: 1, stopMoving: 1,
   history: 1, saveProgress: 1, setPlaying: 1, removeFromHistory: 1, clearHistory: 1,
   channel: 1, posts: 1, subscriptions: 1, subscribe: 1, unsubscribe: 1, updateSubscription: 1, downloadLatest: 1,

@@ -4,7 +4,7 @@ import type { Methods } from '../shared/api'
 import { cleanSettings, downloadOptions } from '../shared/settings'
 import { isChannelId, isChannelRef } from '../shared/channel'
 import { CHANNEL_TABS, COMMENT_LIMITS, LATEST_COUNTS, type LibraryVideo } from '../shared/types'
-import { isVideoId } from '../shared/videoId'
+import { isPlaylistId, isVideoId } from '../shared/videoId'
 import type { Database } from './db'
 import type { AutoDownload } from './autoDownload'
 import { cleanChannelOptions } from './channelStore'
@@ -51,8 +51,16 @@ export function registerIpc({ db, library, queue, subscriptions, autoDownload, k
     return video
   }
 
+  const cleanQuery = (query: unknown): string => String(query).trim().slice(0, 300)
+  const pageNumber = (page: unknown, last: number): number => Math.min(last, Math.max(1, Number(page) || 1))
+
   const methods: Methods = {
-    search: (query, page) => ytdlp.search(String(query).trim().slice(0, 300), Math.min(10, Math.max(1, Number(page) || 1))),
+    search: (query, page) => ytdlp.search(cleanQuery(query), pageNumber(page, 10)),
+    searchChannels: (query, page) => ytdlp.searchChannels(cleanQuery(query), pageNumber(page, 10)),
+    playlist: async (id, page) => {
+      if (!isPlaylistId(id)) throw new Error('That is not a valid playlist.')
+      return ytdlp.playlist(id, pageNumber(page, 50))
+    },
     details: (id) => ytdlp.details(requireId(id)),
     comments: (id, sort, limit, replies) => {
       const allowed = COMMENT_LIMITS.includes(limit) ? limit : COMMENT_LIMITS[0]!
@@ -80,7 +88,7 @@ export function registerIpc({ db, library, queue, subscriptions, autoDownload, k
 
     channel: (ref, tab, page) => {
       if (!isChannelRef(ref)) throw new Error('That is not a valid channel.')
-      return ytdlp.channel(ref, CHANNEL_TABS.includes(tab) ? tab : 'videos', Math.min(50, Math.max(1, Number(page) || 1)))
+      return ytdlp.channel(ref, CHANNEL_TABS.includes(tab) ? tab : 'videos', pageNumber(page, 50))
     },
     posts: async (ref, next) => {
       if (!isChannelRef(ref)) throw new Error('That is not a valid channel.')
