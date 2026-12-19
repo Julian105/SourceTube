@@ -14,6 +14,8 @@
 - [x] Step 6, packaging: AppImage, menu entry and icon, notice when `yt-dlp` or `ffmpeg` is missing
 - [x] Themes: Solarized, Gruvbox, Nord, Dracula, Catppuccin
 - [x] Logo next to the "SourceTube" text
+- [x] Comments: "Show more" is a wide bar in the style of the tabs
+- [x] The side bar grows with the window
 
 Ideas for later and features on hold are in `IDEAS.md`.
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { COMMENT_LIMITS, type CommentSort, type VideoComment } from '../../../shared/types'
+import { hasMoreComments, toThreads } from '../comments'
 import { compact } from '../format'
 import { errorText } from '../store'
 
@@ -15,12 +16,8 @@ const loading = ref(false)
 const problem = ref('')
 let request = 0
 
-const threads = computed(() =>
-  comments.value
-    .filter((comment) => !comment.parent)
-    .map((comment) => ({ comment, replies: comments.value.filter((reply) => reply.parent === comment.id) }))
-)
-const more = computed(() => level.value < COMMENT_LIMITS.length - 1 && threads.value.length >= COMMENT_LIMITS[level.value]!)
+const threads = computed(() => toThreads(comments.value))
+const more = computed(() => hasMoreComments(level.value, threads.value.length))
 
 async function load(nextLevel: number): Promise<void> {
   const number = ++request
@@ -75,7 +72,9 @@ function restart(): void {
         <button @click="load(level)">Try again</button>
       </template>
       <p v-else-if="!threads.length" class="meta">No comments, or they are turned off for this video.</p>
-      <button v-else-if="more" @click="load(level + 1)">Show more</button>
+      <div v-else-if="more" class="tabbar">
+        <button class="load" @click="load(level + 1)">Show more</button>
+      </div>
     </template>
   </section>
 </template>
