@@ -30,6 +30,13 @@ async function save(patch: Partial<Settings>): Promise<void> {
   </label>
   <p class="meta">Also checks when SourceTube starts, unless you choose “Only when I ask”.</p>
   <label class="field">
+    <span class="label">Keep running</span>
+    <span class="check">
+      <input type="checkbox" :checked="settings.background" @change="save({ background: ($event.target as HTMLInputElement).checked })" />
+      <span class="meta">After you close the last window, keep checking and downloading. An icon next to the clock opens or quits SourceTube.</span>
+    </span>
+  </label>
+  <label class="field">
     <span class="label">Videos shown</span>
     <select :value="settings.feedSize" @change="save({ feedSize: Number(($event.target as HTMLSelectElement).value) as Settings['feedSize'] })">
       <option v-for="size in FEED_SIZES" :key="size" :value="size">{{ size }}</option>

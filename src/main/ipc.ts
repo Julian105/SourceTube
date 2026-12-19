@@ -10,16 +10,16 @@ import type { AutoDownload } from './autoDownload'
 import { cleanChannelOptions } from './channelStore'
 import { checkFolder } from './folder'
 import { FREETUBE_FILES, readFreeTube } from './freetube'
-import type { KeepNewest } from './keepNewest'
 import type { Library } from './library'
 import type { Connection } from './network/connection'
 import { listInterfaces } from './network/health'
+import type { Playing } from './playing'
 import { isPostsToken, type PostReader } from './posts'
 import type { Queue } from './queue'
 import { readSubtitles } from './subtitles'
 import type { Subscriptions } from './subscriptions'
 import { checkTools } from './tools'
-import { currentWindow } from './window'
+import { createWindow, currentWindow } from './window'
 import type { Ytdlp } from './ytdlp'
 
 interface Services {
@@ -28,15 +28,16 @@ interface Services {
   queue: Queue
   subscriptions: Subscriptions
   autoDownload: AutoDownload
-  keepNewest: KeepNewest
+  playing: Playing
   posts: PostReader
   ytdlp: Ytdlp
   connection: Connection
   session: Session
+  settingsChanged(): void
 }
 
 /** Answers the interface. Arguments are checked here, because types do not exist at run time. */
-export function registerIpc({ db, library, queue, subscriptions, autoDownload, keepNewest, posts, ytdlp, connection, session }: Services): void {
+export function registerIpc({ db, library, queue, subscriptions, autoDownload, playing, posts, ytdlp, connection, session, settingsChanged }: Services): void {
   const requireId = (id: unknown): string => {
     if (!isVideoId(id)) throw new Error('That is not a valid video ID.')
     return id
@@ -82,7 +83,7 @@ export function registerIpc({ db, library, queue, subscriptions, autoDownload, k
 
     history: async () => db.history(),
     saveProgress: async (id, position, duration) => library.saveProgress(requireId(id), Number(position), Number(duration)),
-    setPlaying: async (id, playing) => keepNewest.setPlaying(requireId(id), playing === true),
+    setPlaying: async (id, isPlaying) => playing.set(requireId(id), isPlaying === true),
     removeFromHistory: async (id) => db.removeFromHistory(requireId(id)),
     clearHistory: async () => db.clearHistory(),
 
@@ -136,11 +137,14 @@ export function registerIpc({ db, library, queue, subscriptions, autoDownload, k
     resumeDownload: async (id) => queue.resume(requireId(id)),
     cancelDownload: (id) => queue.cancel(requireId(id)),
 
+    newWindow: async () => void createWindow(),
+
     getSettings: async () => db.settings(),
     setSettings: async (patch) => {
       const clean = cleanSettings(patch)
       if (Object.keys(clean).length !== Object.keys(patch ?? {}).length) throw new Error('That value is not valid.')
       db.saveSettings(clean)
+      settingsChanged()
       await connection.update(db.settings())
       queue.next()
       return db.settings()

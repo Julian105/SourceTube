@@ -22,6 +22,7 @@ export async function init(): Promise<void> {
   window.api.on('connection', (status) => (store.connection = status))
   window.api.on('subscriptions', (status) => (subs.status = status))
   window.api.on('feed', () => void refreshSubscriptions())
+  window.api.on('settings', (settings) => void applySettings(settings))
   window.api.on('show', (video) => go(video ? { name: 'video', video } : { name: 'subscriptions' }))
   // Notices files that were moved or deleted outside the app.
   window.addEventListener('focus', () => void refreshLibrary())
@@ -38,10 +39,11 @@ export async function init(): Promise<void> {
   if (subs.channels.length && nav.page.name === 'search' && !nav.history.length) nav.page = { name: 'subscriptions' }
 }
 
-export async function saveSettings(patch: Partial<Settings>): Promise<void> {
+async function applySettings(settings: Settings): Promise<void> {
   const { feedSize } = store.settings ?? {}
-  store.settings = await window.api.setSettings(plain(patch))
-  if (store.settings.feedSize === feedSize) return
+  store.settings = settings
+  if (settings.feedSize === feedSize) return
   Object.assign(subs.pages, { videos: 1, shorts: 1 })
   await refreshSubscriptions()
 }
+export const saveSettings = async (patch: Partial<Settings>): Promise<void> => applySettings(await window.api.setSettings(plain(patch)))

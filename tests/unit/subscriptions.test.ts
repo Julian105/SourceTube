@@ -8,6 +8,7 @@ import { Database } from '../../src/main/db'
 import { parseFeed } from '../../src/main/feeds'
 import { parseFreeTube } from '../../src/main/freetube'
 import { KeepNewest } from '../../src/main/keepNewest'
+import { Playing } from '../../src/main/playing'
 import { Subscriptions } from '../../src/main/subscriptions'
 import { channelFromText } from '../../src/shared/channel'
 import { defaultSettings, type DownloadOptions } from '../../src/shared/settings'
@@ -155,9 +156,12 @@ describe('keeping only the newest', () => {
   })
   let library: LibraryVideo[]
   let keep: KeepNewest
+  let playing: Playing
   beforeEach(() => {
     store.add(A, 'A')
+    playing = new Playing()
     keep = new KeepNewest({
+      isNeeded: (id) => playing.has(id),
       channel: (id) => store.get(id),
       videos: () => library,
       remove: async (id) => { library = library.filter((v) => v.id !== id) }
@@ -192,11 +196,13 @@ describe('keeping only the newest', () => {
   it('leaves the video you are watching alone', async () => {
     library = [video('1', 1), video('2', 2), video('3', 3)]
     store.update(A, { auto: true, keepNewest: 1 })
-    keep.setPlaying('2', true)
-    keep.setPlaying('1', true)
-    keep.setPlaying('2', false) // Arrives late, after the next one has started.
+    playing.set('2', true)
+    playing.set('1', true)
+    playing.set('1', true) // In a second window.
+    playing.set('2', false) // Arrives late, after the next one has started.
+    playing.set('1', false)
     expect(await left()).toEqual(['1', '3'])
-    keep.setPlaying('1', false)
+    playing.set('1', false)
     expect(await left()).toEqual(['3'])
   })
 })

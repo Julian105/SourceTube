@@ -4,6 +4,8 @@ interface KeepNewestOptions {
   channel(id: string): ChannelOptions | null
   videos(): LibraryVideo[]
   remove(id: string): Promise<void>
+  /** For example because it is being watched. */
+  isNeeded(id: string): boolean
 }
 
 /**
@@ -11,21 +13,14 @@ interface KeepNewestOptions {
  * Runs only when a new automatic download is complete, so changing the setting never deletes anything by itself.
  */
 export class KeepNewest {
-  private playing: string | null = null
-
   constructor(private o: KeepNewestOptions) {}
-
-  setPlaying(id: string, playing: boolean): void {
-    if (playing) this.playing = id
-    else if (this.playing === id) this.playing = null // The next video may already have started.
-  }
 
   async run(channelId: string): Promise<void> {
     const channel = this.o.channel(channelId)
     if (!channel?.auto || !channel.keepNewest) return
     const videos = this.o.videos().filter((video) => video.channelId === channelId)
     for (const { id } of outdated(videos, channel.keepNewest)) {
-      if (id !== this.playing) await this.o.remove(id)
+      if (!this.o.isNeeded(id)) await this.o.remove(id)
     }
   }
 }

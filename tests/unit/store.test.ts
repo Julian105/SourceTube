@@ -93,6 +93,14 @@ describe('interface data', () => {
     await saveSettings({ quality: '480' })
     expect(calls.map(([name]) => name)).toEqual(['setSettings'])
   })
+  it('takes over settings that were changed in another window', async () => {
+    await init()
+    answers.feed = [{ id: 'c' }]
+    events.settings!({ theme: 'nord', feedSize: 12 })
+    expect(dataset.theme).not.toBe('nord')
+    await vi.waitUntil(() => subs.videos.length === 1)
+    expect(dataset.theme).toBe('nord')
+  })
   it('follows the light or dark mode of the system while running', async () => {
     answers.getSettings = { theme: 'system' }
     await init()

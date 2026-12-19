@@ -13,11 +13,13 @@ import { Library } from './library'
 import { serveFile } from './media'
 import { Connection } from './network/connection'
 import { Notifier } from './notifier'
+import { Playing } from './playing'
 import { PostReader } from './posts'
 import { Queue } from './queue'
 import { Subscriptions } from './subscriptions'
 import { Thumbnails } from './thumbnails'
-import { createWindow, currentWindow, focusWindow, notify, send } from './window'
+import { showTray } from './tray'
+import { createWindow, isFocused, notify, openWindow, send } from './window'
 import { Ytdlp } from './ytdlp'
 
 // This file only connects the parts. Each part lives in its own file.
@@ -46,19 +48,18 @@ async function start(): Promise<void> {
     onChange: () => send('library', null),
     onMove: (state) => send('move', state)
   })
+  const playing = new Playing()
   const keepNewest = new KeepNewest({
     channel: (id) => db.channels.get(id),
     videos: () => db.videos(),
-    remove: (id) => library.remove(id)
+    remove: (id) => library.remove(id),
+    isNeeded: (id) => playing.has(id)
   })
   const notifier = new Notifier({
     settings: () => db.settings(),
-    focused: () => currentWindow()?.isFocused() ?? false,
+    focused: isFocused,
     show: notify,
-    open: (video) => {
-      focusWindow()
-      send('show', video)
-    }
+    open: openWindow
   })
   const queue = new Queue({
     store: db,
@@ -123,13 +124,30 @@ async function start(): Promise<void> {
     return path ? serveFile(path, request.headers.get('Range')) : new Response(null, { status: 404 })
   })
 
-  registerIpc({ db, library, queue, subscriptions, autoDownload, keepNewest, posts, ytdlp, connection, session: web })
+  const updateTray = (): void => showTray(db.settings().background, {
+    open: () => openWindow(),
+    check: () => void subscriptions.check().catch((error: unknown) => console.error(error)),
+    quit: () => app.quit()
+  })
+  const settingsChanged = (): void => {
+    send('settings', db.settings())
+    updateTray()
+  }
+  app.on('window-all-closed', () => {
+    if (!db.settings().background) app.quit()
+  })
+
+  registerIpc({ settingsChanged, db, library, queue, subscriptions, autoDownload, playing, posts, ytdlp, connection, session: web })
   // The window must not load anything before its traffic goes through the gateway.
   await connection.start()
   await connection.attach(web)
   createWindow()
+  updateTray()
   everyMinute()
 }
+
+/** Before that, a window would load without the gateway. */
+let ready = false
 
 cleanEnvironment(process.env)
 
@@ -140,10 +158,9 @@ if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   app.on('second-instance', () => {
-    focusWindow()
+    if (ready) openWindow()
   })
-  app.on('window-all-closed', () => app.quit())
-  app.whenReady().then(start).catch((error: unknown) => {
+  app.whenReady().then(start).then(() => (ready = true)).catch((error: unknown) => {
     dialog.showErrorBox('SourceTube could not start', error instanceof Error ? error.message : String(error))
     app.exit(1)
   })

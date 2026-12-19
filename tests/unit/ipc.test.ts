@@ -41,8 +41,8 @@ beforeEach(() => {
   electron.handlers.clear()
   electron.openPath.mockClear()
   registerIpc({
-    db, session: part('session'), library: part('library'), queue: part('queue'), subscriptions: part('subscriptions'),
-    autoDownload: part('autoDownload'), keepNewest: part('keepNewest'), posts: part('posts'), ytdlp: part('ytdlp'),
+    settingsChanged: () => reached.push(['settingsChanged']), db, session: part('session'), library: part('library'), queue: part('queue'), subscriptions: part('subscriptions'),
+    autoDownload: part('autoDownload'), playing: part('playing'), posts: part('posts'), ytdlp: part('ytdlp'),
     connection: part('connection', { assertUsable: () => { if (!usable) throw new Error('blocked') } })
   })
 })
@@ -108,7 +108,7 @@ describe('requests from the interface', () => {
     expect(db.settings().quality).toBe('720')
     expect(reached).toEqual([])
     expect(await call('setSettings', { quality: '1080' })).toMatchObject({ quality: '1080' })
-    expect(reached.map(([name]) => name)).toEqual(['connection.update', 'queue.next'])
+    expect(reached.map(([name]) => name)).toEqual(['settingsChanged', 'connection.update', 'queue.next'])
   })
   it('uses the settings for a download, except for valid choices made for this one', async () => {
     const video = { id: ID, title: 'T' }

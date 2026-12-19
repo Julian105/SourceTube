@@ -30,7 +30,10 @@ async function save(): Promise<void> {
 const onTime = (): void => {
   if (player.value) progress.tick(player.value.currentTime, player.value.duration, props.loop)
 }
-const onClose = (): void => void save()
+const onClose = (): void => {
+  void save()
+  void window.api.setPlaying(id, false)
+}
 
 /** Adds the subtitles inside the file to the player's own menu. */
 async function addSubtitles(): Promise<void> {

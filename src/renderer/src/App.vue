@@ -16,6 +16,7 @@ import SettingsView from './views/SettingsView.vue'
 
 const text = ref('')
 const startError = ref('')
+const newWindow = (): Promise<void> => window.api.newWindow()
 const active = computed(() => store.downloads.length)
 onMounted(() => init().catch((error) => (startError.value = errorText(error))))
 </script>
@@ -25,7 +26,7 @@ onMounted(() => init().catch((error) => (startError.value = errorText(error))))
     <button class="icon" aria-label="Back" :disabled="!nav.history.length" @click="back">
       <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>
     </button>
-    <strong class="brand"><AppLogo />SourceTube</strong>
+    <button class="brand" title="Open another window" @click="newWindow"><AppLogo />SourceTube</button>
     <form class="searchbar" role="search" @submit.prevent="runSearch(text)">
       <input v-model="text" type="search" aria-label="Search" placeholder="Search, or paste a video, channel or playlist link" autofocus />
       <button class="icon" aria-label="Search">

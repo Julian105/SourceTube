@@ -109,6 +109,9 @@ const definitions = {
   keepFreeGb: number(10, 0, 100_000),
   feedSize: choice(FEED_SIZES, 60),
 
+  /** Keep running when the last window is closed, with an icon next to the clock. */
+  background: flag(false),
+
   // Notifications
   notifyFinished: flag(true),
   notifyNew: flag(true),

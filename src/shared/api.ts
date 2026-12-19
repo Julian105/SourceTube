@@ -65,6 +65,8 @@ export interface Methods {
   /** Removes it from the queue, along with its partial files. */
   cancelDownload(id: string): Promise<void>
 
+  newWindow(): Promise<void>
+
   getSettings(): Promise<Settings>
   setSettings(patch: Partial<Settings>): Promise<Settings>
   pickFolder(current: string): Promise<string | null>
@@ -87,7 +89,7 @@ export const METHODS = Object.keys({
   channel: 1, posts: 1, subscriptions: 1, subscribe: 1, unsubscribe: 1, updateSubscription: 1, downloadLatest: 1,
   feed: 1, checkFeeds: 1, subscriptionStatus: 1, importFreeTube: 1,
   downloads: 1, startDownload: 1, pauseDownload: 1, resumeDownload: 1, cancelDownload: 1,
-  getSettings: 1, setSettings: 1, pickFolder: 1, checkFolder: 1, toolVersion: 1, checkTools: 1, checkExtraArgs: 1,
+  newWindow: 1, getSettings: 1, setSettings: 1, pickFolder: 1, checkFolder: 1, toolVersion: 1, checkTools: 1, checkExtraArgs: 1,
   connectionStatus: 1, networkInterfaces: 1, publicAddress: 1
 } satisfies Record<keyof Methods, 1>) as (keyof Methods)[]
 
@@ -100,6 +102,8 @@ export interface Events {
   subscriptions: SubscriptionStatus
   /** Channels or their videos changed. */
   feed: null
+  /** Changed, perhaps in another window. */
+  settings: Settings
   /** A notification was clicked. null: show the subscriptions. */
   show: VideoSummary | null
 }
