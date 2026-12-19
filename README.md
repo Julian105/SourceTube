@@ -45,11 +45,14 @@ Needs Node.js 22 or newer, only for building.
 - `src/main/autoDownload.ts`: which new videos are downloaded, and when
 - `src/main/window.ts`, `tray.ts`: windows, notifications, and the icon next to the clock
 - `src/main/keepNewest.ts`: which old automatic downloads are deleted, for channels set to keep only the newest
+- `src/main/cleanWatched.ts`: which watched videos are deleted after some days; `playing.ts`: which are open in a player
+- `src/main/playlists.ts`: your own playlists; `backup.ts`: saving and restoring everything but the videos
 - `src/main/notifier.ts`: what is worth a desktop notification
 - `src/main/posts.ts`: community posts, read from YouTube's own page
-- `src/main/subtitles.ts`: reads the subtitles inside a file for the built-in player
+- `src/main/subtitles.ts`, `chapters.ts`: read the subtitles and chapters inside a file for the built-in player
 - `src/shared/extraArgs.ts`: which extra `yt-dlp` options are refused
 - `src/main/tools.ts`: looks for yt-dlp and ffmpeg; `environment.ts`: keeps the AppImage's own libraries away from them
+- `packaging/aur`: the package for Arch
 - `electron-builder.yml`, `scripts/install.mjs`, `build`: packaging, menu entry and icon
 - `src/main/db.ts`: storage. Change its structure only by adding a migration
 - `src/renderer/src`: the interface, one file per screen in `views`, shared state in `store`

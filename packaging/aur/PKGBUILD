@@ -1,0 +1,41 @@
+# Builds SourceTube from the newest code on GitHub. See README.md in this folder.
+pkgname=sourcetube-git
+pkgver=0.1.0.r0.g0000000
+pkgrel=1
+pkgdesc='Browse YouTube, download videos with yt-dlp, and watch the local files'
+arch=('x86_64')
+url='https://github.com/Julian105/SourceTube'
+license=('LicenseRef-unknown') # Change this once the project has a licence.
+depends=('yt-dlp' 'ffmpeg' 'gtk3' 'nss' 'alsa-lib')
+makedepends=('git' 'nodejs>=22' 'npm')
+optdepends=('deno: recommended by yt-dlp for YouTube'
+            'libappindicator-gtk3: tray icon on some desktops')
+provides=('sourcetube')
+conflicts=('sourcetube')
+options=('!strip' '!debug')
+source=("$pkgname::git+$url.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$pkgname"
+  printf '%s.r%s.g%s' "$(node -p "require('./package.json').version")" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+build() {
+  cd "$pkgname"
+  export npm_config_cache="$srcdir/npm-cache"
+  npm ci --no-audit --no-fund
+  npx electron-vite build
+  npx electron-builder --linux dir
+}
+
+package() {
+  cd "$pkgname"
+  install -d "$pkgdir/opt" "$pkgdir/usr/bin"
+  cp -r dist/linux-unpacked "$pkgdir/opt/sourcetube"
+  chmod -R u=rwX,go=rX "$pkgdir/opt/sourcetube"
+  ln -s /opt/sourcetube/sourcetube "$pkgdir/usr/bin/sourcetube"
+  install -Dm644 packaging/aur/sourcetube.desktop -t "$pkgdir/usr/share/applications"
+  install -Dm644 build/icon.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/sourcetube.png"
+  install -Dm644 build/icon.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/sourcetube.svg"
+}

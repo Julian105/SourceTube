@@ -10,6 +10,10 @@ const picked = ref(new Set<string>())
 const problem = ref('')
 const all = computed(() => downloadable(props.videos))
 const wanted = computed(() => (picked.value.size ? all.value.filter((video) => picked.value.has(video.id)) : all.value))
+const label = computed(() => {
+  if (!wanted.value.length) return 'Nothing left to download'
+  return picked.value.size ? `Download ${count(wanted.value.length, 'selected video')}` : `Download ${count(wanted.value.length, 'video')}`
+})
 
 function toggle(id: string): void {
   if (!picked.value.delete(id)) picked.value.add(id)
@@ -28,7 +32,7 @@ async function start(): Promise<void> {
 <template>
   <div class="tools">
     <button class="primary" :disabled="!wanted.length" @click="start">
-      {{ wanted.length ? `Download ${picked.size ? 'the selected' : 'all'} ${count(wanted.length, 'video')}` : 'Everything here is downloaded' }}
+      {{ label }}
     </button>
     <button v-if="picked.size" @click="picked.clear()">Clear selection</button>
     <span v-else-if="all.length" class="meta">Or select only some of them.</span>

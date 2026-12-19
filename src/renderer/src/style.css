@@ -194,3 +194,4 @@ main > .notice { margin-bottom: 20px; }
 
 .save-to .check { margin: 0 0 8px; }
 .save-to .folder { margin-top: 10px; }
+.tools .folder { flex-wrap: nowrap; margin: 0; }

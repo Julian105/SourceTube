@@ -21,6 +21,17 @@
 - [x] Loop a video, and remember the playback speed
 - [x] Desktop notifications for finished downloads and new videos
 - [x] Theme that follows the system's light or dark mode
+- [x] Search for channels, with picture and subscribe button
+- [x] Open a YouTube playlist by its link, and download all of it or chosen videos
+- [x] Several windows: click "SourceTube"
+- [x] Keep running in the background, with a tray icon (off by default)
+- [x] Chapters in the built-in player
+- [x] Playback speed for each channel (off by default)
+- [x] Channel groups
+- [x] Own playlists and "Watch later"
+- [x] Delete watched videos after some days (off by default)
+- [x] Back up and restore subscriptions, playlists, history and settings
+- [x] Files for an AUR package in `packaging/aur` (not published)
 
 Ideas for later and features on hold are in `IDEAS.md`.
 

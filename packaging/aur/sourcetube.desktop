@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=SourceTube
+Comment=Browse YouTube, download videos and watch them offline
+Exec=sourcetube
+Icon=sourcetube
+Categories=AudioVideo;Video;Player;
+Keywords=YouTube;Video;Download;
+StartupWMClass=sourcetube
+Terminal=false

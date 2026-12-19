@@ -232,6 +232,10 @@ describe.skipIf(checkTools().missing.includes('ffmpeg'))('chapters in real files
     const file = join(dir, 'x.m4a')
     execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=d=1', file])
     expect(await readChapters(file)).toEqual([])
+    writeFileSync(join(dir, 'meta'), ';FFMETADATA1\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=1000\ntitle=All\n')
+    const single = join(dir, 'single.mkv')
+    execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-i', join(dir, 'meta'), '-map_chapters', '1', single])
+    expect(await readChapters(single)).toEqual([])
   })
 })
 

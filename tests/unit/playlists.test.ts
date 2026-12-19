@@ -140,6 +140,15 @@ describe('backup', () => {
     expect(db.history()).toMatchObject([{ position: 60 }])
     expect(db.playlists.list().map((list) => list.videoIds)).toEqual([[one, two], [two]])
   })
+  it('is taken over completely or not at all', () => {
+    expect(() => db.transaction(() => {
+      db.playlists.create('Half')
+      throw new Error('broken')
+    })).toThrow('broken')
+    expect(db.playlists.list()).toHaveLength(1)
+    db.transaction(() => db.playlists.create('Whole'))
+    expect(db.playlists.list()).toHaveLength(2)
+  })
   it('refuses other files, and changes nothing if one is broken', () => {
     for (const text of ['', 'hello', '{}', '[]', 'null', '{"app":"SourceTube","version":99}']) expect(() => importBackup(db, text)).toThrow()
     fill()
