@@ -12,6 +12,7 @@ export const FILE_NAMES = ['title', 'channel-title', 'date-title', 'date-channel
 export const THEMES = ['dark', 'light', 'solarized-dark', 'solarized-light', 'gruvbox', 'nord', 'dracula', 'catppuccin', 'system'] as const
 /** How many videos the subscription feed shows at first, and how many "Show more" adds. */
 export const FEED_SIZES = [12, 30, 60, 120, 240] as const
+export const DELETE_DAYS = [0, 1, 3, 7, 14, 30, 90] as const
 export const CONNECTIONS = ['direct', 'tor', 'vpn', 'proxy'] as const
 export const COOKIE_BROWSERS = ['off', 'firefox', 'chromium', 'chrome', 'brave', 'edge', 'opera', 'vivaldi'] as const
 
@@ -108,6 +109,12 @@ const definitions = {
   /** Automatic downloads stop when less than this is free. */
   keepFreeGb: number(10, 0, 100_000),
   feedSize: choice(FEED_SIZES, 60),
+
+  // Library
+  /** Delete videos this many days after they were watched. 0: never. */
+  deleteWatchedDays: choice(DELETE_DAYS, 0),
+  /** When that was switched on. Set by itself. */
+  deleteWatchedSince: number(0, 0, Number.MAX_SAFE_INTEGER),
 
   // Player
   /** Remember the playback speed for each channel, instead of one for all. */

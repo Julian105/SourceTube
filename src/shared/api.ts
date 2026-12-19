@@ -1,7 +1,7 @@
 import type { DownloadOptions, Settings } from './settings'
 import type {
-  Chapter, ChannelOptions, ChannelPage, ChannelSummary, ChannelTab, CommentSort, ConnectionStatus, DownloadState, FeedKind, FeedVideo, FolderCheck, HistoryEntry,
-  ImportResult, LibraryVideo, MoveState, NetworkInterface, PlaylistPage, PostsPage, PublicAddress, ScanResult, SubtitleTrack, Subscription, SubscriptionStatus, ToolCheck,
+  BackupResult, Chapter, ChannelOptions, ChannelPage, ChannelSummary, ChannelTab, CommentSort, ConnectionStatus, DownloadState, FeedKind, FeedVideo, FolderCheck, HistoryEntry,
+  ImportResult, LibraryVideo, MoveState, NetworkInterface, Playlist, PlaylistPage, PostsPage, PublicAddress, ScanResult, SubtitleTrack, Subscription, SubscriptionStatus, ToolCheck,
   VideoComment, VideoDetails, VideoSummary
 } from './types'
 
@@ -34,6 +34,20 @@ export interface Methods {
   /** Moves the videos in this folder to the current download folder. Reports through the "move" event. */
   moveVideos(from: string): Promise<void>
   stopMoving(): Promise<void>
+
+  playlists(): Promise<Playlist[]>
+  playlistVideos(id: number): Promise<VideoSummary[]>
+  /** Returns its ID. */
+  createPlaylist(name: string): Promise<number>
+  renamePlaylist(id: number, name: string): Promise<void>
+  deletePlaylist(id: number): Promise<void>
+  addToPlaylist(id: number, video: VideoSummary): Promise<void>
+  removeFromPlaylist(id: number, videoId: string): Promise<void>
+
+  /** Asks where to save subscriptions, playlists, history and settings. False: cancelled. */
+  saveBackup(): Promise<boolean>
+  /** Asks for such a file and adds what is in it. null: cancelled. */
+  loadBackup(): Promise<BackupResult | null>
 
   history(): Promise<HistoryEntry[]>
   saveProgress(id: string, position: number, duration: number): Promise<void>
@@ -87,7 +101,8 @@ export interface Methods {
 export const METHODS = Object.keys({
   search: 1, searchChannels: 1, playlist: 1, details: 1, comments: 1, library: 1, subtitles: 1, chapters: 1, openExternally: 1, showInFolder: 1,
   deleteVideo: 1, forgetMissing: 1, scanFolder: 1, moveVideos: 1, stopMoving: 1,
-  history: 1, saveProgress: 1, setPlaying: 1, removeFromHistory: 1, clearHistory: 1,
+  playlists: 1, playlistVideos: 1, createPlaylist: 1, renamePlaylist: 1, deletePlaylist: 1, addToPlaylist: 1, removeFromPlaylist: 1,
+  saveBackup: 1, loadBackup: 1, history: 1, saveProgress: 1, setPlaying: 1, removeFromHistory: 1, clearHistory: 1,
   channel: 1, posts: 1, subscriptions: 1, subscribe: 1, unsubscribe: 1, updateSubscription: 1, downloadLatest: 1,
   feed: 1, checkFeeds: 1, subscriptionStatus: 1, importFreeTube: 1,
   downloads: 1, startDownload: 1, pauseDownload: 1, resumeDownload: 1, cancelDownload: 1,
@@ -104,6 +119,8 @@ export interface Events {
   subscriptions: SubscriptionStatus
   /** Channels or their videos changed. */
   feed: null
+  /** Your own playlists changed. */
+  playlists: null
   /** Changed, perhaps in another window. */
   settings: Settings
   /** A notification was clicked. null: show the subscriptions. */

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import BackupSettings from '../components/BackupSettings.vue'
 import ConnectionSettings from '../components/ConnectionSettings.vue'
 import FileSettings from '../components/FileSettings.vue'
 import MoveVideos from '../components/MoveVideos.vue'
@@ -7,8 +8,9 @@ import NetworkSettings from '../components/NetworkSettings.vue'
 import NotificationSettings from '../components/NotificationSettings.vue'
 import OptionFields from '../components/OptionFields.vue'
 import SubscriptionSettings from '../components/SubscriptionSettings.vue'
-import type { Theme } from '../../../shared/settings'
+import { DELETE_DAYS, type Settings, type Theme } from '../../../shared/settings'
 import { themeLabels } from '../labels'
+import { count } from '../format'
 import { errorText, saveSettings, store } from '../store'
 
 const version = ref('')
@@ -58,6 +60,20 @@ onMounted(async () => {
       <NetworkSettings :settings="store.settings" />
     </section>
     <section>
+      <h2>Library</h2>
+      <label class="field">
+        <span class="label">Delete watched</span>
+        <select :value="store.settings.deleteWatchedDays"
+          @change="saveSettings({ deleteWatchedDays: Number(($event.target as HTMLSelectElement).value) as Settings['deleteWatchedDays'] })">
+          <option v-for="days in DELETE_DAYS" :key="days" :value="days">{{ days ? `After ${count(days, 'day')}` : 'Never' }}</option>
+        </select>
+      </label>
+      <p v-if="store.settings.deleteWatchedDays" class="error">
+        Deletes the files of videos you watched to the end, including ones you downloaded yourself. The days count from today at the earliest.
+        Videos in a playlist stay.
+      </p>
+    </section>
+    <section>
       <h2>Player</h2>
       <label class="field">
         <span class="label">Speed per channel</span>
@@ -81,6 +97,10 @@ onMounted(async () => {
           <option v-for="(label, theme) in themeLabels" :key="theme" :value="theme">{{ label }}</option>
         </select>
       </label>
+    </section>
+    <section>
+      <h2>Backup</h2>
+      <BackupSettings />
     </section>
     <section>
       <h2>Downloader</h2>

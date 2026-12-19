@@ -14,7 +14,7 @@ beforeEach(() => {
   calls = []
   events = {}
   windowEvents = {}
-  answers = { library: [], subscriptions: [], feed: [], downloads: [], getSettings: { theme: 'light' }, connectionStatus: { up: true }, subscriptionStatus: {} }
+  answers = { playlists: [], library: [], subscriptions: [], feed: [], downloads: [], getSettings: { theme: 'light' }, connectionStatus: { up: true }, subscriptionStatus: {} }
   let listener = (): void => {}
   systemDark = { matches: true, change: () => listener() }
   const matchMedia = (): object => ({ get matches() { return systemDark.matches }, addEventListener: (_: string, callback: () => void) => (listener = callback) })

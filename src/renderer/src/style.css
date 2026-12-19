@@ -191,3 +191,6 @@ main > .notice { margin-bottom: 20px; }
 .chapters button { display: flex; gap: 12px; width: 100%; padding: 7px 10px; background: none; text-align: left; }
 .chapters button .meta { min-width: 3.5em; font-variant-numeric: tabular-nums; }
 .chapters button[aria-current] { background: var(--raised); font-weight: 600; }
+
+.save-to .check { margin: 0 0 8px; }
+.save-to .folder { margin-top: 10px; }

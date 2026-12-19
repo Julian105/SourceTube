@@ -9,6 +9,7 @@ import DownloadButtons from '../components/DownloadButtons.vue'
 import LocalPlayer from '../components/LocalPlayer.vue'
 import OptionFields from '../components/OptionFields.vue'
 import ProgressRow from '../components/ProgressRow.vue'
+import SaveTo from '../components/SaveTo.vue'
 import VideoComments from '../components/VideoComments.vue'
 import { bytes, views } from '../format'
 import { download, errorText, starting, store } from '../store'
@@ -102,6 +103,8 @@ watch(() => !saved.value, (needed) => {
       <summary>Options for this download</summary>
       <OptionFields :options="options" @change="overrides = { ...overrides, ...$event }" />
     </details>
+
+    <SaveTo v-if="info.title" :video="info" />
 
     <template v-if="detailsError">
       <p class="error" role="alert">{{ detailsError }}</p>

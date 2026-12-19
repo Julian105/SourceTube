@@ -1,6 +1,6 @@
 import { computed, reactive, toRaw } from 'vue'
 import type { Settings } from '../../../shared/settings'
-import type { ConnectionStatus, DownloadState, LibraryVideo, MoveState } from '../../../shared/types'
+import type { ConnectionStatus, DownloadState, LibraryVideo, MoveState, Playlist } from '../../../shared/types'
 
 /** What the backend last told us. */
 export const store = reactive({
@@ -8,6 +8,7 @@ export const store = reactive({
   connection: null as ConnectionStatus | null,
   downloads: [] as DownloadState[],
   library: [] as LibraryVideo[],
+  playlists: [] as Playlist[],
   move: null as MoveState | null
 })
 

@@ -3,6 +3,7 @@ import { app, dialog, protocol, session } from 'electron'
 import { defaultSettings } from '../shared/settings'
 import { isVideoId } from '../shared/videoId'
 import { AutoDownload } from './autoDownload'
+import { CleanWatched } from './cleanWatched'
 import { Database } from './db'
 import { startJob } from './downloadJob'
 import { cleanEnvironment } from './environment'
@@ -49,11 +50,16 @@ async function start(): Promise<void> {
     onMove: (state) => send('move', state)
   })
   const playing = new Playing()
+  /** Such videos are never deleted automatically. */
+  const isNeeded = (id: string): boolean => playing.has(id) || db.playlists.contains(id)
   const keepNewest = new KeepNewest({
     channel: (id) => db.channels.get(id),
     videos: () => db.videos(),
     remove: (id) => library.remove(id),
-    isNeeded: (id) => playing.has(id)
+    isNeeded
+  })
+  const cleanWatched = new CleanWatched({
+    settings: () => db.settings(), videos: () => db.videos(), remove: (id) => library.remove(id), isNeeded
   })
   const notifier = new Notifier({
     settings: () => db.settings(),
@@ -107,9 +113,11 @@ async function start(): Promise<void> {
     void autoDownload.run() // Space may have been freed, or a stream may have ended.
   }
   const timer = setInterval(everyMinute, 60_000)
+  const cleanTimer = setInterval(() => void cleanWatched.run(), 10 * 60_000)
 
   app.on('will-quit', () => {
     clearInterval(timer)
+    clearInterval(cleanTimer)
     queue.close()
     ytdlp.killAll()
     connection.stop()

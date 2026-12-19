@@ -31,6 +31,21 @@ export interface LibraryVideo extends VideoDetails {
   /** Where to continue watching, in seconds. */
   position: number
   watched: boolean
+  watchedAt?: number | null
+}
+
+/** One of your own playlists. */
+export interface Playlist {
+  id: number
+  name: string
+  videoIds: string[]
+}
+
+/** How much was taken over from a backup. */
+export interface BackupResult {
+  channels: number
+  history: number
+  playlists: number
 }
 
 export interface Chapter {

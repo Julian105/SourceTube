@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+import { readFile, writeFile } from 'node:fs/promises'
 import { dialog, ipcMain, shell, type Session } from 'electron'
 import type { Methods } from '../shared/api'
 import { cleanSettings, downloadOptions } from '../shared/settings'
@@ -8,6 +9,7 @@ import { isPlaylistId, isVideoId } from '../shared/videoId'
 import type { Database } from './db'
 import type { AutoDownload } from './autoDownload'
 import { cleanChannelOptions } from './channelStore'
+import { exportBackup, importBackup } from './backup'
 import { readChapters } from './chapters'
 import { checkFolder } from './folder'
 import { FREETUBE_FILES, readFreeTube } from './freetube'
@@ -20,7 +22,7 @@ import type { Queue } from './queue'
 import { readSubtitles } from './subtitles'
 import type { Subscriptions } from './subscriptions'
 import { checkTools } from './tools'
-import { createWindow, currentWindow } from './window'
+import { createWindow, currentWindow, send } from './window'
 import type { Ytdlp } from './ytdlp'
 
 interface Services {
@@ -36,6 +38,8 @@ interface Services {
   session: Session
   settingsChanged(): void
 }
+
+const BACKUP_FILES = [{ name: 'SourceTube backup', extensions: ['json'] }]
 
 /** Answers the interface. Arguments are checked here, because types do not exist at run time. */
 export function registerIpc({ db, library, queue, subscriptions, autoDownload, playing, posts, ytdlp, connection, session, settingsChanged }: Services): void {
@@ -53,6 +57,11 @@ export function registerIpc({ db, library, queue, subscriptions, autoDownload, p
     return video
   }
 
+  const changePlaylists = <T>(change: () => T): T => {
+    const result = change()
+    send('playlists', null)
+    return result
+  }
   const cleanQuery = (query: unknown): string => String(query).trim().slice(0, 300)
   const pageNumber = (page: unknown, last: number): number => Math.min(last, Math.max(1, Number(page) || 1))
 
@@ -82,6 +91,41 @@ export function registerIpc({ db, library, queue, subscriptions, autoDownload, p
     scanFolder: () => library.scan(db.settings().folder),
     moveVideos: (from) => library.move(String(from), db.settings().folder),
     stopMoving: async () => library.stopMoving(),
+
+    playlists: async () => db.playlists.list(),
+    playlistVideos: async (id) => db.playlists.videos(Number(id) || 0),
+    createPlaylist: async (name) => changePlaylists(() => db.playlists.create(String(name))),
+    renamePlaylist: async (id, name) => changePlaylists(() => db.playlists.rename(Number(id) || 0, String(name))),
+    deletePlaylist: async (id) => changePlaylists(() => db.playlists.remove(Number(id) || 0)),
+    addToPlaylist: async (id, video) => {
+      requireId(video?.id)
+      changePlaylists(() => db.playlists.add(Number(id) || 0, video))
+    },
+    removeFromPlaylist: async (id, videoId) => changePlaylists(() => db.playlists.take(Number(id) || 0, requireId(videoId))),
+
+    saveBackup: async () => {
+      const window = currentWindow()
+      if (!window) return false
+      const { canceled, filePath } = await dialog.showSaveDialog(window, {
+        title: 'Save a backup', defaultPath: `SourceTube backup ${new Date().toISOString().slice(0, 10)}.json`, filters: BACKUP_FILES
+      })
+      if (canceled || !filePath) return false
+      await writeFile(filePath, exportBackup(db))
+      return true
+    },
+    loadBackup: async () => {
+      const window = currentWindow()
+      if (!window) return null
+      const { filePaths: [path] } = await dialog.showOpenDialog(window, { title: 'Choose a SourceTube backup', filters: BACKUP_FILES, properties: ['openFile'] })
+      if (!path) return null
+      const result = importBackup(db, await readFile(path, 'utf8'))
+      settingsChanged()
+      send('playlists', null)
+      send('library', null)
+      send('feed', null)
+      if (result.channels && !connection.status().blocked) void subscriptions.check().catch((error: unknown) => console.error(error))
+      return result
+    },
 
     history: async () => db.history(),
     saveProgress: async (id, position, duration) => library.saveProgress(requireId(id), Number(position), Number(duration)),

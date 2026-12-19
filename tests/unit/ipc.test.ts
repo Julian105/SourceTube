@@ -123,6 +123,20 @@ describe('requests from the interface', () => {
   })
 })
 
+describe('playlists and backup', () => {
+  it('changes playlists only for real videos', async () => {
+    const id = await call('createPlaylist', 'Music')
+    await expect(call('addToPlaylist', id, { id: '../x' })).rejects.toThrow('not a valid video ID')
+    await call('addToPlaylist', id, { id: ID, title: 'T' })
+    expect(await call('playlistVideos', id)).toMatchObject([{ id: ID }])
+    expect(await call('playlistVideos', 'nonsense')).toEqual([])
+    await expect(call('createPlaylist', 'music')).rejects.toThrow('already')
+  })
+  it('does nothing without a window to ask in', async () => {
+    expect([await call('saveBackup'), await call('loadBackup')]).toEqual([false, null])
+  })
+})
+
 describe('thumbnails', () => {
   const answering = (response: () => Response): Thumbnails => new Thumbnails(join(dir, 'a', 'thumbs'), { fetch: async () => response() } as never)
 

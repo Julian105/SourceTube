@@ -2,7 +2,7 @@ import { reactive } from 'vue'
 import type { VideoSummary } from '../../../shared/types'
 
 export type Page =
-  | { name: 'subscriptions' | 'search' | 'downloads' | 'library' | 'history' | 'settings' }
+  | { name: 'subscriptions' | 'search' | 'downloads' | 'library' | 'playlists' | 'history' | 'settings' }
   | { name: 'video'; video: VideoSummary }
   /** ref: channel ID or @handle. */
   | { name: 'channel'; ref: string; title: string }

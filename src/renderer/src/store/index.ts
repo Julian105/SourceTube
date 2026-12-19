@@ -15,9 +15,14 @@ export async function refreshLibrary(): Promise<void> {
   store.library = await window.api.library()
 }
 
+export async function refreshPlaylists(): Promise<void> {
+  store.playlists = await window.api.playlists()
+}
+
 export async function init(): Promise<void> {
   window.api.on('downloads', (downloads) => (store.downloads = downloads))
   window.api.on('library', () => void refreshLibrary())
+  window.api.on('playlists', () => void refreshPlaylists())
   window.api.on('move', (state) => (store.move = state))
   window.api.on('connection', (status) => (store.connection = status))
   window.api.on('subscriptions', (status) => (subs.status = status))
@@ -34,7 +39,7 @@ export async function init(): Promise<void> {
   store.connection = await window.api.connectionStatus()
   store.downloads = await window.api.downloads()
   subs.status = await window.api.subscriptionStatus()
-  await Promise.all([refreshLibrary(), refreshSubscriptions()])
+  await Promise.all([refreshLibrary(), refreshSubscriptions(), refreshPlaylists()])
   // Start where the new videos are, once there is something to show.
   if (subs.channels.length && nav.page.name === 'search' && !nav.history.length) nav.page = { name: 'subscriptions' }
 }

@@ -12,6 +12,7 @@ import HistoryView from './views/HistoryView.vue'
 import VideoView from './views/VideoView.vue'
 import DownloadsView from './views/DownloadsView.vue'
 import PlaylistView from './views/PlaylistView.vue'
+import PlaylistsView from './views/PlaylistsView.vue'
 import SettingsView from './views/SettingsView.vue'
 
 const text = ref('')
@@ -49,6 +50,9 @@ onMounted(() => init().catch((error) => (startError.value = errorText(error))))
     <button :aria-current="nav.page.name === 'library' ? 'page' : undefined" @click="go({ name: 'library' })">
       <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M10 9l5 3-5 3z" /></svg>Library
     </button>
+    <button :aria-current="nav.page.name === 'playlists' ? 'page' : undefined" @click="go({ name: 'playlists' })">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 11h16M4 16h8M16 14l5 3-5 3z" /></svg>Playlists
+    </button>
     <button :aria-current="nav.page.name === 'history' ? 'page' : undefined" @click="go({ name: 'history' })">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></svg>History
     </button>
@@ -70,6 +74,7 @@ onMounted(() => init().catch((error) => (startError.value = errorText(error))))
     <PlaylistView v-else-if="nav.page.name === 'playlist'" :id="nav.page.id" :key="nav.page.id" />
     <DownloadsView v-else-if="nav.page.name === 'downloads'" />
     <LibraryView v-else-if="nav.page.name === 'library'" />
+    <PlaylistsView v-else-if="nav.page.name === 'playlists'" />
     <HistoryView v-else-if="nav.page.name === 'history'" />
     <SettingsView v-else-if="nav.page.name === 'settings'" />
     <VideoView v-else-if="nav.page.name === 'video'" :key="nav.page.video.id" :video="nav.page.video" />

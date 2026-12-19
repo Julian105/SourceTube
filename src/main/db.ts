@@ -3,10 +3,11 @@ import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { cleanSettings, downloadOptions, type DownloadOptions, type Settings } from '../shared/settings'
 import { ChannelStore } from './channelStore'
+import { PlaylistStore } from './playlists'
 import type { HistoryEntry, LibraryVideo, VideoSummary } from '../shared/types'
 
 export type StoredVideo =
-  Omit<LibraryVideo, 'missing' | 'thumbnail' | 'live' | 'position' | 'watched' | 'folder'> & { folder?: string }
+  Omit<LibraryVideo, 'missing' | 'thumbnail' | 'live' | 'position' | 'watched' | 'watchedAt' | 'folder'> & { folder?: string }
 
 export interface QueuedDownload {
   video: VideoSummary
@@ -57,18 +58,27 @@ const MIGRATIONS = [
   `ALTER TABLE queue ADD COLUMN retries INTEGER NOT NULL DEFAULT 0;
    ALTER TABLE queue ADD COLUMN retryAt INTEGER;`,
   // 7. Files can be in a channel's folder. Empty for earlier videos, which are all directly in the download folder.
-  `ALTER TABLE videos ADD COLUMN folder TEXT NOT NULL DEFAULT '';`
+  `ALTER TABLE videos ADD COLUMN folder TEXT NOT NULL DEFAULT '';`,
+  // 8. Own playlists. The first one cannot be deleted.
+  `CREATE TABLE playlists (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL);
+   INSERT INTO playlists (id, name) VALUES (1, 'Watch later');
+   CREATE TABLE playlist_videos (
+     position INTEGER PRIMARY KEY AUTOINCREMENT, playlistId INTEGER NOT NULL, videoId TEXT NOT NULL, video TEXT NOT NULL,
+     UNIQUE (playlistId, videoId)
+   );`
 ]
 
 export class Database {
   private db: DatabaseSync
   readonly channels: ChannelStore
+  readonly playlists: PlaylistStore
 
   constructor(path: string, private defaults: Settings) {
     this.db = new DatabaseSync(path)
     this.db.exec('PRAGMA journal_mode = WAL')
     this.migrate()
     this.channels = new ChannelStore(this.db)
+    this.playlists = new PlaylistStore(this.db)
   }
 
   private migrate(): void {
@@ -86,12 +96,27 @@ export class Database {
     }
   }
 
+  /** All of it, or nothing if it fails. */
+  transaction<T>(action: () => T): T {
+    this.db.exec('BEGIN')
+    try {
+      const result = action()
+      this.db.exec('COMMIT')
+      return result
+    } catch (error) {
+      this.db.exec('ROLLBACK')
+      throw error
+    }
+  }
+
   settings(): Settings {
     const rows = this.db.prepare('SELECT key, value FROM settings').all() as { key: string; value: string }[]
     return { ...this.defaults, ...cleanSettings(Object.fromEntries(rows.map((row) => [row.key, JSON.parse(row.value)]))) }
   }
 
-  saveSettings(patch: Partial<Settings>): void {
+  saveSettings(patch: Partial<Settings>, now = Date.now()): void {
+    const { deleteWatchedDays: days } = patch
+    if (days !== undefined && days !== this.settings().deleteWatchedDays) patch = { ...patch, deleteWatchedSince: now }
     const save = this.db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)')
     for (const [key, value] of Object.entries(patch)) save.run(key, JSON.stringify(value))
   }
@@ -151,8 +176,9 @@ export class Database {
     this.db.prepare('UPDATE videos SET filePath = ?, folder = ?, fileSize = ? WHERE id = ?').run(filePath, folder, fileSize, id)
   }
 
-  history(): HistoryEntry[] {
-    return this.db.prepare('SELECT * FROM history ORDER BY watchedAt DESC LIMIT 1000').all().map((row) => ({
+  /** The newest entries first. A limit of -1 means all. */
+  history(limit = 1000): HistoryEntry[] {
+    return this.db.prepare('SELECT * FROM history ORDER BY watchedAt DESC LIMIT ?').all(limit).map((row) => ({
       video: JSON.parse(row.video as string) as VideoSummary,
       position: row.position as number,
       watched: Boolean(row.watched),
@@ -174,7 +200,7 @@ export class Database {
   }
 }
 
-const SELECT_VIDEOS = 'SELECT videos.*, history.position, history.watched FROM videos LEFT JOIN history ON history.id = videos.id'
+const SELECT_VIDEOS = 'SELECT videos.*, history.position, history.watched, history.watchedAt FROM videos LEFT JOIN history ON history.id = videos.id'
 
 function toVideo(row: Record<string, unknown>): LibraryVideo {
   const stored = row as unknown as StoredVideo
