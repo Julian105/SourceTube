@@ -4,6 +4,7 @@ import ConnectionSettings from '../components/ConnectionSettings.vue'
 import FileSettings from '../components/FileSettings.vue'
 import MoveVideos from '../components/MoveVideos.vue'
 import NetworkSettings from '../components/NetworkSettings.vue'
+import NotificationSettings from '../components/NotificationSettings.vue'
 import OptionFields from '../components/OptionFields.vue'
 import SubscriptionSettings from '../components/SubscriptionSettings.vue'
 import type { Theme } from '../../../shared/settings'
@@ -29,6 +30,14 @@ onMounted(async () => {
     <section>
       <h2>Downloads</h2>
       <OptionFields :options="store.settings" @change="saveSettings" />
+      <label class="field">
+        <span class="label">Download on click</span>
+        <span class="check">
+          <input type="checkbox" :checked="store.settings.downloadOnOpen"
+            @change="saveSettings({ downloadOnOpen: ($event.target as HTMLInputElement).checked })" />
+          <span class="meta">Clicking a video starts its download, without pressing the button first</span>
+        </span>
+      </label>
       <p class="meta">Changes apply to new downloads. Videos you already have stay where they are until you move them.</p>
       <MoveVideos />
     </section>
@@ -47,6 +56,10 @@ onMounted(async () => {
     <section>
       <h2>Network</h2>
       <NetworkSettings :settings="store.settings" />
+    </section>
+    <section>
+      <h2>Notifications</h2>
+      <NotificationSettings :settings="store.settings" />
     </section>
     <section>
       <h2>Appearance</h2>

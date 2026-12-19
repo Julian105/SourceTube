@@ -9,7 +9,9 @@ export const VIDEO_FORMATS = ['compatible', 'smallest', 'webm', 'mkv'] as const
 export const AUDIO_FORMATS = ['m4a', 'mp3', 'opus'] as const
 /** Every pattern is followed by the video ID, which is how "Scan folder" recognises videos. */
 export const FILE_NAMES = ['title', 'channel-title', 'date-title', 'date-channel-title'] as const
-export const THEMES = ['dark', 'light', 'solarized-dark', 'solarized-light', 'gruvbox', 'nord', 'dracula', 'catppuccin'] as const
+export const THEMES = ['dark', 'light', 'solarized-dark', 'solarized-light', 'gruvbox', 'nord', 'dracula', 'catppuccin', 'system'] as const
+/** How many videos the subscription feed shows at first, and how many "Show more" adds. */
+export const FEED_SIZES = [12, 30, 60, 120, 240] as const
 export const CONNECTIONS = ['direct', 'tor', 'vpn', 'proxy'] as const
 export const COOKIE_BROWSERS = ['off', 'firefox', 'chromium', 'chrome', 'brave', 'edge', 'opera', 'vivaldi'] as const
 
@@ -25,7 +27,7 @@ interface Definition<T> {
   valid: (value: unknown) => boolean
 }
 
-const choice = <T extends string>(values: readonly T[], fallback: NoInfer<T>): Definition<T> => ({
+const choice = <T extends string | number>(values: readonly T[], fallback: NoInfer<T>): Definition<T> => ({
   default: fallback,
   valid: (value) => values.includes(value as T)
 })
@@ -90,6 +92,8 @@ const definitions = {
   embedMetadata: flag(true),
   embedThumbnail: flag(false),
   extraArgs: text('', (v) => extraArgsProblem(v) === null),
+  /** Opening a video also downloads it. */
+  downloadOnOpen: flag(false),
 
   // Network
   parallelDownloads: number(2, 1, 5),
@@ -103,6 +107,11 @@ const definitions = {
   checkEvery: number(60, 0, 1440),
   /** Automatic downloads stop when less than this is free. */
   keepFreeGb: number(10, 0, 100_000),
+  feedSize: choice(FEED_SIZES, 60),
+
+  // Notifications
+  notifyFinished: flag(true),
+  notifyNew: flag(true),
 
   // Privacy
   connection: choice(CONNECTIONS, 'direct'),

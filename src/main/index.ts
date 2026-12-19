@@ -12,11 +12,12 @@ import { KeepNewest } from './keepNewest'
 import { Library } from './library'
 import { serveFile } from './media'
 import { Connection } from './network/connection'
+import { Notifier } from './notifier'
 import { PostReader } from './posts'
 import { Queue } from './queue'
 import { Subscriptions } from './subscriptions'
 import { Thumbnails } from './thumbnails'
-import { createWindow, currentWindow, send } from './window'
+import { createWindow, currentWindow, focusWindow, notify, send } from './window'
 import { Ytdlp } from './ytdlp'
 
 // This file only connects the parts. Each part lives in its own file.
@@ -50,6 +51,15 @@ async function start(): Promise<void> {
     videos: () => db.videos(),
     remove: (id) => library.remove(id)
   })
+  const notifier = new Notifier({
+    settings: () => db.settings(),
+    focused: () => currentWindow()?.isFocused() ?? false,
+    show: notify,
+    open: (video) => {
+      focusWindow()
+      send('show', video)
+    }
+  })
   const queue = new Queue({
     store: db,
     startJob: (id, options, report) => startJob(ytdlp, id, options, report),
@@ -60,6 +70,7 @@ async function start(): Promise<void> {
       await thumbnails.save(video.id).catch(() => {}) // Cosmetic: never fail a finished download over it.
       db.addVideo(video)
       send('library', null)
+      if (!video.auto) notifier.finished(db.video(video.id)!)
       // If it fails, for example while videos are being moved, the next download tries again.
       if (video.auto && video.channelId) await keepNewest.run(video.channelId).catch((error: unknown) => console.error(error))
       setImmediate(() => void autoDownload.run()) // There is room for the next one.
@@ -72,6 +83,7 @@ async function start(): Promise<void> {
     online,
     interval: () => db.settings().checkEvery,
     onStatus: (status) => send('subscriptions', status),
+    onNew: (videos) => notifier.newVideos(videos),
     onFeed: () => {
       send('feed', null)
       void autoDownload.run()
@@ -128,9 +140,7 @@ if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   app.on('second-instance', () => {
-    const window = currentWindow()
-    if (window?.isMinimized()) window.restore()
-    window?.focus()
+    focusWindow()
   })
   app.on('window-all-closed', () => app.quit())
   app.whenReady().then(start).catch((error: unknown) => {

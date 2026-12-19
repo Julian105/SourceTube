@@ -2,7 +2,8 @@ import { reactive } from 'vue'
 import { channelFromText } from '../../../shared/channel'
 import type { VideoSummary } from '../../../shared/types'
 import { thumbnailUrl, videoIdFromUrl } from '../../../shared/videoId'
-import { go, openChannel, openVideo } from './navigation'
+import { go, openChannel } from './navigation'
+import { openVideo } from './open'
 import { errorText } from './state'
 
 export const search = reactive({
@@ -22,7 +23,7 @@ export async function runSearch(text: string): Promise<void> {
   if (!query) return
   const id = videoIdFromUrl(query)
   if (id) {
-    openVideo({
+    void openVideo({
       id, title: '', channel: '', duration: null, viewCount: null, live: false, thumbnail: thumbnailUrl(id)
     })
     return

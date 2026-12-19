@@ -10,7 +10,7 @@ import OptionFields from '../components/OptionFields.vue'
 import ProgressRow from '../components/ProgressRow.vue'
 import VideoComments from '../components/VideoComments.vue'
 import { bytes, views } from '../format'
-import { download, errorText, store } from '../store'
+import { download, errorText, starting, store } from '../store'
 import { useVideo } from '../useVideo'
 
 const props = defineProps<{ video: VideoSummary }>()
@@ -18,6 +18,7 @@ const online = ref<VideoDetails | null>(null)
 const detailsError = ref('')
 const actionError = ref('')
 const playError = ref(false)
+const loop = ref(false)
 const overrides = ref<Partial<DownloadOptions>>({})
 
 const { saved, current } = useVideo(() => props.video.id)
@@ -66,15 +67,16 @@ watch(() => !saved.value, (needed) => {
   <article class="watch">
     <div class="stage">
       <template v-if="saved">
-        <LocalPlayer :video="saved" @error="playError = true" />
+        <LocalPlayer :video="saved" :loop="loop" @error="playError = true" />
       </template>
       <template v-else>
         <img :src="video.thumbnail" alt="" />
         <div class="overlay">
           <ProgressRow v-if="current" :item="current" />
           <p v-else-if="info.live">Live and upcoming videos can be downloaded once the stream has ended and been processed.</p>
+          <p v-else-if="starting.has(video.id)" role="status">Starting the download…</p>
           <DownloadButtons v-if="current" :item="current" />
-          <button v-else-if="!info.live" class="primary" @click="start">Download</button>
+          <button v-else-if="!info.live && !starting.has(video.id)" class="primary" @click="start">Download</button>
         </div>
       </template>
     </div>
@@ -87,11 +89,12 @@ watch(() => !saved.value, (needed) => {
     <p class="meta">{{ facts }}</p>
 
     <div v-if="saved" class="actions">
+      <button :aria-pressed="loop" @click="loop = !loop">Loop</button>
       <button @click="act(openExternally)">Open in video player</button>
       <button @click="act(showInFolder)">Show in folder</button>
       <ConfirmButton label="Delete" question="Delete this video from disk?" confirm="Delete" @confirm="act(remove)" />
     </div>
-    <details v-else-if="options && !info.live && !current" class="override">
+    <details v-else-if="options && !info.live && !current && !starting.has(video.id)" class="override">
       <summary>Options for this download</summary>
       <OptionFields :options="options" @change="overrides = { ...overrides, ...$event }" />
     </details>

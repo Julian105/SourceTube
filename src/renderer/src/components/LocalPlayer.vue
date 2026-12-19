@@ -1,30 +1,34 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import type { LibraryVideo } from '../../../shared/types'
+import { parseSpeed, WatchProgress } from '../playback'
 import { refreshLibrary } from '../store'
 
-const SAVE_EVERY = 5
 /** Remembers which subtitles you last switched on. */
 const LANGUAGE_KEY = 'subtitles'
+const SPEED_KEY = 'speed'
 
-const props = defineProps<{ video: LibraryVideo }>()
+const props = defineProps<{ video: LibraryVideo; loop: boolean }>()
 const emit = defineEmits<{ error: [] }>()
 const player = ref<HTMLVideoElement | null>(null)
 const { id, position } = props.video
-let savedAt = position
+const progress = new WatchProgress(position, (time, duration) => window.api.saveProgress(id, time, duration).catch(() => {}))
 
 function resume(): void {
-  if (player.value && position > 3) player.value.currentTime = position
+  if (!player.value) return
+  if (position > 3) player.value.currentTime = position
+  player.value.playbackRate = parseSpeed(localStorage.getItem(SPEED_KEY))
+}
+/** The next video plays at the same speed. */
+const onSpeed = (): void => {
+  if (player.value) localStorage.setItem(SPEED_KEY, String(player.value.playbackRate))
 }
 
 async function save(): Promise<void> {
-  const video = player.value
-  if (!video || !(video.duration > 0) || video.currentTime < 1) return
-  savedAt = video.currentTime
-  await window.api.saveProgress(id, video.currentTime, video.duration).catch(() => {})
+  if (player.value) await progress.save(player.value.currentTime, player.value.duration)
 }
 const onTime = (): void => {
-  if (player.value && Math.abs(player.value.currentTime - savedAt) >= SAVE_EVERY) void save()
+  if (player.value) progress.tick(player.value.currentTime, player.value.duration, props.loop)
 }
 const onClose = (): void => void save()
 
@@ -64,6 +68,6 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <video ref="player" :src="`media://video/${id}`" :poster="video.thumbnail" controls autoplay
-    @loadedmetadata="resume" @timeupdate="onTime" @pause="save" @ended="save" @error="emit('error')"></video>
+  <video ref="player" :src="`media://video/${id}`" :poster="video.thumbnail" controls autoplay :loop="loop"
+    @loadedmetadata="resume" @ratechange="onSpeed" @timeupdate="onTime" @pause="save" @ended="save" @error="emit('error')"></video>
 </template>

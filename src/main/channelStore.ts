@@ -65,8 +65,10 @@ export class ChannelStore {
     this.db.prepare('UPDATE channels SET error = ? WHERE id = ?').run(error, id)
   }
 
-  saveFeed(id: string, name: string, videos: FeedVideo[]): void {
-    if (!this.get(id)) return // Unsubscribed while it was being fetched.
+  /** Returns the videos that came out since the last time. */
+  saveFeed(id: string, name: string, videos: FeedVideo[]): FeedVideo[] {
+    if (!this.get(id)) return [] // Unsubscribed while it was being fetched.
+    const known = new Set(this.db.prepare('SELECT id FROM feed WHERE channelId = ?').all(id).map((row) => row.id))
     this.db.prepare('UPDATE channels SET error = NULL, name = ? WHERE id = ?').run(name || id, id)
     const save = this.db.prepare(`
       INSERT INTO feed (id, channelId, title, published, short, views) VALUES (?, ?, ?, ?, ?, ?)
@@ -74,6 +76,7 @@ export class ChannelStore {
     for (const v of videos) save.run(v.id, id, v.title, v.published, v.short ? 1 : 0, v.viewCount)
     this.db.prepare(`DELETE FROM feed WHERE channelId = ? AND id NOT IN
       (SELECT id FROM feed WHERE channelId = ? ORDER BY published DESC LIMIT ${KEEP_PER_CHANNEL})`).run(id, id)
+    return known.size ? videos.filter((video) => !known.has(video.id)) : [] // At first, everything is there already.
   }
 
   feed(kind: FeedKind, limit: number): FeedVideo[] {

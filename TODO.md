@@ -16,6 +16,11 @@
 - [x] Logo next to the "SourceTube" text
 - [x] Comments: "Show more" is a wide bar in the style of the tabs
 - [x] The side bar grows with the window
+- [x] Choose how many videos the subscription feed shows
+- [x] Setting: clicking a video downloads it directly
+- [x] Loop a video, and remember the playback speed
+- [x] Desktop notifications for finished downloads and new videos
+- [x] Theme that follows the system's light or dark mode
 
 Ideas for later and features on hold are in `IDEAS.md`.
 

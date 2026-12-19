@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { themeLabels } from '../../src/renderer/src/labels'
+import { resolveTheme } from '../../src/renderer/src/theme'
 import { cleanSettings, defaultSettings, THEMES } from '../../src/shared/settings'
 
 const read = (name: string): string => readFileSync(new URL(`../../src/renderer/src/${name}`, import.meta.url), 'utf8')
@@ -22,9 +23,12 @@ const READABLE = [
   ['--accent', '--bg'], ['--on-accent', '--accent'], ['--ok', '--panel']
 ] as [string, string][]
 
+/** "system" has no colours of its own. */
+const PALETTES = THEMES.filter((theme) => theme !== 'system')
+
 describe('themes', () => {
   it('has colours and a name for exactly the themes that can be chosen', () => {
-    expect([...palettes.keys()].sort()).toEqual([...THEMES].sort())
+    expect([...palettes.keys()].sort()).toEqual([...PALETTES].sort())
     expect(Object.keys(themeLabels)).toEqual([...THEMES])
     expect(new Set(Object.values(themeLabels)).size).toBe(THEMES.length)
   })
@@ -32,7 +36,7 @@ describe('themes', () => {
     expect(contrast('#000000', '#ffffff')).toBeCloseTo(21)
     expect(contrast('#777777', '#ffffff')).toBeCloseTo(4.48, 2)
   })
-  it.each([...THEMES])('%s sets every colour the interface uses, and is readable', (theme) => {
+  it.each(PALETTES)('%s sets every colour the interface uses, and is readable', (theme) => {
     const palette = palettes.get(theme)!
     const used = new Set([...read('style.css').matchAll(/var\((--[\w-]+)\)/g)].map((match) => match[1]!))
     expect(Object.keys(palette).filter((key) => key.startsWith('--')).sort()).toEqual([...used].sort())
@@ -40,6 +44,10 @@ describe('themes', () => {
     expect(contrast(palette['--accent']!, palette['--panel']!), 'logo').toBeGreaterThanOrEqual(3) // Enough for shapes.
     // Decides how the system draws menus and scroll bars.
     expect(palette['color-scheme']).toBe(luminance(palette['--bg']!) > 0.5 ? 'light' : 'dark')
+  })
+  it('follows the system only if you want that', () => {
+    expect([resolveTheme('system', true), resolveTheme('system', false), resolveTheme('nord', false), resolveTheme(undefined, false)])
+      .toEqual(['dark', 'light', 'nord', 'dark'])
   })
   it('can be saved, and anything else is refused', () => {
     for (const theme of THEMES) expect(cleanSettings({ theme })).toEqual({ theme })

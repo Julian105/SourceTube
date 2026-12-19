@@ -1,4 +1,4 @@
-import type { ImportResult, SubscriptionStatus } from '../shared/types'
+import type { FeedVideo, ImportResult, SubscriptionStatus } from '../shared/types'
 import type { ChannelStore } from './channelStore'
 import { fetchFeed, type Fetch } from './feeds'
 import type { ImportedChannel } from './freetube'
@@ -14,6 +14,8 @@ interface SubscriptionsOptions {
   interval(): number
   onStatus(status: SubscriptionStatus): void
   onFeed(): void
+  /** Videos that a check found for the first time, without Shorts. */
+  onNew(videos: FeedVideo[]): void
 }
 
 /** Keeps the list of channels and checks their feeds. */
@@ -71,12 +73,13 @@ export class Subscriptions {
     const ids = only ?? this.o.store.list().map((channel) => channel.id)
     this.update({ checking: true, done: 0, total: ids.length })
     const waiting = [...ids]
+    const found: FeedVideo[] = []
     let reached = ids.length === 0
     const work = async (): Promise<void> => {
       for (let id = waiting.shift(); id && this.o.online(); id = waiting.shift()) {
         try {
           const feed = await fetchFeed(this.o.fetch, id)
-          this.o.store.saveFeed(id, feed.name, feed.videos)
+          found.push(...this.o.store.saveFeed(id, feed.name, feed.videos).filter((video) => !video.short))
           reached = true
         } catch (error) {
           if (!isUnreachable(error)) reached = true
@@ -97,6 +100,7 @@ export class Subscriptions {
     }
     this.update({ checking: false, lastCheck })
     this.o.onFeed()
+    if (found.length) this.o.onNew(found)
     if (this.again) {
       this.again = false
       await this.check()

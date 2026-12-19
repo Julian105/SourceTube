@@ -28,6 +28,7 @@ let store: ChannelStore
 let subs: Subscriptions
 let states: SubscriptionStatus[]
 let feedChanges: number
+let announced: string[][]
 let online: boolean
 let requested: string[]
 /** What YouTube answers for a channel. */
@@ -37,11 +38,12 @@ beforeEach(() => {
   store = new Database(join(dir, `${++n}.db`), defaultSettings(dir)).channels
   states = []
   feedChanges = 0
+  announced = []
   online = true
   requested = []
   answer = () => new Response(feedXml('Name'))
   subs = new Subscriptions({
-    store, online: () => online, interval: () => 60, onStatus: (state) => states.push(state), onFeed: () => feedChanges++,
+    store, online: () => online, interval: () => 60, onStatus: (state) => states.push(state), onFeed: () => feedChanges++, onNew: (videos) => announced.push(videos.map((video) => `${video.channel}: ${video.id}`)),
     fetch: async (url) => {
       const id = new URL(url).searchParams.get('channel_id')!
       requested.push(id)
@@ -223,6 +225,33 @@ describe('a check', () => {
     expect(subs.status().hold).toBe('full')
     subs.setHold(null)
     expect(subs.status().hold).toBeNull()
+  })
+})
+
+describe('announcing new videos', () => {
+  const [one, two, three] = ['aqz-KE-bpKQ', 'jNQXAC9IVRw', 'aaaaaaaaaa0']
+  const short = `<entry><yt:videoId>aaaaaaaaaa4</yt:videoId><published>2026-01-01T00:00:00Z</published><link href="https://www.youtube.com/shorts/aaaaaaaaaa4"/></entry>`
+
+  it('tells once per check, for all channels together', async () => {
+    store.add(A, 'A')
+    store.add(B, 'B')
+    answer = (id) => new Response(feedXml(id === A ? 'A' : 'B', id === A ? one! : two!))
+    await subs.check()
+    expect(announced).toEqual([]) // What a channel had before you subscribed is not news.
+    answer = (id) => new Response(feedXml(id === A ? 'A' : 'B', id === A ? three! : two!, id === A ? one! : 'aaaaaaaaaa8'))
+    await subs.check()
+    expect(announced.map((list) => list.sort())).toEqual([['A: aaaaaaaaaa0', 'B: aaaaaaaaaa8']])
+    await subs.check()
+    expect(announced).toHaveLength(1)
+  })
+  it('leaves out Shorts', async () => {
+    store.add(A, 'A')
+    answer = () => new Response(feedXml('A', one!))
+    await subs.check()
+    answer = () => new Response(feedXml('A', one!).replace('</feed>', `${short}</feed>`))
+    await subs.check()
+    expect(store.feed('shorts', 9)).toHaveLength(1)
+    expect(announced).toEqual([])
   })
 })
 

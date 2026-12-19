@@ -1,6 +1,5 @@
 import { reactive } from 'vue'
 import type { VideoSummary } from '../../../shared/types'
-import { plain } from './state'
 
 export type Page =
   | { name: 'subscriptions' | 'search' | 'downloads' | 'library' | 'history' | 'settings' }
@@ -24,5 +23,4 @@ export function back(): void {
   if (previous) nav.page = previous
 }
 
-export const openVideo = (video: VideoSummary): void => go({ name: 'video', video: plain(video) })
 export const openChannel = (ref: string, title = ''): void => go({ name: 'channel', ref, title })

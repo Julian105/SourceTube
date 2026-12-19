@@ -5,11 +5,11 @@ import ImportFreeTube from '../components/ImportFreeTube.vue'
 import TabBar from '../components/TabBar.vue'
 import VideoCard from '../components/VideoCard.vue'
 import { ago, count } from '../format'
-import { errorText, openChannel, showMoreFeed, subs } from '../store'
+import { errorText, feedLimit, openChannel, showMoreFeed, subs } from '../store'
 
 const tab = ref<FeedKind | 'channels'>('videos')
 const feed = computed(() => (tab.value === 'channels' ? [] : subs[tab.value]))
-const more = computed(() => tab.value !== 'channels' && feed.value.length >= subs.limits[tab.value])
+const more = computed(() => tab.value !== 'channels' && feed.value.length >= feedLimit(tab.value))
 const tabs = computed<[FeedKind | 'channels', string][]>(() => [
   ['videos', 'Videos'], ['shorts', 'Shorts'], ['channels', `Channels (${subs.channels.length})`]
 ])

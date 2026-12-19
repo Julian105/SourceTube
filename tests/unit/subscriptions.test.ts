@@ -67,7 +67,7 @@ describe('checking feeds', () => {
     return {
       states,
       subs: new Subscriptions({
-        store, fetch: async (url) => fetch(url), online, interval: () => interval, onStatus: (s) => states.push(s), onFeed: () => {}
+        store, fetch: async (url) => fetch(url), online, interval: () => interval, onStatus: (s) => states.push(s), onFeed: () => {}, onNew: () => {}
       })
     }
   }
@@ -115,7 +115,7 @@ describe('checking feeds while offline', () => {
     let requests = 0
     let reachable = false
     const subs = new Subscriptions({
-      store, online: () => true, interval: () => 60, onStatus: () => {}, onFeed: () => {},
+      store, online: () => true, interval: () => 60, onStatus: () => {}, onFeed: () => {}, onNew: () => {},
       fetch: async () => {
         requests++
         if (!reachable) throw new Error('net::ERR_INTERNET_DISCONNECTED')
@@ -137,7 +137,7 @@ describe('checking feeds while offline', () => {
     store.add(A, 'A')
     let online = true
     const subs = new Subscriptions({
-      store, online: () => online, interval: () => 60, onStatus: () => {}, onFeed: () => {},
+      store, online: () => online, interval: () => 60, onStatus: () => {}, onFeed: () => {}, onNew: () => {},
       fetch: async () => {
         online = false
         throw new Error('net::ERR_TUNNEL_CONNECTION_FAILED')

@@ -97,6 +97,8 @@ export interface Events {
   subscriptions: SubscriptionStatus
   /** Channels or their videos changed. */
   feed: null
+  /** A notification was clicked. null: show the subscriptions. */
+  show: VideoSummary | null
 }
 
 export interface Api extends Methods {

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, reactive } from 'vue'
-import { download, init, nav, saveSettings, showMoreFeed, store, subs, updateChannel } from '../../src/renderer/src/store'
+import { download, feedLimit, init, nav, openVideo, saveSettings, showMoreFeed, starting, store, subs, updateChannel } from '../../src/renderer/src/store'
 import { useVideo } from '../../src/renderer/src/useVideo'
 
 let calls: [string, ...unknown[]][]
@@ -8,12 +8,16 @@ let events: Record<string, (data: unknown) => void>
 let windowEvents: Record<string, () => void>
 let answers: Record<string, unknown>
 const dataset: Record<string, string> = {}
+let systemDark: { matches: boolean; change(): void }
 
 beforeEach(() => {
   calls = []
   events = {}
   windowEvents = {}
   answers = { library: [], subscriptions: [], feed: [], downloads: [], getSettings: { theme: 'light' }, connectionStatus: { up: true }, subscriptionStatus: {} }
+  let listener = (): void => {}
+  systemDark = { matches: true, change: () => listener() }
+  const matchMedia = (): object => ({ get matches() { return systemDark.matches }, addEventListener: (_: string, callback: () => void) => (listener = callback) })
   const api = new Proxy({}, {
     get: (_, name: string) => name === 'on'
       ? (event: string, callback: (data: unknown) => void) => (events[event] = callback)
@@ -23,10 +27,10 @@ beforeEach(() => {
           return answers[name]
         }
   })
-  vi.stubGlobal('window', { api, addEventListener: (name: string, callback: () => void) => (windowEvents[name] = callback) })
+  vi.stubGlobal('window', { api, matchMedia, addEventListener: (name: string, callback: () => void) => (windowEvents[name] = callback) })
   vi.stubGlobal('document', { documentElement: { dataset } })
   Object.assign(nav, { page: { name: 'search' }, history: [] })
-  Object.assign(subs, { channels: [], videos: [], shorts: [], limits: { videos: 60, shorts: 60 } })
+  Object.assign(subs, { channels: [], videos: [], shorts: [], pages: { videos: 1, shorts: 1 } })
   Object.assign(store, { library: [], downloads: [], settings: null })
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -71,14 +75,90 @@ describe('interface data', () => {
     expect(calls).toContainEqual(['updateSubscription', 'UC1', { auto: true }])
   })
   it('shows more of one kind without touching the other', async () => {
+    store.settings = { feedSize: 60 } as never
     await showMoreFeed('shorts')
     expect(calls).toContainEqual(['feed', 'videos', 60])
     expect(calls).toContainEqual(['feed', 'shorts', 120])
+  })
+  it('shows as many videos as chosen, at once and from the start', async () => {
+    store.settings = { feedSize: 60 } as never
+    await showMoreFeed('videos')
+    answers.setSettings = { feedSize: 12 }
+    calls = []
+    await saveSettings({ feedSize: 12 })
+    expect(calls).toContainEqual(['feed', 'videos', 12])
+    expect(feedLimit('videos')).toBe(12)
+    calls = []
+    answers.setSettings = { feedSize: 12, quality: '480' }
+    await saveSettings({ quality: '480' })
+    expect(calls.map(([name]) => name)).toEqual(['setSettings'])
+  })
+  it('follows the light or dark mode of the system while running', async () => {
+    answers.getSettings = { theme: 'system' }
+    await init()
+    expect(dataset.theme).toBe('dark')
+    systemDark.matches = false
+    systemDark.change()
+    await nextTick()
+    expect(dataset.theme).toBe('light')
+  })
+  it('opens what a notification is about, without downloading it', async () => {
+    await init()
+    store.settings = { downloadOnOpen: true } as never
+    events.show!({ id: 'a' })
+    expect(nav.page).toEqual({ name: 'video', video: { id: 'a' } })
+    events.show!(null)
+    expect(nav.page).toEqual({ name: 'subscriptions' })
+    expect(calls.map(([name]) => name)).not.toContain('startDownload')
   })
   it('knows whether a video is saved, downloading or neither', () => {
     store.library = [{ id: 'a', missing: false }, { id: 'gone', missing: true }] as never
     store.downloads = [{ video: { id: 'gone' }, status: 'queued' }] as never
     const state = (id: string): unknown[] => [useVideo(() => id).saved.value?.id, useVideo(() => id).current.value?.status]
     expect([state('a'), state('gone'), state('x')]).toEqual([['a', undefined], [undefined, 'queued'], [undefined, undefined]])
+  })
+})
+
+describe('downloading on click', () => {
+  const video = { id: 'a', title: 'From the list', live: false } as never
+  const started = (): unknown[] => calls.filter(([name]) => name === 'startDownload').map(([, found]) => found)
+
+  it('is off unless you switch it on', async () => {
+    store.settings = { downloadOnOpen: false } as never
+    await openVideo(video)
+    expect(nav.page.name).toBe('video')
+    expect(calls).toEqual([])
+  })
+  it('opens the page, looks the video up, then starts', async () => {
+    store.settings = { downloadOnOpen: true } as never
+    answers.details = { id: 'a', title: 'Looked up', live: false }
+    const opening = openVideo(video)
+    expect(nav.page.name).toBe('video')
+    expect(starting.has('a')).toBe(true)
+    await opening
+    expect(starting.has('a')).toBe(false)
+    expect(started()).toEqual([answers.details])
+  })
+  it('never starts a live stream, which a list may not mark as one', async () => {
+    store.settings = { downloadOnOpen: true } as never
+    answers.details = { id: 'a', live: true }
+    await openVideo(video)
+    await openVideo({ id: 'b', live: true } as never)
+    expect(calls.map(([name, id]) => [name, id])).toEqual([['details', 'a']]) // No need to look up the second one.
+    expect(started()).toEqual([])
+  })
+  it('leaves videos alone that are saved, in the queue, or whose file has gone', async () => {
+    store.settings = { downloadOnOpen: true } as never
+    store.library = [{ id: 'saved', missing: false }, { id: 'gone', missing: true }] as never
+    store.downloads = [{ video: { id: 'queued' }, status: 'error' }] as never
+    for (const id of ['saved', 'gone', 'queued']) await openVideo({ id, live: false } as never)
+    expect(calls).toEqual([])
+  })
+  it('leaves the button to you if the video cannot be looked up', async () => {
+    store.settings = { downloadOnOpen: true } as never
+    answers.details = Promise.reject(new Error('offline'))
+    await openVideo(video)
+    expect(started()).toEqual([])
+    expect(starting.size).toBe(0)
   })
 })

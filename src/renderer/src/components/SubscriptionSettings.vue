@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import type { Settings } from '../../../shared/settings'
+import { FEED_SIZES, type Settings } from '../../../shared/settings'
 import { errorText, saveSettings } from '../store'
 import ImportFreeTube from './ImportFreeTube.vue'
 
@@ -29,6 +29,13 @@ async function save(patch: Partial<Settings>): Promise<void> {
     </select>
   </label>
   <p class="meta">Also checks when SourceTube starts, unless you choose “Only when I ask”.</p>
+  <label class="field">
+    <span class="label">Videos shown</span>
+    <select :value="settings.feedSize" @change="save({ feedSize: Number(($event.target as HTMLSelectElement).value) as Settings['feedSize'] })">
+      <option v-for="size in FEED_SIZES" :key="size" :value="size">{{ size }}</option>
+    </select>
+  </label>
+  <p class="meta">“Show more” in the feed adds the same number again.</p>
   <label class="field">
     <span class="label">Keep free</span>
     <span class="check">

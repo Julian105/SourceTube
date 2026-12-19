@@ -15,5 +15,5 @@ export const connectionLabels: Record<ConnectionMode, string> = {
 }
 export const themeLabels: Record<Theme, string> = {
   dark: 'Dark', light: 'Light', 'solarized-dark': 'Solarized Dark', 'solarized-light': 'Solarized Light',
-  gruvbox: 'Gruvbox', nord: 'Nord', dracula: 'Dracula', catppuccin: 'Catppuccin'
+  gruvbox: 'Gruvbox', nord: 'Nord', dracula: 'Dracula', catppuccin: 'Catppuccin', system: 'Same as system'
 }

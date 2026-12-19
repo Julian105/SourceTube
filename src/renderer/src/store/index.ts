@@ -1,11 +1,12 @@
-import { watchEffect } from 'vue'
-import type { DownloadOptions, Settings } from '../../../shared/settings'
-import type { VideoSummary } from '../../../shared/types'
-import { nav } from './navigation'
+import { ref, watchEffect } from 'vue'
+import type { Settings } from '../../../shared/settings'
+import { resolveTheme } from '../theme'
+import { go, nav } from './navigation'
 import { plain, store } from './state'
 import { refreshSubscriptions, subs } from './subscriptions'
 
 export * from './navigation'
+export * from './open'
 export * from './search'
 export * from './state'
 export * from './subscriptions'
@@ -21,9 +22,13 @@ export async function init(): Promise<void> {
   window.api.on('connection', (status) => (store.connection = status))
   window.api.on('subscriptions', (status) => (subs.status = status))
   window.api.on('feed', () => void refreshSubscriptions())
+  window.api.on('show', (video) => go(video ? { name: 'video', video } : { name: 'subscriptions' }))
   // Notices files that were moved or deleted outside the app.
   window.addEventListener('focus', () => void refreshLibrary())
-  watchEffect(() => (document.documentElement.dataset.theme = store.settings?.theme ?? 'dark'))
+  const system = window.matchMedia('(prefers-color-scheme: dark)')
+  const systemDark = ref(system.matches)
+  system.addEventListener('change', () => (systemDark.value = system.matches))
+  watchEffect(() => (document.documentElement.dataset.theme = resolveTheme(store.settings?.theme, systemDark.value)))
   store.settings = await window.api.getSettings()
   store.connection = await window.api.connectionStatus()
   store.downloads = await window.api.downloads()
@@ -33,9 +38,10 @@ export async function init(): Promise<void> {
   if (subs.channels.length && nav.page.name === 'search' && !nav.history.length) nav.page = { name: 'subscriptions' }
 }
 
-export const download = (video: VideoSummary, overrides?: Partial<DownloadOptions>): Promise<void> =>
-  window.api.startDownload(plain(video), overrides ? plain(overrides) : undefined)
-
 export async function saveSettings(patch: Partial<Settings>): Promise<void> {
+  const { feedSize } = store.settings ?? {}
   store.settings = await window.api.setSettings(plain(patch))
+  if (store.settings.feedSize === feedSize) return
+  Object.assign(subs.pages, { videos: 1, shorts: 1 })
+  await refreshSubscriptions()
 }
