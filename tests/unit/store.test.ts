@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, reactive } from 'vue'
-import { download, downloadAll, feedLimit, init, nav, openVideo, saveSettings, showMoreFeed, starting, store, subs, updateChannel } from '../../src/renderer/src/store'
+import { chooseGroup, download, downloadAll, feedLimit, groupNames, init, nav, openVideo, refreshSubscriptions, saveSettings, showMoreFeed, starting, store, subs, updateChannel } from '../../src/renderer/src/store'
 import { useVideo } from '../../src/renderer/src/useVideo'
 
 let calls: [string, ...unknown[]][]
@@ -30,7 +30,7 @@ beforeEach(() => {
   vi.stubGlobal('window', { api, matchMedia, addEventListener: (name: string, callback: () => void) => (windowEvents[name] = callback) })
   vi.stubGlobal('document', { documentElement: { dataset } })
   Object.assign(nav, { page: { name: 'search' }, history: [] })
-  Object.assign(subs, { channels: [], videos: [], shorts: [], pages: { videos: 1, shorts: 1 } })
+  Object.assign(subs, { channels: [], videos: [], shorts: [], group: '', pages: { videos: 1, shorts: 1 } })
   Object.assign(store, { library: [], downloads: [], settings: null })
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -100,6 +100,18 @@ describe('interface data', () => {
     expect(dataset.theme).not.toBe('nord')
     await vi.waitUntil(() => subs.videos.length === 1)
     expect(dataset.theme).toBe('nord')
+  })
+  it('shows one group of channels, and everything again once that group is gone', async () => {
+    store.settings = { feedSize: 60 } as never
+    answers.subscriptions = [{ id: 'UC1', groups: ['News', 'Art'] }, { id: 'UC2', groups: ['Art'] }]
+    await chooseGroup('Art')
+    expect(groupNames.value).toEqual(['Art', 'News'])
+    expect(calls).toContainEqual(['feed', 'videos', 60, 'Art'])
+    answers.subscriptions = [{ id: 'UC1', groups: ['News'] }]
+    calls = []
+    await refreshSubscriptions()
+    expect(subs.group).toBe('')
+    expect(calls.at(-1)).toEqual(['feed', 'shorts', 60])
   })
   it('follows the light or dark mode of the system while running', async () => {
     answers.getSettings = { theme: 'system' }

@@ -1,6 +1,6 @@
 import type { DownloadOptions, Settings } from './settings'
 import type {
-  ChannelOptions, ChannelPage, ChannelSummary, ChannelTab, CommentSort, ConnectionStatus, DownloadState, FeedKind, FeedVideo, FolderCheck, HistoryEntry,
+  Chapter, ChannelOptions, ChannelPage, ChannelSummary, ChannelTab, CommentSort, ConnectionStatus, DownloadState, FeedKind, FeedVideo, FolderCheck, HistoryEntry,
   ImportResult, LibraryVideo, MoveState, NetworkInterface, PlaylistPage, PostsPage, PublicAddress, ScanResult, SubtitleTrack, Subscription, SubscriptionStatus, ToolCheck,
   VideoComment, VideoDetails, VideoSummary
 } from './types'
@@ -21,6 +21,8 @@ export interface Methods {
   library(): Promise<LibraryVideo[]>
   /** The subtitles inside a downloaded video. */
   subtitles(id: string): Promise<SubtitleTrack[]>
+  /** The chapters inside a downloaded video. */
+  chapters(id: string): Promise<Chapter[]>
   openExternally(id: string): Promise<void>
   showInFolder(id: string): Promise<void>
   /** Deletes the file from disk for good. */
@@ -51,7 +53,7 @@ export interface Methods {
   /** Downloads the newest regular videos of a channel, without Shorts and streams. */
   downloadLatest(id: string, count: number): Promise<ImportResult>
   /** The newest videos of all subscribed channels. */
-  feed(kind: FeedKind, limit: number): Promise<FeedVideo[]>
+  feed(kind: FeedKind, limit: number, group?: string): Promise<FeedVideo[]>
   checkFeeds(): Promise<void>
   subscriptionStatus(): Promise<SubscriptionStatus>
   /** Reads FreeTube's own file, or asks for one. null: cancelled. */
@@ -83,7 +85,7 @@ export interface Methods {
 }
 
 export const METHODS = Object.keys({
-  search: 1, searchChannels: 1, playlist: 1, details: 1, comments: 1, library: 1, subtitles: 1, openExternally: 1, showInFolder: 1,
+  search: 1, searchChannels: 1, playlist: 1, details: 1, comments: 1, library: 1, subtitles: 1, chapters: 1, openExternally: 1, showInFolder: 1,
   deleteVideo: 1, forgetMissing: 1, scanFolder: 1, moveVideos: 1, stopMoving: 1,
   history: 1, saveProgress: 1, setPlaying: 1, removeFromHistory: 1, clearHistory: 1,
   channel: 1, posts: 1, subscriptions: 1, subscribe: 1, unsubscribe: 1, updateSubscription: 1, downloadLatest: 1,

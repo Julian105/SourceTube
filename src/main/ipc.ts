@@ -8,6 +8,7 @@ import { isPlaylistId, isVideoId } from '../shared/videoId'
 import type { Database } from './db'
 import type { AutoDownload } from './autoDownload'
 import { cleanChannelOptions } from './channelStore'
+import { readChapters } from './chapters'
 import { checkFolder } from './folder'
 import { FREETUBE_FILES, readFreeTube } from './freetube'
 import type { Library } from './library'
@@ -69,6 +70,7 @@ export function registerIpc({ db, library, queue, subscriptions, autoDownload, p
     },
     library: async () => db.videos(),
     subtitles: (id) => readSubtitles(requireVideo(id).filePath),
+    chapters: async (id) => readChapters(requireVideo(id).filePath),
     openExternally: async (id) => {
       const error = await shell.openPath(requireVideo(id).filePath)
       if (error) throw new Error(error)
@@ -107,8 +109,8 @@ export function registerIpc({ db, library, queue, subscriptions, autoDownload, p
       if (!LATEST_COUNTS.includes(count)) throw new Error('That number of videos is not available.')
       return autoDownload.downloadLatest(requireChannel(id), count)
     },
-    feed: async (kind, limit) =>
-      db.channels.feed(kind === 'shorts' ? 'shorts' : 'videos', Math.min(2000, Math.max(1, Number(limit) || 1))),
+    feed: async (kind, limit, group) =>
+      db.channels.feed(kind === 'shorts' ? 'shorts' : 'videos', Math.min(2000, Math.max(1, Number(limit) || 1)), group ? String(group) : undefined),
     checkFeeds: () => {
       connection.assertUsable()
       return subscriptions.check()

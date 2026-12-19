@@ -62,7 +62,7 @@ describe('requests from the interface', () => {
     expect([...electron.handlers.keys()].sort()).toEqual([...METHODS].sort())
   })
   it.each([
-    'details', 'comments', 'subtitles', 'openExternally', 'showInFolder', 'deleteVideo', 'saveProgress', 'setPlaying', 'removeFromHistory',
+    'details', 'comments', 'subtitles', 'chapters', 'openExternally', 'showInFolder', 'deleteVideo', 'saveProgress', 'setPlaying', 'removeFromHistory',
     'pauseDownload', 'resumeDownload', 'cancelDownload'
   ])('%s refuses anything that is not a video ID', async (name) => {
     for (const id of ['../../etc/passwd', '', null, 5, `${ID}x`, `${ID}\n`, [ID]]) await expect(call(name, id, 1, 1)).rejects.toThrow('not a valid video ID')

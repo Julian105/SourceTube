@@ -1,9 +1,23 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { parseSpeed, WatchProgress } from '../../src/renderer/src/playback'
+import { currentChapter, parseSpeed, speedKey, WatchProgress } from '../../src/renderer/src/playback'
 
 describe('playback speed', () => {
   it('accepts what was saved, and falls back to normal speed', () => {
     expect(['1.5', '0.25', '4', null, '', 'fast', '0', '-1', '99'].map(parseSpeed)).toEqual([1.5, 0.25, 4, 1, 1, 1, 1, 1, 1])
+  })
+})
+
+describe('speed for each channel', () => {
+  it('is kept apart only if you want that and the channel is known', () => {
+    expect([speedKey(false, 'UC1'), speedKey(true, 'UC1'), speedKey(true, ''), speedKey(true, undefined)]).toEqual(['speed', 'speed:UC1', 'speed', 'speed'])
+  })
+})
+
+describe('chapters', () => {
+  const chapters = [{ start: 0, title: 'a' }, { start: 10, title: 'b' }, { start: 20, title: 'c' }]
+  it('finds the one that is playing', () => {
+    expect([0, 9.9, 10, 500].map((time) => currentChapter(chapters, time))).toEqual([0, 0, 1, 2])
+    expect(currentChapter([{ start: 5, title: 'late' }], 2)).toBe(-1)
   })
 })
 

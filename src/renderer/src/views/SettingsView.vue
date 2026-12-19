@@ -58,6 +58,17 @@ onMounted(async () => {
       <NetworkSettings :settings="store.settings" />
     </section>
     <section>
+      <h2>Player</h2>
+      <label class="field">
+        <span class="label">Speed per channel</span>
+        <span class="check">
+          <input type="checkbox" :checked="store.settings.speedPerChannel"
+            @change="saveSettings({ speedPerChannel: ($event.target as HTMLInputElement).checked })" />
+          <span class="meta">Remember the playback speed for each channel, instead of one for all videos</span>
+        </span>
+      </label>
+    </section>
+    <section>
       <h2>Notifications</h2>
       <NotificationSettings :settings="store.settings" />
     </section>

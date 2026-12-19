@@ -1,34 +1,37 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import type { LibraryVideo } from '../../../shared/types'
-import { parseSpeed, WatchProgress } from '../playback'
-import { refreshLibrary } from '../store'
+import { parseSpeed, speedKey, WatchProgress } from '../playback'
+import { refreshLibrary, store } from '../store'
 
 /** Remembers which subtitles you last switched on. */
 const LANGUAGE_KEY = 'subtitles'
-const SPEED_KEY = 'speed'
 
 const props = defineProps<{ video: LibraryVideo; loop: boolean }>()
-const emit = defineEmits<{ error: [] }>()
+const emit = defineEmits<{ error: []; time: [seconds: number] }>()
 const player = ref<HTMLVideoElement | null>(null)
 const { id, position } = props.video
 const progress = new WatchProgress(position, (time, duration) => window.api.saveProgress(id, time, duration).catch(() => {}))
 
+const speed = (): string => speedKey(store.settings?.speedPerChannel ?? false, props.video.channelId)
+
 function resume(): void {
   if (!player.value) return
   if (position > 3) player.value.currentTime = position
-  player.value.playbackRate = parseSpeed(localStorage.getItem(SPEED_KEY))
+  player.value.playbackRate = parseSpeed(localStorage.getItem(speed()))
 }
 /** The next video plays at the same speed. */
 const onSpeed = (): void => {
-  if (player.value) localStorage.setItem(SPEED_KEY, String(player.value.playbackRate))
+  if (player.value) localStorage.setItem(speed(), String(player.value.playbackRate))
 }
 
 async function save(): Promise<void> {
   if (player.value) await progress.save(player.value.currentTime, player.value.duration)
 }
 const onTime = (): void => {
-  if (player.value) progress.tick(player.value.currentTime, player.value.duration, props.loop)
+  if (!player.value) return
+  progress.tick(player.value.currentTime, player.value.duration, props.loop)
+  emit('time', player.value.currentTime)
 }
 const onClose = (): void => {
   void save()
@@ -57,6 +60,14 @@ async function addSubtitles(): Promise<void> {
     else localStorage.removeItem(LANGUAGE_KEY)
   })
 }
+
+defineExpose({
+  jump(seconds: number): void {
+    if (!player.value) return
+    player.value.currentTime = seconds
+    void player.value.play()
+  }
+})
 
 onMounted(() => {
   if (!props.video.audioOnly) void addSubtitles()

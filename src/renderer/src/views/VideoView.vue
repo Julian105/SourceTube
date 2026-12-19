@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import type { DownloadOptions } from '../../../shared/settings'
 import type { VideoDetails, VideoSummary } from '../../../shared/types'
+import ChapterList from '../components/ChapterList.vue'
 import ChannelLink from '../components/ChannelLink.vue'
 import ConfirmButton from '../components/ConfirmButton.vue'
 import DownloadButtons from '../components/DownloadButtons.vue'
@@ -19,6 +20,8 @@ const detailsError = ref('')
 const actionError = ref('')
 const playError = ref(false)
 const loop = ref(false)
+const time = ref(0)
+const player = ref<InstanceType<typeof LocalPlayer> | null>(null)
 const overrides = ref<Partial<DownloadOptions>>({})
 
 const { saved, current } = useVideo(() => props.video.id)
@@ -67,7 +70,7 @@ watch(() => !saved.value, (needed) => {
   <article class="watch">
     <div class="stage">
       <template v-if="saved">
-        <LocalPlayer :video="saved" :loop="loop" @error="playError = true" />
+        <LocalPlayer ref="player" :video="saved" :loop="loop" @time="time = $event" @error="playError = true" />
       </template>
       <template v-else>
         <img :src="video.thumbnail" alt="" />
@@ -84,6 +87,7 @@ watch(() => !saved.value, (needed) => {
     <p v-if="playError" class="error" role="alert">The built-in player cannot play this file. Open it in your video player instead.</p>
     <p v-if="actionError" class="error" role="alert">{{ actionError }}</p>
 
+    <ChapterList v-if="saved" :id="video.id" :time="time" @jump="player?.jump($event)" />
     <h1>{{ info.title || (detailsError ? 'Video' : 'Loading…') }}</h1>
     <p class="channel"><ChannelLink :video="info" /></p>
     <p class="meta">{{ facts }}</p>

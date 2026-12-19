@@ -1,3 +1,5 @@
+import type { Chapter } from '../../shared/types'
+
 const SAVE_EVERY = 5
 const END_SHARE = 0.95
 
@@ -5,6 +7,12 @@ export function parseSpeed(text: string | null): number {
   const speed = Number(text)
   return speed >= 0.25 && speed <= 4 ? speed : 1
 }
+
+/** Under which name the speed is remembered. */
+export const speedKey = (perChannel: boolean, channelId: string | undefined): string => (perChannel && channelId ? `speed:${channelId}` : 'speed')
+
+/** The chapter at this time, or -1 before the first one. */
+export const currentChapter = (chapters: Chapter[], time: number): number => chapters.findLastIndex((chapter) => chapter.start <= time)
 
 /** Decides when the position in the video is saved. All times are in seconds. */
 export class WatchProgress {

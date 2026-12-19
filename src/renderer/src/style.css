@@ -184,3 +184,10 @@ main > .notice { margin-bottom: 20px; }
 .channel-results .about { flex: 1; min-width: 180px; }
 .channel-results .about p { margin: 2px 0 0; }
 .line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; }
+
+.chapters { margin-bottom: 16px; }
+.chapters summary { cursor: pointer; }
+.chapters ol { list-style: none; max-height: 260px; overflow-y: auto; margin: 8px 0 0; padding: 4px; border-radius: 6px; background: var(--panel); }
+.chapters button { display: flex; gap: 12px; width: 100%; padding: 7px 10px; background: none; text-align: left; }
+.chapters button .meta { min-width: 3.5em; font-variant-numeric: tabular-nums; }
+.chapters button[aria-current] { background: var(--raised); font-weight: 600; }

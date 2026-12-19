@@ -4,7 +4,7 @@ import { QUALITIES, VIDEO_FORMATS, type Quality, type VideoFormat } from '../../
 import { LATEST_COUNTS, type ChannelOptions, type Subscription } from '../../../shared/types'
 import { count } from '../format'
 import { qualityLabels, videoFormatLabels } from '../labels'
-import { errorText, store, updateChannel } from '../store'
+import { errorText, groupNames, store, updateChannel } from '../store'
 
 const props = defineProps<{ channel: Subscription }>()
 const problem = ref('')
@@ -25,6 +25,14 @@ const minutes = (event: Event): number => Math.max(0, Math.round((event.target a
 
 <template>
   <div class="channel-settings">
+    <label class="field">
+      <span class="label">Groups</span>
+      <span>
+        <input class="text" type="text" autocomplete="off" :value="channel.groups.join(', ')" placeholder="Such as: Music, News"
+          @change="save({ groups: value($event).split(',') })" />
+        <p v-if="groupNames.length" class="meta">Your groups: {{ groupNames.join(', ') }}</p>
+      </span>
+    </label>
     <label class="check">
       <input type="checkbox" :checked="channel.auto" @change="save({ auto: checked($event) })" />
       Download new videos automatically

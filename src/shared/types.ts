@@ -33,6 +33,12 @@ export interface LibraryVideo extends VideoDetails {
   watched: boolean
 }
 
+export interface Chapter {
+  /** In seconds. */
+  start: number
+  title: string
+}
+
 export interface SubtitleCue {
   start: number
   end: number
@@ -209,6 +215,8 @@ export interface ChannelOptions {
   skipShorts: boolean
   /** 0: no limit. */
   maxMinutes: number
+  /** Names of the groups it is in, chosen by you. */
+  groups: string[]
   /** Delete older automatic downloads once watched. 0: keep all. */
   keepNewest: number
 }

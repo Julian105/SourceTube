@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { readChapters } from '../../src/main/chapters'
 import { startJob } from '../../src/main/downloadJob'
 import type { Connection } from '../../src/main/network/connection'
 import { readSubtitles } from '../../src/main/subtitles'
@@ -216,6 +217,21 @@ describe('one download', () => {
     await start().done.catch(() => {})
     const [args] = calls()
     expect(args![args!.indexOf('--sleep-interval') + 1]).toBe('7')
+  })
+})
+
+describe.skipIf(checkTools().missing.includes('ffmpeg'))('chapters in real files', () => {
+  it.each(['mp4', 'mkv', 'webm', 'mp3'])('reads them from %s', async (type) => {
+    const chapter = (start: number, end: number, title: string): string => `[CHAPTER]\nTIMEBASE=1/1000\nSTART=${start}\nEND=${end}\ntitle=${title}\n`
+    writeFileSync(join(dir, 'meta'), `;FFMETADATA1\n${chapter(0, 500, 'Begin')}${chapter(500, 1500, 'Über uns')}${chapter(1500, 2000, type === 'mkv' ? '' : 'End')}`)
+    const file = join(dir, `x.${type}`)
+    execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=d=2', '-i', join(dir, 'meta'), '-map_metadata', '1', '-map_chapters', '1', file])
+    expect(await readChapters(file)).toEqual([{ start: 0, title: 'Begin' }, { start: 0.5, title: 'Über uns' }, { start: 1.5, title: type === 'mkv' ? 'Chapter 3' : 'End' }])
+  })
+  it('finds none in a file without, or with only one', async () => {
+    const file = join(dir, 'x.m4a')
+    execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=d=1', file])
+    expect(await readChapters(file)).toEqual([])
   })
 })
 

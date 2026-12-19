@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ChannelStore } from '../../src/main/channelStore'
+import { cleanChannelOptions, type ChannelStore } from '../../src/main/channelStore'
 import { Database } from '../../src/main/db'
 import { fetchFeed } from '../../src/main/feeds'
 import { readFreeTube } from '../../src/main/freetube'
@@ -322,6 +322,24 @@ describe('stored channels', () => {
     expect(store.add(A, 'A')).toBe(false)
     expect(store.get(A)).toMatchObject({ auto: false, quality: null })
     expect(store.feed('videos', 9)).toEqual([])
+  })
+  it('can be put into groups, which narrow down the feed', () => {
+    store.add(A, 'A')
+    store.add(B, 'B')
+    store.saveFeed(A, 'A', [item('a', 2)])
+    store.saveFeed(B, 'B', [item('b', 1)])
+    store.update(A, cleanChannelOptions({ groups: [' Music ', 'News', 'Music', '', 7] }))
+    store.update(B, { groups: ["Rock'n'roll"] })
+    expect(store.get(A)!.groups).toEqual(['Music', 'News'])
+    const ids = (group?: string): string[] => store.feed('videos', 9, group).map((video) => video.id)
+    expect([ids(), ids('Music'), ids("Rock'n'roll"), ids('music')]).toEqual([['a', 'b'], ['a'], ['b'], []])
+    store.update(A, { auto: true })
+    expect(store.get(A)!.groups).toEqual(['Music', 'News'])
+  })
+  it('refuse odd groups', () => {
+    expect(cleanChannelOptions({ groups: 'Music' })).toEqual({})
+    expect(cleanChannelOptions({ groups: Array.from({ length: 30 }, (_, i) => `g${i}`) }).groups).toHaveLength(10)
+    expect(cleanChannelOptions({ groups: ['x'.repeat(99)] }).groups).toEqual(['x'.repeat(40)])
   })
   it('ignore changes to a channel that is not there', () => {
     store.update(A, { auto: true })

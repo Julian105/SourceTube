@@ -5,7 +5,7 @@ import ImportFreeTube from '../components/ImportFreeTube.vue'
 import TabBar from '../components/TabBar.vue'
 import VideoCard from '../components/VideoCard.vue'
 import { ago, count } from '../format'
-import { errorText, feedLimit, openChannel, showMoreFeed, subs } from '../store'
+import { chooseGroup, errorText, feedLimit, groupNames, openChannel, showMoreFeed, subs } from '../store'
 
 const tab = ref<FeedKind | 'channels'>('videos')
 const feed = computed(() => (tab.value === 'channels' ? [] : subs[tab.value]))
@@ -13,6 +13,7 @@ const more = computed(() => tab.value !== 'channels' && feed.value.length >= fee
 const tabs = computed<[FeedKind | 'channels', string][]>(() => [
   ['videos', 'Videos'], ['shorts', 'Shorts'], ['channels', `Channels (${subs.channels.length})`]
 ])
+const shownChannels = computed(() => subs.channels.filter((channel) => !subs.group || channel.groups.includes(subs.group)))
 const problem = ref('')
 const failed = computed(() => subs.channels.filter((channel) => channel.error).length)
 const summary = computed(() => {
@@ -53,6 +54,13 @@ const showMore = (): Promise<void> => act(async () => {
   <template v-else>
     <p v-if="subs.status?.hold" class="notice" role="status">{{ subs.status.hold }}</p>
     <TabBar :tabs="tabs" :selected="tab" label="Subscriptions" @select="tab = $event" />
+    <label v-if="groupNames.length" class="tools">
+      Group
+      <select :value="subs.group" @change="act(() => chooseGroup(($event.target as HTMLSelectElement).value))">
+        <option value="">All channels</option>
+        <option v-for="name in groupNames" :key="name" :value="name">{{ name }}</option>
+      </select>
+    </label>
     <p v-if="failed" class="meta">{{ count(failed, 'channel') }} could not be checked. See Channels for the reason.</p>
     <template v-if="tab !== 'channels'">
       <div class="grid">
@@ -62,8 +70,9 @@ const showMore = (): Promise<void> => act(async () => {
       <button v-if="more" class="more" @click="showMore">Show more</button>
     </template>
     <ul v-else class="channels">
-      <li v-for="channel in subs.channels" :key="channel.id">
+      <li v-for="channel in shownChannels" :key="channel.id">
         <button class="link" @click="openChannel(channel.id, channel.name)">{{ channel.name }}</button>
+        <span v-if="channel.groups.length" class="meta">{{ channel.groups.join(', ') }}</span>
         <span v-if="channel.auto" class="meta">Auto-download on</span>
         <span v-if="channel.error" class="error">{{ channel.error }}</span>
       </li>

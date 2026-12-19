@@ -109,6 +109,10 @@ const definitions = {
   keepFreeGb: number(10, 0, 100_000),
   feedSize: choice(FEED_SIZES, 60),
 
+  // Player
+  /** Remember the playback speed for each channel, instead of one for all. */
+  speedPerChannel: flag(false),
+
   /** Keep running when the last window is closed, with an icon next to the clock. */
   background: flag(false),
 

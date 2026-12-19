@@ -5,7 +5,7 @@ import { thumbnailUrl } from '../shared/videoId'
 
 const KEEP_PER_CHANNEL = 100
 
-const DEFAULTS: ChannelOptions = { auto: false, quality: null, videoFormat: null, skipShorts: true, maxMinutes: 0, keepNewest: 0 }
+const DEFAULTS: ChannelOptions = { auto: false, quality: null, videoFormat: null, skipShorts: true, maxMinutes: 0, keepNewest: 0, groups: [] }
 
 const VALID: Record<keyof ChannelOptions, (value: unknown) => boolean> = {
   auto: (v) => typeof v === 'boolean',
@@ -13,12 +13,19 @@ const VALID: Record<keyof ChannelOptions, (value: unknown) => boolean> = {
   videoFormat: (v) => v === null || VIDEO_FORMATS.includes(v as never),
   skipShorts: (v) => typeof v === 'boolean',
   maxMinutes: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 100_000,
-  keepNewest: (v) => v === 0 || LATEST_COUNTS.includes(v as never)
+  keepNewest: (v) => v === 0 || LATEST_COUNTS.includes(v as never),
+  groups: Array.isArray
 }
 
-export const cleanChannelOptions = (input: unknown): Partial<ChannelOptions> =>
-  Object.fromEntries(Object.entries(input ?? {}).filter(([key, value]) =>
+const MAX_GROUPS = 10
+const cleanGroups = (groups: unknown[]): string[] =>
+  [...new Set(groups.filter((group) => typeof group === 'string').map((group) => group.trim().slice(0, 40)).filter(Boolean))].slice(0, MAX_GROUPS)
+
+export function cleanChannelOptions(input: unknown): Partial<ChannelOptions> {
+  const options: Partial<ChannelOptions> = Object.fromEntries(Object.entries(input ?? {}).filter(([key, value]) =>
     Object.hasOwn(VALID, key) && VALID[key as keyof ChannelOptions](value)))
+  return options.groups ? { ...options, groups: cleanGroups(options.groups) } : options
+}
 
 export interface Candidate {
   video: FeedVideo
@@ -54,9 +61,9 @@ export class ChannelStore {
   update(id: string, patch: Partial<ChannelOptions>, now = Date.now()): void {
     const current = this.get(id)
     if (!current) return
-    const { auto, quality, videoFormat, skipShorts, maxMinutes, keepNewest } = { ...current, ...patch }
+    const { auto, quality, videoFormat, skipShorts, maxMinutes, keepNewest, groups } = { ...current, ...patch }
     this.db.prepare('UPDATE channels SET options = ? WHERE id = ?')
-      .run(JSON.stringify({ auto, quality, videoFormat, skipShorts, maxMinutes, keepNewest }), id)
+      .run(JSON.stringify({ auto, quality, videoFormat, skipShorts, maxMinutes, keepNewest, groups }), id)
     // Only videos published from now on, never the whole back catalogue.
     if (auto && !current.auto) this.db.prepare('UPDATE channels SET autoSince = ? WHERE id = ?').run(now, id)
   }
@@ -79,10 +86,12 @@ export class ChannelStore {
     return known.size ? videos.filter((video) => !known.has(video.id)) : [] // At first, everything is there already.
   }
 
-  feed(kind: FeedKind, limit: number): FeedVideo[] {
+  /** The newest videos of all channels, or of one group of them. */
+  feed(kind: FeedKind, limit: number, group?: string): FeedVideo[] {
     return this.db.prepare(`
       SELECT feed.*, channels.name FROM feed JOIN channels ON channels.id = feed.channelId
-      WHERE feed.short = ? ORDER BY published DESC LIMIT ?`).all(kind === 'shorts' ? 1 : 0, limit).map(toFeedVideo)
+      WHERE feed.short = ? ${group === undefined ? '' : "AND EXISTS (SELECT 1 FROM json_each(channels.options, '$.groups') WHERE value = ?)"}
+      ORDER BY published DESC LIMIT ?`).all(kind === 'shorts' ? 1 : 0, ...(group === undefined ? [] : [group]), limit).map(toFeedVideo)
   }
 
   /** New videos of auto-download channels that nothing has been decided about, oldest first. */
