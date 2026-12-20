@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, reactive } from 'vue'
-import { chooseGroup, download, downloadAll, feedLimit, go, groupNames, init, nav, openVideo, refreshSubscriptions, saveSettings, showMoreFeed, starting, store, subs, updateChannel } from '../../src/renderer/src/store'
+import { chooseGroup, download, downloadAll, downloadFromList, feedLimit, go, groupNames, init, nav, openVideo, refreshSubscriptions, saveSettings, showMoreFeed, starting, store, subs, updateChannel } from '../../src/renderer/src/store'
 import { useVideo } from '../../src/renderer/src/useVideo'
 
 let calls: [string, ...unknown[]][]
@@ -150,6 +150,40 @@ describe('downloading several', () => {
     store.downloads = [{ video: { id: 'queued' } }] as never
     await downloadAll(['b', 'saved', 'gone', 'queued', 'a', 'live'].map((id) => ({ id, live: id === 'live' })) as never)
     expect(calls.map(([, video]) => (video as { id: string }).id)).toEqual(['b', 'gone', 'a'])
+  })
+})
+
+describe('downloading from the menu of a video', () => {
+  const started = (): unknown[] => calls.filter(([name]) => name === 'startDownload').map(([, found]) => found)
+
+  it('starts at once, and stays on the page', async () => {
+    await downloadFromList({ id: 'a', duration: 60, live: false } as never)
+    expect(calls).toEqual([['startDownload', { id: 'a', duration: 60, live: false }, undefined]])
+    expect(nav.page.name).toBe('search')
+  })
+  it('looks up videos without a length, and refuses live streams', async () => {
+    answers.details = { id: 'a', duration: 60, live: false }
+    const busy = downloadFromList({ id: 'a', duration: null, live: false } as never)
+    expect(starting.has('a')).toBe(true)
+    await downloadFromList({ id: 'a', duration: null, live: false } as never) // Clicked twice.
+    await busy
+    expect(started()).toEqual([answers.details])
+    answers.details = { id: 'b', duration: null, live: true }
+    await expect(downloadFromList({ id: 'b', duration: null, live: false } as never)).rejects.toThrow('live stream')
+    expect(started()).toHaveLength(1)
+    expect(starting.size).toBe(0)
+  })
+  it('still queues a video that cannot be looked up, so that you see what is wrong', async () => {
+    answers.details = Promise.reject(new Error('offline'))
+    const video = { id: 'a', duration: null, live: false }
+    await downloadFromList(video as never)
+    expect(started()).toEqual([video])
+  })
+  it('does nothing for videos that are here or on their way', async () => {
+    store.library = [{ id: 'saved', missing: false }] as never
+    store.downloads = [{ video: { id: 'queued' } }] as never
+    for (const id of ['saved', 'queued']) await downloadFromList({ id, duration: 60, live: false } as never)
+    expect(calls).toEqual([])
   })
 })
 

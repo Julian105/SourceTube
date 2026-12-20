@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { errorText, go, init, nav, runSearch, store } from './store'
+import { errorText, go, init, menu, nav, runSearch, store } from './store'
 import AppLogo from './components/AppLogo.vue'
 import ConnectionBadge from './components/ConnectionBadge.vue'
 import MissingTools from './components/MissingTools.vue'
+import VideoMenu from './components/VideoMenu.vue'
 import SubscriptionsView from './views/SubscriptionsView.vue'
 import ChannelView from './views/ChannelView.vue'
 import SearchView from './views/SearchView.vue'
@@ -76,4 +77,5 @@ onMounted(() => init().catch((error) => (startError.value = errorText(error))))
     <SettingsView v-else-if="nav.page.name === 'settings'" />
     <VideoView v-else-if="nav.page.name === 'video'" :key="nav.page.video.id" :video="nav.page.video" />
   </main>
+  <VideoMenu v-if="menu.open" :key="`${menu.open.video.id} ${menu.open.x} ${menu.open.y}`" :target="menu.open" />
 </template>

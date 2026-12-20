@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import type { VideoSummary } from '../../../shared/types'
 import { ago, bytes, duration, views } from '../format'
 import { deletion } from '../deletion'
-import { channelById, openVideo, store } from '../store'
+import { channelById, menu, openVideo, starting, store } from '../store'
 import { useVideo } from '../useVideo'
 import ChannelLink from './ChannelLink.vue'
 
@@ -31,6 +31,7 @@ const badge = computed(() => {
   if (current.value?.status === 'error') return 'Failed'
   if (current.value?.status === 'paused') return 'Paused'
   if (current.value) return current.value.progress === null ? 'Waiting' : `${Math.floor(current.value.progress * 100)}%`
+  if (starting.has(props.video.id)) return 'Starting'
   if (progress.value?.watched) return 'Watched'
   return saved.value && !props.inLibrary ? 'Downloaded' : ''
 })
@@ -43,7 +44,7 @@ const deleting = computed(() => saved.value && store.settings && deletion(
 
 <template>
   <!-- A click anywhere opens the video; the button inside makes that work from the keyboard too. -->
-  <div class="card" @click="openVideo(video)">
+  <div class="card" @click="openVideo(video)" @contextmenu.prevent="menu.open = { video, x: $event.clientX, y: $event.clientY }">
     <button class="open">
       <span class="thumb">
         <img :src="video.thumbnail" alt="" loading="lazy" />

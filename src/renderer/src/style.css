@@ -200,3 +200,10 @@ main > .notice { margin-bottom: 20px; }
 .save-to .check { margin: 0 0 8px; }
 .save-to .folder { margin-top: 10px; }
 .tools .folder { flex-wrap: nowrap; margin: 0; }
+
+.menu-back { position: fixed; inset: 0; z-index: 10; }
+.menu { position: absolute; min-width: 190px; max-width: min(320px, 100vw - 16px); padding: 5px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); box-shadow: 0 6px 20px rgb(0 0 0 / 0.35); outline: 0; }
+.menu button { display: block; width: 100%; padding: 8px 12px; border: 0; background: none; text-align: left; }
+.menu button:hover:not(:disabled), .menu button:focus { background: var(--raised); }
+.menu button:disabled { opacity: 1; color: var(--muted); }
+.menu p { margin: 6px 12px; }

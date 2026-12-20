@@ -19,6 +19,24 @@ export async function downloadAll(videos: VideoSummary[]): Promise<void> {
   for (const video of downloadable(videos)) await download(video)
 }
 
+/** The video whose menu is open, and where it was right-clicked. */
+export const menu = reactive({ open: null as { video: VideoSummary; x: number; y: number } | null })
+
+/** For downloading without opening the page. Throws if it turns out to be a live stream. */
+export async function downloadFromList(video: VideoSummary): Promise<void> {
+  if (!downloadable([video]).length || starting.has(video.id)) return
+  if (video.duration !== null) return download(video)
+  starting.add(video.id)
+  try {
+    // Without a length it may be a live stream. If looking it up fails, the download says what is wrong.
+    const details = await window.api.details(video.id).catch(() => video)
+    if (details.live) throw new Error('This is a live stream, which cannot be downloaded.')
+    await download(details)
+  } finally {
+    starting.delete(video.id)
+  }
+}
+
 /** For clicks on a video. Depending on the settings, this also downloads it. */
 export async function openVideo(video: VideoSummary): Promise<void> {
   const { id } = video
