@@ -111,6 +111,8 @@ const definitions = {
   /** Automatic downloads stop when less than this is free. */
   keepFreeGb: number(10, 0, 100_000),
   feedSize: choice(FEED_SIZES, 60),
+  /** Show the subscribed channels as tiles with their pictures, which are fetched from YouTube. */
+  channelPictures: flag(false),
   /** Download this many of the newest videos of the whole feed, without Shorts. 0: off. */
   feedDownloads: choice(FEED_DOWNLOADS, 0),
   /** Delete such a download once newer videos have pushed it out of that number, watched or not. */

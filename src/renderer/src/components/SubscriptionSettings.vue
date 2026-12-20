@@ -44,6 +44,13 @@ async function save(patch: Partial<Settings>): Promise<void> {
   </label>
   <p class="meta">“Show more” in the feed adds the same number again.</p>
   <label class="field">
+    <span class="label">Channel pictures</span>
+    <span class="check">
+      <input type="checkbox" :checked="settings.channelPictures" @change="save({ channelPictures: ($event.target as HTMLInputElement).checked })" />
+      <span class="meta">Show your channels as tiles with their pictures. With many channels, fetching the pictures takes some minutes the first time.</span>
+    </span>
+  </label>
+  <label class="field">
     <span class="label">Download newest</span>
     <select :value="settings.feedDownloads" @change="save({ feedDownloads: Number(($event.target as HTMLSelectElement).value) as Settings['feedDownloads'] })">
       <option v-for="size in FEED_DOWNLOADS" :key="size" :value="size">{{ size ? `${size} videos` : 'Off' }}</option>

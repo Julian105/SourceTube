@@ -42,6 +42,7 @@ Needs Node.js 22 or newer, only for building.
 - `src/main/library.ts`: deleting and moving videos, remembering positions
 - `src/main/scan.ts`: finding downloaded videos by the ID in their file name
 - `src/main/subscriptions.ts`: checking channels; `feeds.ts`: reading YouTube's RSS; `channelStore.ts`: storing both
+- `src/main/channelPictures.ts`: fetching and keeping the pictures of subscribed channels
 - `src/main/autoDownload.ts`: which new videos are downloaded, and when
 - `src/main/window.ts`, `tray.ts`: windows, notifications, and the icon next to the clock
 - `src/main/keepNewest.ts`: which old automatic downloads are deleted, for channels set to keep only the newest

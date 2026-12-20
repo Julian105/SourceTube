@@ -1,8 +1,10 @@
 import { join } from 'node:path'
 import { app, dialog, protocol, session } from 'electron'
+import { isChannelId } from '../shared/channel'
 import { defaultSettings } from '../shared/settings'
 import { isVideoId } from '../shared/videoId'
 import { AutoDownload } from './autoDownload'
+import { ChannelPictures } from './channelPictures'
 import { CleanFeed } from './cleanFeed'
 import { CleanUnwatched } from './cleanUnwatched'
 import { CleanWatched } from './cleanWatched'
@@ -105,6 +107,7 @@ async function start(): Promise<void> {
     onNew: (videos) => notifier.newVideos(videos),
     onFeed: () => {
       send('feed', null)
+      void fetchPictures()
       void cleanFeed.run().then(() => autoDownload.run()) // In this order, to make room first.
     }
   })
@@ -119,9 +122,19 @@ async function start(): Promise<void> {
     online,
     onHold: (reason) => subscriptions.setHold(reason)
   })
+  const pictures = new ChannelPictures({
+    folder: join(data, 'channels'),
+    fetch: (url, init) => web.fetch(url, init),
+    channels: () => db.channels.list().map(({ id }) => id),
+    wanted: () => db.settings().channelPictures,
+    online,
+    onChange: (all) => send('channelPictures', all)
+  })
+  const fetchPictures = (): Promise<void> => pictures.run().catch((error: unknown) => console.error(error))
   const posts = new PostReader((url, init) => web.fetch(url, init))
   const everyMinute = (): void => {
     void subscriptions.checkIfDue()
+    void fetchPictures()
     void autoDownload.run() // Space may have been freed, or a stream may have ended.
   }
   const timer = setInterval(everyMinute, 60_000)
@@ -139,10 +152,11 @@ async function start(): Promise<void> {
     connection.stop()
   })
 
-  // media://video/<id> and media://thumb/<id>. Only files the app knows can be read.
+  // media://video/<id>, media://thumb/<id> and media://channel/<id>. Only files the app knows can be read.
   protocol.handle('media', (request) => {
     const url = new URL(request.url)
     const id = url.pathname.slice(1)
+    if (url.hostname === 'channel' && isChannelId(id)) return serveFile(pictures.path(id), null)
     if (!isVideoId(id)) return new Response(null, { status: 400 })
     const path = url.hostname === 'thumb' ? thumbnails.path(id) : db.video(id)?.filePath
     return path ? serveFile(path, request.headers.get('Range')) : new Response(null, { status: 404 })
@@ -156,12 +170,13 @@ async function start(): Promise<void> {
   const settingsChanged = (): void => {
     send('settings', db.settings())
     updateTray()
+    void fetchPictures()
   }
   app.on('window-all-closed', () => {
     if (!db.settings().background) app.quit()
   })
 
-  registerIpc({ settingsChanged, db, library, queue, subscriptions, autoDownload, playing, posts, ytdlp, connection, session: web })
+  registerIpc({ settingsChanged, db, library, queue, subscriptions, autoDownload, pictures, playing, posts, ytdlp, connection, session: web })
   // The window must not load anything before its traffic goes through the gateway.
   await connection.start()
   await connection.attach(web)

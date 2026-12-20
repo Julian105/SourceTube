@@ -6,6 +6,8 @@ export const subs = reactive({
   channels: [] as Subscription[],
   videos: [] as FeedVideo[],
   shorts: [] as FeedVideo[],
+  /** Where the picture of a channel is, by its ID. */
+  pictures: {} as Record<string, string>,
   /** Only this group is shown. Empty: all channels. */
   group: '',
   /** How often "Show more" was pressed, plus one. */

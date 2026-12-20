@@ -208,3 +208,10 @@ main > .notice { margin-bottom: 20px; }
 .menu button:disabled { opacity: 1; color: var(--muted); }
 .menu .risky { color: var(--error); font-weight: 600; }
 .menu p { margin: 6px 12px; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px 16px; list-style: none; margin: 0 0 20px; padding: 0; }
+.tiles li { display: flex; flex-direction: column; min-width: 0; }
+.tiles .error { font-size: 0.87rem; }
+.tile { padding: 0; border: 0; background: none; text-align: left; }
+.tile img, .tile .letter { display: grid; place-items: center; width: 100%; aspect-ratio: 1; margin-bottom: 8px; border-radius: 6px; background: var(--raised); object-fit: cover; font-size: 3rem; }
+.tile:hover .title { text-decoration: underline; }

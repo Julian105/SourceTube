@@ -42,7 +42,7 @@ beforeEach(() => {
   electron.openPath.mockClear()
   registerIpc({
     settingsChanged: () => reached.push(['settingsChanged']), db, session: part('session'), library: part('library'), queue: part('queue'), subscriptions: part('subscriptions'),
-    autoDownload: part('autoDownload'), playing: part('playing'), posts: part('posts'), ytdlp: part('ytdlp'),
+    autoDownload: part('autoDownload'), pictures: part('pictures'), playing: part('playing'), posts: part('posts'), ytdlp: part('ytdlp'),
     connection: part('connection', { assertUsable: () => { if (!usable) throw new Error('blocked') } })
   })
 })

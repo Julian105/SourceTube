@@ -61,6 +61,8 @@ export interface Methods {
   /** Community posts, newest first. */
   posts(ref: string, next: string | null): Promise<PostsPage>
   subscriptions(): Promise<Subscription[]>
+  /** Where the pictures of subscribed channels are, by channel ID. Ones that are missing are fetched if that is switched on. */
+  channelPictures(): Promise<Record<string, string>>
   subscribe(id: string, name: string): Promise<void>
   unsubscribe(id: string): Promise<void>
   updateSubscription(id: string, patch: Partial<ChannelOptions>): Promise<void>
@@ -103,7 +105,7 @@ export const METHODS = Object.keys({
   deleteVideo: 1, forgetMissing: 1, scanFolder: 1, moveVideos: 1, stopMoving: 1,
   playlists: 1, playlistVideos: 1, createPlaylist: 1, renamePlaylist: 1, deletePlaylist: 1, addToPlaylist: 1, removeFromPlaylist: 1,
   saveBackup: 1, loadBackup: 1, history: 1, saveProgress: 1, setPlaying: 1, removeFromHistory: 1, clearHistory: 1,
-  channel: 1, posts: 1, subscriptions: 1, subscribe: 1, unsubscribe: 1, updateSubscription: 1, downloadLatest: 1,
+  channel: 1, posts: 1, subscriptions: 1, channelPictures: 1, subscribe: 1, unsubscribe: 1, updateSubscription: 1, downloadLatest: 1,
   feed: 1, checkFeeds: 1, subscriptionStatus: 1, importFreeTube: 1,
   downloads: 1, startDownload: 1, pauseDownload: 1, resumeDownload: 1, cancelDownload: 1,
   newWindow: 1, getSettings: 1, setSettings: 1, pickFolder: 1, checkFolder: 1, toolVersion: 1, checkTools: 1, checkExtraArgs: 1,
@@ -119,6 +121,8 @@ export interface Events {
   subscriptions: SubscriptionStatus
   /** Channels or their videos changed. */
   feed: null
+  /** Another picture of a channel was fetched. These are all of them. */
+  channelPictures: Record<string, string>
   /** Your own playlists changed. */
   playlists: null
   /** Changed, perhaps in another window. */

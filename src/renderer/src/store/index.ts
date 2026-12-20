@@ -28,6 +28,7 @@ export async function init(): Promise<void> {
   window.api.on('move', (state) => (store.move = state))
   window.api.on('connection', (status) => (store.connection = status))
   window.api.on('subscriptions', (status) => (subs.status = status))
+  window.api.on('channelPictures', (pictures) => (subs.pictures = pictures))
   window.api.on('feed', () => {
     void refreshSubscriptions()
     void refreshLibrary() // Says which videos came from the feed.
@@ -45,6 +46,7 @@ export async function init(): Promise<void> {
   store.settings = await window.api.getSettings()
   store.connection = await window.api.connectionStatus()
   store.downloads = await window.api.downloads()
+  subs.pictures = await window.api.channelPictures()
   subs.status = await window.api.subscriptionStatus()
   await Promise.all([refreshLibrary(), refreshSubscriptions(), refreshPlaylists()])
   // Start where the new videos are, once there is something to show.

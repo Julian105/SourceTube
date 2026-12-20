@@ -8,6 +8,7 @@ import { CHANNEL_TABS, COMMENT_LIMITS, LATEST_COUNTS, type LibraryVideo } from '
 import { isPlaylistId, isVideoId } from '../shared/videoId'
 import type { Database } from './db'
 import type { AutoDownload } from './autoDownload'
+import type { ChannelPictures } from './channelPictures'
 import { cleanChannelOptions } from './channelStore'
 import { exportBackup, importBackup } from './backup'
 import { readChapters } from './chapters'
@@ -31,6 +32,7 @@ interface Services {
   queue: Queue
   subscriptions: Subscriptions
   autoDownload: AutoDownload
+  pictures: ChannelPictures
   playing: Playing
   posts: PostReader
   ytdlp: Ytdlp
@@ -42,7 +44,7 @@ interface Services {
 const BACKUP_FILES = [{ name: 'SourceTube backup', extensions: ['json'] }]
 
 /** Answers the interface. Arguments are checked here, because types do not exist at run time. */
-export function registerIpc({ db, library, queue, subscriptions, autoDownload, playing, posts, ytdlp, connection, session, settingsChanged }: Services): void {
+export function registerIpc({ db, library, queue, subscriptions, autoDownload, pictures, playing, posts, ytdlp, connection, session, settingsChanged }: Services): void {
   const requireId = (id: unknown): string => {
     if (!isVideoId(id)) throw new Error('That is not a valid video ID.')
     return id
@@ -143,6 +145,7 @@ export function registerIpc({ db, library, queue, subscriptions, autoDownload, p
       return posts.read(ref, isPostsToken(next) ? next : null)
     },
     subscriptions: async () => db.channels.list(),
+    channelPictures: async () => pictures.list(),
     subscribe: async (id, name) => subscriptions.subscribe(requireChannel(id), String(name).slice(0, 200)),
     unsubscribe: async (id) => subscriptions.unsubscribe(requireChannel(id)),
     updateSubscription: async (id, patch) => {

@@ -39,6 +39,7 @@
 - [x] Back and forward with the side buttons of the mouse, or Alt and the arrow keys
 - [x] Delete automatic downloads that were not watched within some days (off by default)
 - [x] Right-click a video to download it, to pause or cancel its download, or to delete it
+- [x] Show subscribed channels as square tiles with their pictures (off by default)
 
 Ideas for later and features on hold are in `IDEAS.md`.
 

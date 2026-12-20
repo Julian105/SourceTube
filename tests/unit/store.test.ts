@@ -14,7 +14,7 @@ beforeEach(() => {
   calls = []
   events = {}
   windowEvents = {}
-  answers = { playlists: [], library: [], subscriptions: [], feed: [], downloads: [], getSettings: { theme: 'light' }, connectionStatus: { up: true }, subscriptionStatus: {} }
+  answers = { playlists: [], library: [], subscriptions: [], feed: [], downloads: [], getSettings: { theme: 'light' }, connectionStatus: { up: true }, channelPictures: { UC1: 'media://channel/UC1?1' }, subscriptionStatus: {} }
   let listener = (): void => {}
   systemDark = { matches: true, change: () => listener() }
   const matchMedia = (): object => ({ get matches() { return systemDark.matches }, addEventListener: (_: string, callback: () => void) => (listener = callback) })
@@ -63,6 +63,12 @@ describe('interface data', () => {
     answers.feed = [{ id: 'c' }]
     events.feed!(null)
     await vi.waitUntil(() => subs.videos.length === 1)
+  })
+  it('knows the pictures of channels, also ones that are fetched later', async () => {
+    await init()
+    expect(subs.pictures).toEqual({ UC1: 'media://channel/UC1?1' })
+    events.channelPictures!({ UC2: 'media://channel/UC2?1' })
+    expect(subs.pictures).toEqual({ UC2: 'media://channel/UC2?1' })
   })
   it('sends plain copies to the backend', async () => {
     answers.setSettings = { theme: 'dark' }

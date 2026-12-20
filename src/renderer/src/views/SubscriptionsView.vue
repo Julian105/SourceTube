@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { FeedKind } from '../../../shared/types'
+import ChannelTile from '../components/ChannelTile.vue'
 import ImportFreeTube from '../components/ImportFreeTube.vue'
 import TabBar from '../components/TabBar.vue'
 import VideoCard from '../components/VideoCard.vue'
 import { ago, count } from '../format'
-import { chooseGroup, errorText, feedLimit, groupNames, openChannel, showMoreFeed, subs } from '../store'
+import { chooseGroup, errorText, feedLimit, groupNames, openChannel, showMoreFeed, store, subs } from '../store'
 
 const tab = ref<FeedKind | 'channels'>('videos')
 const feed = computed(() => (tab.value === 'channels' ? [] : subs[tab.value]))
@@ -69,6 +70,9 @@ const showMore = (): Promise<void> => act(async () => {
       <p v-if="!feed.length && !subs.status?.checking" class="meta">Nothing here yet.</p>
       <button v-if="more" class="more" @click="showMore">Show more</button>
     </template>
+    <ul v-else-if="store.settings?.channelPictures" class="tiles">
+      <ChannelTile v-for="channel in shownChannels" :key="channel.id" :channel="channel" />
+    </ul>
     <ul v-else class="channels">
       <li v-for="channel in shownChannels" :key="channel.id">
         <button class="link" @click="openChannel(channel.id, channel.name)">{{ channel.name }}</button>
