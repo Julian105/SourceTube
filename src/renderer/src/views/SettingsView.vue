@@ -72,6 +72,17 @@ onMounted(async () => {
         Deletes the files of videos you watched to the end, including ones you downloaded yourself. The days count from today at the earliest.
         Videos in a playlist stay.
       </p>
+      <label class="field">
+        <span class="label">Delete unwatched</span>
+        <select :value="store.settings.deleteUnwatchedDays"
+          @change="saveSettings({ deleteUnwatchedDays: Number(($event.target as HTMLSelectElement).value) as Settings['deleteUnwatchedDays'] })">
+          <option v-for="days in DELETE_DAYS" :key="days" :value="days">{{ days ? `After ${count(days, 'day')}` : 'Never' }}</option>
+        </select>
+      </label>
+      <p class="meta">Only for automatic downloads that you have not watched to the end. Ones you downloaded yourself stay.</p>
+      <p v-if="store.settings.deleteUnwatchedDays" class="error">
+        Counts from the download, or from when you last watched some of it, but from today at the earliest. Videos in a playlist stay.
+      </p>
     </section>
     <section>
       <h2>Player</h2>

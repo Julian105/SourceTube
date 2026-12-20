@@ -115,8 +115,13 @@ export class Database {
   }
 
   saveSettings(patch: Partial<Settings>, now = Date.now()): void {
-    const { deleteWatchedDays: days } = patch
-    if (days !== undefined && days !== this.settings().deleteWatchedDays) patch = { ...patch, deleteWatchedSince: now }
+    const current = this.settings()
+    const changed = (key: keyof Settings): boolean => patch[key] !== undefined && patch[key] !== current[key]
+    patch = {
+      ...patch,
+      ...(changed('deleteWatchedDays') && { deleteWatchedSince: now }),
+      ...(changed('deleteUnwatchedDays') && { deleteUnwatchedSince: now })
+    }
     const save = this.db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)')
     for (const [key, value] of Object.entries(patch)) save.run(key, JSON.stringify(value))
   }

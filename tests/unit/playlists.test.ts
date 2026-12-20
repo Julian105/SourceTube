@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { exportBackup, importBackup } from '../../src/main/backup'
+import { CleanUnwatched } from '../../src/main/cleanUnwatched'
 import { CleanWatched } from '../../src/main/cleanWatched'
 import { Database } from '../../src/main/db'
 import { WATCH_LATER } from '../../src/main/playlists'
@@ -98,6 +99,48 @@ describe('deleting watched videos after some days', () => {
   })
 })
 
+describe('deleting unwatched automatic downloads after some days', () => {
+  const DAY = 24 * 3600_000
+  const NOW = 100 * DAY
+  const saved = (id: string, daysAgo: number, extra: Partial<LibraryVideo> = {}): LibraryVideo =>
+    ({ ...video(id), auto: true, downloadedAt: NOW - daysAgo * DAY, missing: false, position: 0, watched: false, watchedAt: null, ...extra }) as LibraryVideo
+  const run = async (videos: LibraryVideo[], settings: Partial<Settings>, needed = '', failing = ''): Promise<string[]> => {
+    const removed: string[] = []
+    await new CleanUnwatched({
+      settings: () => ({ ...defaultSettings('/'), ...settings }), videos: () => videos, isNeeded: (id) => id === needed,
+      remove: async (id) => {
+        if (id === failing) throw new Error('in use')
+        removed.push(id)
+      }
+    }).run(NOW)
+    return removed
+  }
+  it('does nothing unless switched on', async () => {
+    expect(await run([saved('a', 99)], { deleteWatchedDays: 1 })).toEqual([])
+  })
+  it('deletes only old automatic downloads that were not watched to the end', async () => {
+    const videos = [saved('old', 8), saved('new', 6), saved('mine', 50, { auto: false }), saved('watched', 50, { watched: true, watchedAt: 1 }), saved('gone', 50, { missing: true })]
+    expect(await run(videos, { deleteUnwatchedDays: 7 })).toEqual(['old'])
+  })
+  it('gives a video you have started the full time again', async () => {
+    const started = (daysAgo: number): LibraryVideo => saved('a', 50, { position: 9, watchedAt: NOW - daysAgo * DAY })
+    expect(await run([started(6)], { deleteUnwatchedDays: 7 })).toEqual([])
+    expect(await run([started(8)], { deleteUnwatchedDays: 7 })).toEqual(['a'])
+  })
+  it('counts from the day you switched it on', async () => {
+    expect(await run([saved('a', 80)], { deleteUnwatchedDays: 7, deleteUnwatchedSince: NOW - 6 * DAY })).toEqual([])
+    expect(await run([saved('a', 80)], { deleteUnwatchedDays: 7, deleteUnwatchedSince: NOW - 8 * DAY })).toEqual(['a'])
+    db.saveSettings({ deleteUnwatchedDays: 7 }, 5)
+    db.saveSettings({ deleteUnwatchedDays: 7, deleteWatchedDays: 1 }, 6)
+    expect(db.settings()).toMatchObject({ deleteUnwatchedSince: 5, deleteWatchedSince: 6 })
+  })
+  it('spares what you watch or keep in a playlist, and goes on after a failure', async () => {
+    const videos = ['a', 'b', 'c'].map((id) => saved(id, 50))
+    expect(await run(videos, { deleteUnwatchedDays: 7 }, 'b')).toEqual(['a', 'c'])
+    expect(await run(videos, { deleteUnwatchedDays: 7 }, '', 'a')).toEqual(['b', 'c'])
+  })
+})
+
 describe('backup', () => {
   const fill = (): void => {
     db.channels.add(A, 'Blender')
@@ -125,9 +168,11 @@ describe('backup', () => {
     expect(text).not.toMatch(/secret|socks5|firefox/)
     db = fresh()
     const sneaky = JSON.parse(text)
-    Object.assign(sneaky.settings, { connection: 'direct', blockIfDown: false, folder: '/other', cookiesFrom: 'firefox', extraArgs: '--exec ls' })
+    Object.assign(sneaky.settings, { deleteUnwatchedDays: 7, deleteUnwatchedSince: 0, connection: 'direct', blockIfDown: false, folder: '/other', cookiesFrom: 'firefox', extraArgs: '--exec ls' })
     db.saveSettings({ connection: 'vpn' })
     importBackup(db, JSON.stringify(sneaky))
+    importBackup(db, JSON.stringify(sneaky)) // Now with the same number of days already set.
+    expect(db.settings().deleteUnwatchedSince).toBeGreaterThan(0) // From today, not from a day the file claims.
     expect(db.settings()).toMatchObject({ connection: 'vpn', blockIfDown: true, folder: dir, cookiesFrom: 'off', extraArgs: '' })
   })
   it('adds to what is there, where the newer history wins', () => {

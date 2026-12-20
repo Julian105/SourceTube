@@ -4,6 +4,7 @@ import { defaultSettings } from '../shared/settings'
 import { isVideoId } from '../shared/videoId'
 import { AutoDownload } from './autoDownload'
 import { CleanFeed } from './cleanFeed'
+import { CleanUnwatched } from './cleanUnwatched'
 import { CleanWatched } from './cleanWatched'
 import { Database } from './db'
 import { startJob } from './downloadJob'
@@ -60,6 +61,9 @@ async function start(): Promise<void> {
     isNeeded
   })
   const cleanWatched = new CleanWatched({
+    settings: () => db.settings(), videos: () => db.videos(), remove: (id) => library.remove(id), isNeeded
+  })
+  const cleanUnwatched = new CleanUnwatched({
     settings: () => db.settings(), videos: () => db.videos(), remove: (id) => library.remove(id), isNeeded
   })
   const cleanFeed = new CleanFeed({
@@ -121,7 +125,11 @@ async function start(): Promise<void> {
     void autoDownload.run() // Space may have been freed, or a stream may have ended.
   }
   const timer = setInterval(everyMinute, 60_000)
-  const cleanTimer = setInterval(() => void cleanWatched.run(), 10 * 60_000)
+  const cleanByAge = (): void => {
+    void cleanWatched.run()
+    void cleanUnwatched.run()
+  }
+  const cleanTimer = setInterval(cleanByAge, 10 * 60_000)
 
   app.on('will-quit', () => {
     clearInterval(timer)
@@ -159,6 +167,7 @@ async function start(): Promise<void> {
   await connection.attach(web)
   createWindow()
   updateTray()
+  cleanByAge() // First, to make room.
   everyMinute()
 }
 

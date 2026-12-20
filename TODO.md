@@ -37,6 +37,7 @@
 - [x] The name of each window says what is open in it
 - [x] Say on each downloaded video's picture whether and when it is deleted by itself
 - [x] Back and forward with the side buttons of the mouse, or Alt and the arrow keys
+- [x] Delete automatic downloads that were not watched within some days (off by default)
 
 Ideas for later and features on hold are in `IDEAS.md`.
 

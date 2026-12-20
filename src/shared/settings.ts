@@ -121,6 +121,10 @@ const definitions = {
   deleteWatchedDays: choice(DELETE_DAYS, 0),
   /** When that was switched on. Set by itself. */
   deleteWatchedSince: number(0, 0, Number.MAX_SAFE_INTEGER),
+  /** Delete automatic downloads that were not watched within this many days. 0: never. */
+  deleteUnwatchedDays: choice(DELETE_DAYS, 0),
+  /** When that was switched on. Set by itself. */
+  deleteUnwatchedSince: number(0, 0, Number.MAX_SAFE_INTEGER),
 
   // Player
   /** Remember the playback speed for each channel, instead of one for all. */

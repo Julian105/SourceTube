@@ -4,24 +4,33 @@ import { count } from './format'
 
 const DAY = 24 * 3600_000
 
-type Video = Pick<LibraryVideo, 'auto' | 'fromFeed' | 'watched' | 'watchedAt' | 'uploadDate'>
+type Video = Pick<LibraryVideo, 'auto' | 'fromFeed' | 'watched' | 'watchedAt' | 'uploadDate' | 'downloadedAt'>
+type Rules = Pick<Settings,
+  'deleteWatchedDays' | 'deleteWatchedSince' | 'deleteUnwatchedDays' | 'deleteUnwatchedSince' | 'feedDownloads' | 'feedDelete'>
 
 /**
  * When a downloaded video will be deleted by itself: in short, for its picture, and with all reasons.
- * The deleting is done in main/cleanWatched.ts, cleanFeed.ts and keepNewest.ts. A change there belongs here too.
+ * The deleting is done in main/cleanWatched.ts, cleanUnwatched.ts, cleanFeed.ts and keepNewest.ts. A change there belongs here too.
  */
 export function deletion(
-  video: Video, settings: Pick<Settings, 'deleteWatchedDays' | 'deleteWatchedSince' | 'feedDownloads' | 'feedDelete'>,
+  video: Video, settings: Rules,
   channel: Pick<ChannelOptions, 'auto' | 'keepNewest'> | null, playlists: string[], now = Date.now()
 ): { label: string; reason: string } {
   if (playlists.length) return { label: 'Auto delete off', reason: `Stays because it is in your playlist ${playlists.join(', ')}.` }
   const rules: { label: string; reason: string }[] = []
 
-  const days = settings.deleteWatchedDays
+  const inDays = (from: number, since: number, days: number): string => {
+    const left = Math.ceil((Math.max(from, since) + days * DAY - now) / DAY)
+    return left > 0 ? `in ${count(left, 'day')}` : 'soon'
+  }
+  const { deleteWatchedDays: days, deleteUnwatchedDays } = settings
   if (days && video.watched && video.watchedAt) {
-    const left = Math.ceil((Math.max(video.watchedAt, settings.deleteWatchedSince) + days * DAY - now) / DAY)
-    const when = left > 0 ? `in ${count(left, 'day')}` : 'soon'
+    const when = inDays(video.watchedAt, settings.deleteWatchedSince, days)
     rules.push({ label: `Auto delete ${when}`, reason: `You watched it, so it will be deleted ${when}.` })
+  }
+  if (deleteUnwatchedDays && video.auto && !video.watched) {
+    const when = inDays(Math.max(video.downloadedAt, video.watchedAt ?? 0), settings.deleteUnwatchedSince, deleteUnwatchedDays)
+    rules.push({ label: `Auto delete ${when} unless watched`, reason: `Will be deleted ${when} if you have not watched it to the end by then.` })
   }
   if (video.auto && video.fromFeed && settings.feedDownloads && settings.feedDelete) {
     const newer = count(settings.feedDownloads, 'newer video')

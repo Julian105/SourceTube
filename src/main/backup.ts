@@ -11,7 +11,7 @@ const VERSION = 1
 
 /** These belong to one computer, may hold passwords, or protect your privacy. A file must not change them. */
 const LEFT_OUT: (keyof Settings)[] = [
-  'folder', 'connection', 'torAddress', 'vpnInterface', 'proxyUrl', 'blockIfDown', 'cookiesFrom', 'extraArgs', 'deleteWatchedSince'
+  'folder', 'connection', 'torAddress', 'vpnInterface', 'proxyUrl', 'blockIfDown', 'cookiesFrom', 'extraArgs', 'deleteWatchedSince', 'deleteUnwatchedSince'
 ]
 const portable = (settings: Partial<Settings>): Partial<Settings> =>
   Object.fromEntries(Object.entries(settings).filter(([key]) => !LEFT_OUT.includes(key as keyof Settings)))
