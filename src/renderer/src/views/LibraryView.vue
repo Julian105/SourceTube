@@ -2,8 +2,10 @@
 import { computed, ref, watch } from 'vue'
 import type { LibraryVideo, ScanResult } from '../../../shared/types'
 import ConfirmButton from '../components/ConfirmButton.vue'
+import ShowMoreOnScroll from '../components/ShowMoreOnScroll.vue'
 import VideoCard from '../components/VideoCard.vue'
 import { bytes, count } from '../format'
+import { useGradually } from '../gradually'
 import { errorText, store } from '../store'
 
 const SORTS: Record<string, { label: string; compare: (a: LibraryVideo, b: LibraryVideo) => number }> = {
@@ -27,6 +29,7 @@ const shown = computed(() => {
     .filter((video) => words.every((word) => `${video.title} ${video.channel}`.toLowerCase().includes(word)))
     .sort(SORTS[sort.value]!.compare)
 })
+const { visible, more, showMore } = useGradually(() => shown.value, () => [sort.value, filter.value].join())
 
 watch([() => store.settings?.folder, used], async ([folder]) => {
   if (folder) free.value = (await window.api.checkFolder(folder)).freeBytes
@@ -85,11 +88,12 @@ const forget = (): Promise<void> => act(() => window.api.forgetMissing())
       <button :disabled="scanning" title="Look for videos in the download folder" @click="scan">{{ scanning ? 'Scanning…' : 'Scan folder' }}</button>
     </div>
     <div class="grid">
-      <div v-for="video in shown" :key="video.id" class="item">
+      <div v-for="video in visible" :key="video.id" class="item">
         <VideoCard :video="video" in-library />
         <ConfirmButton label="Delete" question="Delete file?" confirm="Delete" @confirm="remove(video.id)" />
       </div>
     </div>
+    <ShowMoreOnScroll v-if="more" :shown="visible.length" @more="showMore" />
     <p v-if="present.length && !shown.length">No videos match “{{ filter }}”.</p>
     <div v-if="missing" class="move">
       <p class="meta">{{ count(missing, 'video') }} hidden: the file was moved or deleted outside SourceTube, or its drive is not connected.</p>
