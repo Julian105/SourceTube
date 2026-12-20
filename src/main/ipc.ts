@@ -193,6 +193,7 @@ export function registerIpc({ db, library, queue, subscriptions, autoDownload, p
       settingsChanged()
       await connection.update(db.settings())
       queue.next()
+      if (clean.feedDownloads) void autoDownload.run()
       return db.settings()
     },
     pickFolder: async (current) => {

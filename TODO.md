@@ -32,6 +32,7 @@
 - [x] Delete watched videos after some days (off by default)
 - [x] Back up and restore subscriptions, playlists, history and settings
 - [x] Files for an AUR package in `packaging/aur` (not published)
+- [x] Always download the newest videos of the whole feed, and delete older ones if wanted (both off by default)
 
 Ideas for later and features on hold are in `IDEAS.md`.
 

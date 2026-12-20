@@ -27,6 +27,11 @@ export function cleanChannelOptions(input: unknown): Partial<ChannelOptions> {
   return options.groups ? { ...options, groups: cleanGroups(options.groups) } : options
 }
 
+/** 'feed': downloaded for being among the newest of the whole feed, so it may be deleted once it no longer is. */
+export type Decision = 'queued' | 'skipped' | 'feed'
+
+const NEWEST = 'SELECT id FROM feed WHERE short = 0 ORDER BY published DESC, id LIMIT ?'
+
 export interface Candidate {
   video: FeedVideo
   options: ChannelOptions
@@ -102,8 +107,21 @@ export class ChannelStore {
       ORDER BY published`).all().map((row) => ({ video: toFeedVideo(row), options: toOptions(row) }))
   }
 
+  /** The newest videos of the whole feed, without Shorts, that nothing has been decided about. Newest first. */
+  newest(count: number): Candidate[] {
+    return this.db.prepare(`
+      SELECT feed.*, channels.name, channels.options FROM feed JOIN channels ON channels.id = feed.channelId
+      WHERE feed.decision IS NULL AND feed.id IN (${NEWEST}) ORDER BY published DESC, feed.id`)
+      .all(count).map((row) => ({ video: toFeedVideo(row), options: toOptions(row) }))
+  }
+
+  /** Videos that were downloaded for being among the newest of the feed, and no longer are. */
+  droppedOut(count: number): string[] {
+    return this.db.prepare(`SELECT id FROM feed WHERE decision = 'feed' AND id NOT IN (${NEWEST})`).all(count).map((row) => row.id as string)
+  }
+
   /** Remembered for good, so that a video you delete or cancel is not downloaded again. */
-  decide(id: string, decision: 'queued' | 'skipped'): void {
+  decide(id: string, decision: Decision): void {
     this.db.prepare('UPDATE feed SET decision = ? WHERE id = ?').run(decision, id)
   }
 }

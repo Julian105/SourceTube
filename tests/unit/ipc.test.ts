@@ -110,6 +110,10 @@ describe('requests from the interface', () => {
     expect(await call('setSettings', { quality: '1080' })).toMatchObject({ quality: '1080' })
     expect(reached.map(([name]) => name)).toEqual(['settingsChanged', 'connection.update', 'queue.next'])
   })
+  it('starts fetching the newest videos right after that is switched on, but not before the connection is updated', async () => {
+    await call('setSettings', { feedDownloads: 30, connection: 'vpn' })
+    expect(reached.map(([name]) => name)).toEqual(['settingsChanged', 'connection.update', 'queue.next', 'autoDownload.run'])
+  })
   it('uses the settings for a download, except for valid choices made for this one', async () => {
     const video = { id: ID, title: 'T' }
     await call('startDownload', video, { quality: '480', videoFormat: 'nonsense' })

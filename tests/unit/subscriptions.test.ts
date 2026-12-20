@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { AutoDownload } from '../../src/main/autoDownload'
+import { CleanFeed } from '../../src/main/cleanFeed'
 import { cleanChannelOptions, type ChannelStore } from '../../src/main/channelStore'
 import { Database } from '../../src/main/db'
 import { parseFeed } from '../../src/main/feeds'
@@ -11,7 +12,7 @@ import { KeepNewest } from '../../src/main/keepNewest'
 import { Playing } from '../../src/main/playing'
 import { Subscriptions } from '../../src/main/subscriptions'
 import { channelFromText } from '../../src/shared/channel'
-import { defaultSettings, type DownloadOptions } from '../../src/shared/settings'
+import { defaultSettings, type DownloadOptions, type Settings } from '../../src/shared/settings'
 import type { FeedVideo, LibraryVideo, SubscriptionStatus, VideoDetails } from '../../src/shared/types'
 
 const A = `UC${'a'.repeat(22)}`
@@ -207,6 +208,68 @@ describe('keeping only the newest', () => {
   })
 })
 
+describe('deleting what is no longer among the newest of the feed', () => {
+  let library: Map<string, Partial<LibraryVideo>>
+  let needed: string
+  let failing: string
+  const run = async (settings: Partial<Settings> = {}): Promise<string[]> => {
+    await new CleanFeed({
+      settings: () => ({ ...defaultSettings(dir), feedDownloads: 5, feedDelete: true, ...settings }),
+      droppedOut: (count) => store.droppedOut(count),
+      video: (id) => (library.get(id) ?? null) as LibraryVideo | null,
+      isNeeded: (id) => id === needed,
+      remove: async (id) => {
+        if (id === failing) throw new Error('in use')
+        library.delete(id)
+      }
+    }).run()
+    return [...library.keys()]
+  }
+  const ids = (from: number, to: number): string[] => Array.from({ length: to - from + 1 }, (_, i) => String(from + i))
+  beforeEach(() => {
+    needed = failing = ''
+    store.add(A, 'A')
+    store.saveFeed(A, 'A', ids(1, 5).map((id) => item(id, Number(id))))
+    library = new Map(ids(1, 5).map((id) => [id, { auto: true, watched: false, missing: false }]))
+    for (const id of library.keys()) store.decide(id, 'feed')
+  })
+  const publish = (from: number, to: number): unknown => store.saveFeed(A, 'A', ids(from, to).map((id) => item(id, Number(id))))
+
+  it('deletes exactly the one that became too old, even if it was not watched', async () => {
+    expect(await run()).toEqual(ids(1, 5))
+    publish(6, 6)
+    expect(await run()).toEqual(ids(2, 5))
+    store.saveFeed(A, 'A', [item('short', 99, true)]) // Shorts push nothing out.
+    expect(await run()).toEqual(ids(2, 5))
+  })
+  it('deletes nothing unless both settings are on', async () => {
+    publish(6, 9)
+    expect(await run({ feedDelete: false })).toEqual(ids(1, 5))
+    expect(await run({ feedDownloads: 0 })).toEqual(ids(1, 5))
+  })
+  it('spares what you downloaded yourself, what a channel fetched, and what is needed', async () => {
+    library.get('1')!.auto = false
+    store.decide('2', 'queued')
+    needed = '3'
+    library.get('4')!.missing = true
+    publish(6, 20)
+    expect(await run()).toEqual(ids(1, 4))
+    needed = ''
+    expect(await run()).toEqual(['1', '2', '4'])
+  })
+  it('goes on after a failure, and tries that one again', async () => {
+    publish(6, 20)
+    failing = '2'
+    expect(await run()).toEqual(['2'])
+    failing = ''
+    expect(await run()).toEqual([])
+  })
+  it('leaves everything alone when you unsubscribe', async () => {
+    store.remove(A)
+    expect(await run()).toEqual(ids(1, 5))
+  })
+})
+
 describe('automatic downloads', () => {
   const NOW = 1_000_000
   let queue: Map<string, DownloadOptions>
@@ -218,8 +281,10 @@ describe('automatic downloads', () => {
   let newest: FeedVideo[]
   let due: string[]
   let retried: string[]
+  let settings: Settings
 
   beforeEach(() => {
+    settings = defaultSettings(dir)
     queue = new Map()
     found = {}
     free = 500e9
@@ -231,7 +296,7 @@ describe('automatic downloads', () => {
     store.add(A, 'A')
     auto = new AutoDownload({
       store,
-      settings: () => defaultSettings(dir),
+      settings: () => settings,
       queue: { add: (video, options) => queue.set(video.id, options), has: (id) => queue.has(id), unfinished: () => queue.size, due: () => due, retry: (id) => retried.push(id) },
       inLibrary: (id) => id === 'have',
       details: async (id) => {
@@ -277,6 +342,53 @@ describe('automatic downloads', () => {
     await run(item('new', NOW + 1))
     queue.clear()
     expect(await run(item('new', NOW + 1))).toEqual([])
+  })
+  describe('of the whole feed', () => {
+    const other = (id: string, published: number): FeedVideo => ({ ...item(id, published), channelId: B })
+    beforeEach(() => {
+      store.add(B, 'B')
+      settings.feedDownloads = 5
+    })
+    const drain = async (): Promise<string[]> => {
+      const all: string[] = []
+      for (let round = 0; round < 20; round++) {
+        queue.clear()
+        await auto.run()
+        if (!queue.size) return all
+        all.push(...queue.keys())
+      }
+      throw new Error('It never stops downloading.')
+    }
+
+    it('takes the newest of all channels, newest first, without Shorts', async () => {
+      store.saveFeed(A, 'A', [item('1', 1), item('3', 3), item('5', 5), item('short', 9, true)])
+      store.saveFeed(B, 'B', [other('2', 2), other('4', 4), other('6', 6)])
+      expect(await drain()).toEqual(['6', '5', '4', '3', '2'])
+    })
+    it('takes nothing while it is off', async () => {
+      settings.feedDownloads = 0
+      store.saveFeed(A, 'A', [item('1', 1)])
+      expect(await drain()).toEqual([])
+    })
+    it('counts videos you have or deleted, instead of going further back for them', async () => {
+      store.saveFeed(A, 'A', [1, 2, 3, 4, 5].map((day) => item(String(day), day)))
+      expect(await drain()).toHaveLength(5)
+      store.saveFeed(A, 'A', [item('0', 0), item('have', 6)])
+      expect(await drain()).toEqual([])
+      store.saveFeed(A, 'A', [item('7', 7)])
+      expect(await drain()).toEqual(['7'])
+    })
+    it('leaves a channel with its own automatic download to the rules of that channel', async () => {
+      store.update(A, { auto: true, maxMinutes: 10, quality: '480' }, 3)
+      store.update(B, { quality: '1080' })
+      found.long = { duration: 601 }
+      store.saveFeed(A, 'A', [item('before', 2), item('after', 4), item('long', 5)])
+      store.saveFeed(B, 'B', [other('b', 6)])
+      await auto.run()
+      expect([...queue].map(([id, { quality }]) => [id, quality])).toEqual([['after', '480'], ['b', '720'], ['before', '480']])
+      expect(looked).toEqual(['after', 'long', 'b', 'before']) // Each only once.
+      expect(store.droppedOut(0).sort()).toEqual(['b', 'before'])
+    })
   })
   it('waits while the disk is nearly full, then continues', async () => {
     store.update(A, { auto: true }, NOW)

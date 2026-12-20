@@ -45,6 +45,7 @@ Needs Node.js 22 or newer, only for building.
 - `src/main/autoDownload.ts`: which new videos are downloaded, and when
 - `src/main/window.ts`, `tray.ts`: windows, notifications, and the icon next to the clock
 - `src/main/keepNewest.ts`: which old automatic downloads are deleted, for channels set to keep only the newest
+- `src/main/cleanFeed.ts`: which downloads are deleted once they are no longer among the newest of the feed
 - `src/main/cleanWatched.ts`: which watched videos are deleted after some days; `playing.ts`: which are open in a player
 - `src/main/playlists.ts`: your own playlists; `backup.ts`: saving and restoring everything but the videos
 - `src/main/notifier.ts`: what is worth a desktop notification

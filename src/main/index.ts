@@ -3,6 +3,7 @@ import { app, dialog, protocol, session } from 'electron'
 import { defaultSettings } from '../shared/settings'
 import { isVideoId } from '../shared/videoId'
 import { AutoDownload } from './autoDownload'
+import { CleanFeed } from './cleanFeed'
 import { CleanWatched } from './cleanWatched'
 import { Database } from './db'
 import { startJob } from './downloadJob'
@@ -61,6 +62,13 @@ async function start(): Promise<void> {
   const cleanWatched = new CleanWatched({
     settings: () => db.settings(), videos: () => db.videos(), remove: (id) => library.remove(id), isNeeded
   })
+  const cleanFeed = new CleanFeed({
+    settings: () => db.settings(),
+    droppedOut: (count) => db.channels.droppedOut(count),
+    video: (id) => db.video(id),
+    remove: (id) => library.remove(id),
+    isNeeded
+  })
   const notifier = new Notifier({
     settings: () => db.settings(),
     focused: isFocused,
@@ -93,7 +101,7 @@ async function start(): Promise<void> {
     onNew: (videos) => notifier.newVideos(videos),
     onFeed: () => {
       send('feed', null)
-      void autoDownload.run()
+      void cleanFeed.run().then(() => autoDownload.run()) // In this order, to make room first.
     }
   })
   const autoDownload = new AutoDownload({

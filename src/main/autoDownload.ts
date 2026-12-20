@@ -1,6 +1,6 @@
 import { downloadOptions, type DownloadOptions, type Settings } from '../shared/settings'
 import type { ChannelOptions, FolderCheck, ImportResult, VideoDetails, VideoSummary } from '../shared/types'
-import type { ChannelStore } from './channelStore'
+import type { ChannelStore, Decision } from './channelStore'
 import type { Queue } from './queue'
 import { isPermanent } from './ytdlpFormat'
 
@@ -10,7 +10,7 @@ const TRY_AGAIN_AFTER = 30 * 60_000
 const MAX_FAILURES = 3
 
 interface AutoDownloadOptions {
-  store: Pick<ChannelStore, 'candidates' | 'decide' | 'get'>
+  store: Pick<ChannelStore, 'candidates' | 'newest' | 'decide' | 'get'>
   settings(): Settings
   queue: Pick<Queue, 'add' | 'has' | 'unfinished' | 'due' | 'retry'>
   inLibrary(id: string): boolean
@@ -22,7 +22,7 @@ interface AutoDownloadOptions {
   onHold(reason: string | null): void
 }
 
-/** Downloads new videos of channels that have this switched on. */
+/** Downloads new videos of channels that have this switched on, and the newest of the whole feed if wanted. */
 export class AutoDownload {
   private running = false
   private again = false
@@ -74,8 +74,8 @@ export class AutoDownload {
       if (hold) break
       this.o.queue.retry(id)
     }
-    for (const { video, options } of this.o.store.candidates()) {
-      if (this.o.inLibrary(video.id) || this.o.queue.has(video.id) || (video.short && options.skipShorts)) {
+    for (const { video, options, decision } of this.wanted()) {
+      if (this.o.inLibrary(video.id) || this.o.queue.has(video.id) || (video.short && options?.skipShorts)) {
         this.o.store.decide(video.id, 'skipped')
         continue
       }
@@ -98,13 +98,26 @@ export class AutoDownload {
         continue
       }
       if (details.live) this.postpone(video.id) // Wait until the stream has ended.
-      else if (options.maxMinutes && (details.duration ?? 0) > options.maxMinutes * 60) this.o.store.decide(video.id, 'skipped')
+      else if (options?.maxMinutes && (details.duration ?? 0) > options.maxMinutes * 60) this.o.store.decide(video.id, 'skipped')
       else {
-        this.o.store.decide(video.id, 'queued')
-        this.o.queue.add(details, withChannelOptions(settings, options), true)
+        this.o.store.decide(video.id, decision)
+        this.o.queue.add(details, options ? withChannelOptions(settings, options) : downloadOptions(settings), true)
       }
     }
     this.o.onHold(hold)
+  }
+
+  /** A channel's own automatic downloads come first, and follow its rules even if they are also among the newest of the feed. */
+  private wanted(): { video: VideoSummary & { short: boolean }; options: ChannelOptions | null; decision: Decision }[] {
+    const own = this.o.store.candidates()
+    const ids = new Set(own.map(({ video }) => video.id))
+    const { feedDownloads } = this.o.settings()
+    const newest = feedDownloads ? this.o.store.newest(feedDownloads).filter(({ video }) => !ids.has(video.id)) : []
+    return [
+      ...own.map((item) => ({ ...item, decision: 'queued' as const })),
+      // Without automatic download, a channel's settings are not visible on its page.
+      ...newest.map(({ video, options }) => ({ video, options: options.auto ? options : null, decision: 'feed' as const }))
+    ]
   }
 
   private postpone(id: string): void {
