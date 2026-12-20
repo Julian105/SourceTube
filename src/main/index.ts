@@ -55,7 +55,7 @@ async function start(): Promise<void> {
   })
   const playing = new Playing()
   /** Such videos are never deleted automatically. */
-  const isNeeded = (id: string): boolean => playing.has(id) || db.playlists.contains(id)
+  const isNeeded = (id: string): boolean => playing.has(id) || db.isKept(id)
   const keepNewest = new KeepNewest({
     channel: (id) => db.channels.get(id),
     videos: () => db.videos(),

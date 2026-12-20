@@ -27,6 +27,8 @@ export interface Methods {
   showInFolder(id: string): Promise<void>
   /** Deletes the file from disk for good. */
   deleteVideo(id: string): Promise<void>
+  /** Marks a downloaded video to never be deleted automatically, or takes that back. */
+  setKeep(id: string, keep: boolean): Promise<void>
   /** Drops library entries whose file is gone. */
   forgetMissing(): Promise<void>
   /** Looks for videos in the download folder that the library does not know. Their details follow later. */
@@ -102,7 +104,7 @@ export interface Methods {
 
 export const METHODS = Object.keys({
   search: 1, searchChannels: 1, playlist: 1, details: 1, comments: 1, library: 1, subtitles: 1, chapters: 1, openExternally: 1, showInFolder: 1,
-  deleteVideo: 1, forgetMissing: 1, scanFolder: 1, moveVideos: 1, stopMoving: 1,
+  deleteVideo: 1, setKeep: 1, forgetMissing: 1, scanFolder: 1, moveVideos: 1, stopMoving: 1,
   playlists: 1, playlistVideos: 1, createPlaylist: 1, renamePlaylist: 1, deletePlaylist: 1, addToPlaylist: 1, removeFromPlaylist: 1,
   saveBackup: 1, loadBackup: 1, history: 1, saveProgress: 1, setPlaying: 1, removeFromHistory: 1, clearHistory: 1,
   channel: 1, posts: 1, subscriptions: 1, channelPictures: 1, subscribe: 1, unsubscribe: 1, updateSubscription: 1, downloadLatest: 1,

@@ -28,6 +28,8 @@ export interface LibraryVideo extends VideoDetails {
   auto?: boolean
   /** Fetched for being among the newest of the whole feed. */
   fromFeed?: boolean
+  /** Marked to never be deleted automatically. */
+  keep?: boolean
   /** The file was moved or deleted outside the app. */
   missing: boolean
   /** Where to continue watching, in seconds. */

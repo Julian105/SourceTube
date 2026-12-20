@@ -89,6 +89,7 @@ export function registerIpc({ db, library, queue, subscriptions, autoDownload, p
     showInFolder: async (id) => shell.showItemInFolder(requireVideo(id).filePath),
 
     deleteVideo: (id) => library.remove(requireId(id)),
+    setKeep: async (id, keep) => library.setKeep(requireId(id), keep === true),
     forgetMissing: async () => library.forgetMissing(),
     scanFolder: () => library.scan(db.settings().folder),
     moveVideos: (from) => library.move(String(from), db.settings().folder),

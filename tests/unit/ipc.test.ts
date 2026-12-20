@@ -62,7 +62,7 @@ describe('requests from the interface', () => {
     expect([...electron.handlers.keys()].sort()).toEqual([...METHODS].sort())
   })
   it.each([
-    'details', 'comments', 'subtitles', 'chapters', 'openExternally', 'showInFolder', 'deleteVideo', 'saveProgress', 'setPlaying', 'removeFromHistory',
+    'details', 'comments', 'subtitles', 'chapters', 'openExternally', 'showInFolder', 'deleteVideo', 'setKeep', 'saveProgress', 'setPlaying', 'removeFromHistory',
     'pauseDownload', 'resumeDownload', 'cancelDownload'
   ])('%s refuses anything that is not a video ID', async (name) => {
     for (const id of ['../../etc/passwd', '', null, 5, `${ID}x`, `${ID}\n`, [ID]]) await expect(call(name, id, 1, 1)).rejects.toThrow('not a valid video ID')
@@ -76,6 +76,11 @@ describe('requests from the interface', () => {
     for (const id of ['', 'short', '../../x/y/z/etc', null, 'PLa1F2ddGya_-&x=1']) await expect(call('playlist', id, 1)).rejects.toThrow('not a valid playlist')
     await call('playlist', 'PLa1F2ddGya_-', 1e9)
     expect(reached).toEqual([['ytdlp.playlist', 'PLa1F2ddGya_-', 50]])
+  })
+  it('marks a video only if that is really asked for', async () => {
+    await call('setKeep', ID, true)
+    await call('setKeep', ID, 'false')
+    expect(reached).toEqual([['library.setKeep', ID, true], ['library.setKeep', ID, false]])
   })
   it('refuses to start a download without a valid ID', async () => {
     for (const video of [null, undefined, {}, { id: '--exec' }]) await expect(call('startDownload', video)).rejects.toThrow('not a valid video ID')

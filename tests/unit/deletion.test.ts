@@ -21,6 +21,11 @@ describe('what a picture says about deleting', () => {
     expect(label(feed, { feedDownloads: 30 })).toBe('Auto delete off')
     expect(label(feed, { feedDelete: true })).toBe('Auto delete off')
   })
+  it('says that a marked video stays, whatever the rules are', () => {
+    const rules = { feedDownloads: 30, feedDelete: true, deleteWatchedDays: 7, deleteUnwatchedDays: 7 } as const
+    expect(label({ ...feed, keep: true }, rules)).toBe('Never delete')
+    expect(label({ ...feed, keep: true }, rules, null, ['Music'])).toBe('Never delete')
+  })
   it('names the rule', () => {
     expect(label(feed, { feedDownloads: 30, feedDelete: true })).toBe('Auto delete after 30 newer videos')
     expect(label({ auto: true }, {}, { auto: true, keepNewest: 5 })).toBe('Auto delete if watched, after 5 newer')

@@ -1,7 +1,7 @@
 import type { DownloadState, DownloadStatus, VideoSummary } from '../../shared/types'
 
 export type QueueAction = 'pauseDownload' | 'resumeDownload' | 'cancelDownload'
-export type MenuAction = 'download' | 'askDelete' | 'deleteVideo' | 'close' | QueueAction
+export type MenuAction = 'download' | 'keep' | 'allowDeleting' | 'askDelete' | 'deleteVideo' | 'close' | QueueAction
 export interface MenuEntry<Action = MenuAction> {
   label: string
   /** null: only says why there is nothing to click. */
@@ -19,13 +19,16 @@ export function queueActions(status: DownloadStatus): (MenuEntry<QueueAction> & 
 }
 
 /** The menu for a right click on a video. To add an entry, add it here and say in VideoMenu.vue what it does. */
-export function menuEntries(video: VideoSummary, state: { saved: boolean; asking: boolean; starting: boolean; current: DownloadState | null }): MenuEntry[] {
+export function menuEntries(video: VideoSummary, state: { saved: boolean; keep: boolean; asking: boolean; starting: boolean; current: DownloadState | null }): MenuEntry[] {
   if (state.current) return queueActions(state.current.status).map(({ label, action }) => ({ label: label === 'Try again' ? label : `${label} download`, action }))
   if (state.saved && state.asking) {
     // Cancel comes first, because the first entry gets the focus: pressing Enter twice must not delete anything.
     return [{ label: 'Delete the file for good?', action: null }, { label: 'Cancel', action: 'close' }, { label: 'Delete', action: 'deleteVideo', danger: true }]
   }
-  if (state.saved) return [{ label: 'Delete video', action: 'askDelete' }]
+  if (state.saved) {
+    const mark = state.keep ? { label: 'Allow automatic deletion', action: 'allowDeleting' } as const : { label: 'Never delete automatically', action: 'keep' } as const
+    return [mark, { label: 'Delete video', action: 'askDelete' }]
+  }
   if (state.starting) return [{ label: 'Starting the download…', action: null }]
   if (video.live) return [{ label: 'Live streams cannot be downloaded', action: null }]
   return [{ label: 'Download', action: 'download' }]

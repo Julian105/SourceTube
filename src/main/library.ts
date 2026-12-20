@@ -29,6 +29,12 @@ export class Library {
 
   constructor(private db: Database, private o: LibraryOptions) {}
 
+  /** Marks a video to never be deleted automatically. You can still delete it yourself. */
+  setKeep(id: string, keep: boolean): void {
+    this.db.setKeep(id, keep)
+    this.o.onChange()
+  }
+
   /** Deletes the file for good. The entry is only dropped once the file is really gone. */
   async remove(id: string): Promise<void> {
     if (this.moving) throw new Error('Videos are being moved. Wait for that to finish, or stop it first.')

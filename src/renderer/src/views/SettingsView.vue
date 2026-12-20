@@ -70,7 +70,7 @@ onMounted(async () => {
       </label>
       <p v-if="store.settings.deleteWatchedDays" class="error">
         Deletes the files of videos you watched to the end, including ones you downloaded yourself. The days count from today at the earliest.
-        Videos in a playlist stay.
+        Videos in a playlist, and ones you marked as “Never delete”, stay.
       </p>
       <label class="field">
         <span class="label">Delete unwatched</span>
@@ -81,7 +81,7 @@ onMounted(async () => {
       </label>
       <p class="meta">Only for automatic downloads that you have not watched to the end. Ones you downloaded yourself stay.</p>
       <p v-if="store.settings.deleteUnwatchedDays" class="error">
-        Counts from the download, or from when you last watched some of it, but from today at the earliest. Videos in a playlist stay.
+        Counts from the download, or from when you last watched some of it, but from today at the earliest. Videos in a playlist, and ones you marked as “Never delete”, stay.
       </p>
     </section>
     <section>

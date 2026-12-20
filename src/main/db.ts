@@ -7,7 +7,7 @@ import { PlaylistStore } from './playlists'
 import type { HistoryEntry, LibraryVideo, VideoSummary } from '../shared/types'
 
 export type StoredVideo =
-  Omit<LibraryVideo, 'missing' | 'thumbnail' | 'live' | 'position' | 'watched' | 'watchedAt' | 'fromFeed' | 'folder'> & { folder?: string }
+  Omit<LibraryVideo, 'missing' | 'thumbnail' | 'live' | 'position' | 'watched' | 'watchedAt' | 'fromFeed' | 'folder' | 'keep'> & { folder?: string }
 
 export interface QueuedDownload {
   video: VideoSummary
@@ -65,7 +65,9 @@ const MIGRATIONS = [
    CREATE TABLE playlist_videos (
      position INTEGER PRIMARY KEY AUTOINCREMENT, playlistId INTEGER NOT NULL, videoId TEXT NOT NULL, video TEXT NOT NULL,
      UNIQUE (playlistId, videoId)
-   );`
+   );`,
+  // 9. Videos you marked to never be deleted automatically.
+  `ALTER TABLE videos ADD COLUMN keep INTEGER NOT NULL DEFAULT 0;`
 ]
 
 export class Database {
@@ -151,13 +153,23 @@ export class Database {
     this.db.prepare('DELETE FROM queue WHERE id = ?').run(id)
   }
 
+  /** If the video is already there, it stays marked as it was. */
   addVideo(v: StoredVideo): void {
     this.db.prepare(`
       INSERT OR REPLACE INTO videos
-        (id, title, channel, duration, viewCount, description, uploadDate, filePath, fileSize, audioOnly, downloadedAt, channelId, auto, folder)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (id, title, channel, duration, viewCount, description, uploadDate, filePath, fileSize, audioOnly, downloadedAt, channelId, auto, folder, keep)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT keep FROM videos WHERE id = ?), 0))
     `).run(v.id, v.title, v.channel, v.duration, v.viewCount, v.description, v.uploadDate,
-      v.filePath, v.fileSize, v.audioOnly ? 1 : 0, v.downloadedAt, v.channelId ?? '', v.auto ? 1 : 0, v.folder ?? '')
+      v.filePath, v.fileSize, v.audioOnly ? 1 : 0, v.downloadedAt, v.channelId ?? '', v.auto ? 1 : 0, v.folder ?? '', v.id)
+  }
+
+  setKeep(id: string, keep: boolean): void {
+    this.db.prepare('UPDATE videos SET keep = ? WHERE id = ?').run(keep ? 1 : 0, id)
+  }
+
+  /** Whether you want this video to stay: it is marked, or in a playlist. */
+  isKept(id: string): boolean {
+    return Boolean(this.db.prepare('SELECT keep FROM videos WHERE id = ?').get(id)?.keep) || this.playlists.contains(id)
   }
 
   videos(): LibraryVideo[] {
@@ -216,6 +228,7 @@ function toVideo(row: Record<string, unknown>): LibraryVideo {
     audioOnly: Boolean(row.audioOnly),
     auto: Boolean(row.auto),
     fromFeed: Boolean(row.fromFeed),
+    keep: Boolean(row.keep),
     position: (row.position as number | null) ?? 0,
     watched: Boolean(row.watched),
     live: false,

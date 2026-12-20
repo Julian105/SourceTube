@@ -4,7 +4,7 @@ import { count } from './format'
 
 const DAY = 24 * 3600_000
 
-type Video = Pick<LibraryVideo, 'auto' | 'fromFeed' | 'watched' | 'watchedAt' | 'uploadDate' | 'downloadedAt'>
+type Video = Pick<LibraryVideo, 'auto' | 'fromFeed' | 'keep' | 'watched' | 'watchedAt' | 'uploadDate' | 'downloadedAt'>
 type Rules = Pick<Settings,
   'deleteWatchedDays' | 'deleteWatchedSince' | 'deleteUnwatchedDays' | 'deleteUnwatchedSince' | 'feedDownloads' | 'feedDelete'>
 
@@ -16,6 +16,7 @@ export function deletion(
   video: Video, settings: Rules,
   channel: Pick<ChannelOptions, 'auto' | 'keepNewest'> | null, playlists: string[], now = Date.now()
 ): { label: string; reason: string } {
+  if (video.keep) return { label: 'Never delete', reason: 'Stays because you marked it. Right-click to change that.' }
   if (playlists.length) return { label: 'Auto delete off', reason: `Stays because it is in your playlist ${playlists.join(', ')}.` }
   const rules: { label: string; reason: string }[] = []
 

@@ -69,7 +69,7 @@ async function save(patch: Partial<Settings>): Promise<void> {
       </span>
     </label>
     <p v-if="settings.feedDelete" class="error">
-      Also deletes videos you have not watched yet, after the next check for videos. Videos in a playlist, ones you downloaded yourself
+      Also deletes videos you have not watched yet, after the next check for videos. Videos in a playlist, ones you marked as “Never delete”, ones you downloaded yourself
       and ones from a channel's own automatic download stay.
     </p>
   </template>

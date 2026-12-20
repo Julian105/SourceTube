@@ -60,5 +60,5 @@ const take = (id: string): Promise<void> => act(() => window.api.removeFromPlayl
     <template #default="{ video }"><button @click="take(video.id)">Remove from playlist</button></template>
   </PickVideos>
   <p v-else class="meta">This playlist is empty. Open a video and choose “Save to playlist”.</p>
-  <p class="meta">Videos in a playlist are never deleted automatically.</p>
+  <p class="meta">Videos in a playlist are never deleted automatically. For a single video, you can also right-click it and choose “Never delete automatically”.</p>
 </template>

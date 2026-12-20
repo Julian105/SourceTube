@@ -7,7 +7,7 @@ import { menuEntries, placeMenu, type MenuEntry } from '../videoMenu'
 const props = defineProps<{ target: NonNullable<typeof menu.open> }>()
 const { saved, current } = useVideo(() => props.target.video.id)
 const entries = computed(() => menuEntries(props.target.video, {
-  saved: saved.value !== null, asking: asking.value, starting: starting.has(props.target.video.id), current: current.value
+  saved: saved.value !== null, keep: saved.value?.keep === true, asking: asking.value, starting: starting.has(props.target.video.id), current: current.value
 }))
 const box = ref<HTMLElement | null>(null)
 const place = ref({ left: '0', top: '0' })
@@ -25,7 +25,9 @@ async function choose(action: MenuEntry['action']): Promise<void> {
   problem.value = ''
   const { video } = props.target
   try {
-    await (action === 'download' ? downloadFromList(video) : window.api[action](video.id))
+    if (action === 'download') await downloadFromList(video)
+    else if (action === 'keep' || action === 'allowDeleting') await window.api.setKeep(video.id, action === 'keep')
+    else await window.api[action](video.id)
     close()
   } catch (error) {
     problem.value = errorText(error)
