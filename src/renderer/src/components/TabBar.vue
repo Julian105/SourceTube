@@ -13,7 +13,7 @@ function move(event: KeyboardEvent, step: number): void {
 </script>
 
 <template>
-  <div class="tabbar" role="tablist" :aria-label="label" @keydown.left.prevent="move($event, -1)" @keydown.right.prevent="move($event, 1)">
+  <div class="tabbar" role="tablist" :aria-label="label" @keydown.left.exact.prevent="move($event, -1)" @keydown.right.exact.prevent="move($event, 1)">
     <button v-for="[key, text] in tabs" :key="key" role="tab" :aria-selected="key === selected" :tabindex="key === selected ? 0 : -1"
       @click="emit('select', key)">{{ text }}</button>
   </div>

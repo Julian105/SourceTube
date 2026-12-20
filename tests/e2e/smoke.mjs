@@ -35,7 +35,7 @@ try {
 
   const firstCard = page.locator('.card').first()
   const channel = await firstCard.locator('.by').innerText()
-  const back = () => page.getByRole('button', { name: 'Back' }).click()
+  const back = () => page.keyboard.press('Alt+ArrowLeft')
   await firstCard.locator('.by').click()
   await page.getByRole('heading', { name: channel, exact: true }).waitFor()
   await page.locator('.card').first().waitFor({ timeout: 60_000 })
@@ -160,7 +160,7 @@ try {
   await shot(page, '6-library-light')
   await page.locator('.card .by').click()
   await page.getByRole('heading', { name: 'jawed' }).waitFor({ timeout: 60_000 })
-  await page.getByRole('button', { name: 'Back' }).click()
+  await page.keyboard.press('Alt+ArrowLeft')
   step('also for videos saved without their channel')
   await page.locator('.card').click()
   await page.waitForFunction(() => document.querySelector('video')?.currentTime > 3, null, { timeout: 2500 })
@@ -202,13 +202,13 @@ try {
   step('scanning finds a moved file')
 
   await page.getByRole('button', { name: 'Library' }).click()
-  await page.getByRole('button', { name: 'Delete' }).click()
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
   await shot(page, '8-delete')
   await page.getByRole('button', { name: 'Keep' }).click()
   assert.equal(readdirSync(second).length, 1)
   await page.locator('.card').click()
   await page.waitForFunction(() => document.querySelector('video')?.currentTime > 6) // Long enough to be in the history.
-  await page.getByRole('button', { name: 'Delete' }).click()
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
   await page.locator('.danger').click()
   await page.getByRole('button', { name: 'Download', exact: true }).waitFor()
   assert.deepEqual(readdirSync(second), [])

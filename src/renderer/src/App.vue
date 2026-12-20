@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { back, errorText, go, init, nav, runSearch, store } from './store'
+import { errorText, go, init, nav, runSearch, store } from './store'
 import AppLogo from './components/AppLogo.vue'
 import ConnectionBadge from './components/ConnectionBadge.vue'
 import MissingTools from './components/MissingTools.vue'
@@ -24,9 +24,6 @@ onMounted(() => init().catch((error) => (startError.value = errorText(error))))
 
 <template>
   <header class="topbar">
-    <button class="icon" aria-label="Back" :disabled="!nav.history.length" @click="back">
-      <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>
-    </button>
     <button class="brand" title="Open another window" @click="newWindow"><AppLogo />SourceTube</button>
     <form class="searchbar" role="search" @submit.prevent="runSearch(text)">
       <input v-model="text" type="search" aria-label="Search" placeholder="Search, or paste a video, channel or playlist link" autofocus />

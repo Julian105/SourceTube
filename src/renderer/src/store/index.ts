@@ -2,7 +2,7 @@ import { ref, watchEffect } from 'vue'
 import type { Settings } from '../../../shared/settings'
 import { resolveTheme } from '../theme'
 import { windowTitle } from '../windowTitle'
-import { go, nav } from './navigation'
+import { go, listenForBackAndForward, nav } from './navigation'
 import { search } from './search'
 import { plain, store } from './state'
 import { refreshSubscriptions, subs } from './subscriptions'
@@ -34,6 +34,7 @@ export async function init(): Promise<void> {
   })
   window.api.on('settings', (settings) => void applySettings(settings))
   window.api.on('show', (video) => go(video ? { name: 'video', video } : { name: 'subscriptions' }))
+  listenForBackAndForward(window)
   // Notices files that were moved or deleted outside the app.
   window.addEventListener('focus', () => void refreshLibrary())
   const system = window.matchMedia('(prefers-color-scheme: dark)')

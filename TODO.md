@@ -36,6 +36,7 @@
 - [x] Collapse a video's description
 - [x] The name of each window says what is open in it
 - [x] Say on each downloaded video's picture whether and when it is deleted by itself
+- [x] Back and forward with the side buttons of the mouse, or Alt and the arrow keys
 
 Ideas for later and features on hold are in `IDEAS.md`.
 
