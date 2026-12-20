@@ -8,6 +8,7 @@ import { ChannelPictures } from './channelPictures'
 import { CleanFeed } from './cleanFeed'
 import { CleanUnwatched } from './cleanUnwatched'
 import { CleanWatched } from './cleanWatched'
+import { Comments } from './comments'
 import { Database } from './db'
 import { startJob } from './downloadJob'
 import { cleanEnvironment } from './environment'
@@ -132,6 +133,10 @@ async function start(): Promise<void> {
   })
   const fetchPictures = (): Promise<void> => pictures.run().catch((error: unknown) => console.error(error))
   const posts = new PostReader((url, init) => web.fetch(url, init))
+  const comments = new Comments({
+    fetch: (url, init) => web.fetch(url, init),
+    ytdlp: (id, sort, limit, replies) => ytdlp.comments(id, sort, limit, replies)
+  })
   const everyMinute = (): void => {
     void subscriptions.checkIfDue()
     void fetchPictures()
@@ -176,7 +181,7 @@ async function start(): Promise<void> {
     if (!db.settings().background) app.quit()
   })
 
-  registerIpc({ settingsChanged, db, library, queue, subscriptions, autoDownload, pictures, playing, posts, ytdlp, connection, session: web })
+  registerIpc({ settingsChanged, db, library, queue, subscriptions, autoDownload, pictures, playing, posts, comments, ytdlp, connection, session: web })
   // The window must not load anything before its traffic goes through the gateway.
   await connection.start()
   await connection.attach(web)

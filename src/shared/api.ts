@@ -1,8 +1,8 @@
 import type { DownloadOptions, Settings } from './settings'
 import type {
-  BackupResult, Chapter, ChannelOptions, ChannelPage, ChannelSummary, ChannelTab, CommentSort, ConnectionStatus, DownloadState, FeedKind, FeedVideo, FolderCheck, HistoryEntry,
+  BackupResult, Chapter, ChannelOptions, ChannelPage, ChannelSummary, ChannelTab, CommentSort, CommentsPage, ConnectionStatus, DownloadState, FeedKind, FeedVideo, FolderCheck, HistoryEntry,
   ImportResult, LibraryVideo, MoveState, NetworkInterface, Playlist, PlaylistPage, PostsPage, PublicAddress, ScanResult, SubtitleTrack, Subscription, SubscriptionStatus, ToolCheck,
-  VideoComment, VideoDetails, VideoSummary
+  VideoDetails, VideoSummary
 } from './types'
 
 /**
@@ -16,8 +16,10 @@ export interface Methods {
   /** A playlist on YouTube. */
   playlist(id: string, page: number): Promise<PlaylistPage>
   details(id: string): Promise<VideoDetails>
-  /** The limit counts comments, not replies. */
-  comments(id: string, sort: CommentSort, limit: number, replies: boolean): Promise<VideoComment[]>
+  /** "next" comes from the previous page. "shown" is how many comments there are so far, without replies. */
+  comments(id: string, sort: CommentSort, next: string | null, shown: number, replies: boolean): Promise<CommentsPage>
+  /** Replies to a comment, with its "repliesNext". */
+  commentReplies(next: string): Promise<CommentsPage>
   library(): Promise<LibraryVideo[]>
   /** The subtitles inside a downloaded video. */
   subtitles(id: string): Promise<SubtitleTrack[]>
@@ -103,7 +105,7 @@ export interface Methods {
 }
 
 export const METHODS = Object.keys({
-  search: 1, searchChannels: 1, playlist: 1, details: 1, comments: 1, library: 1, subtitles: 1, chapters: 1, openExternally: 1, showInFolder: 1,
+  search: 1, searchChannels: 1, playlist: 1, details: 1, comments: 1, commentReplies: 1, library: 1, subtitles: 1, chapters: 1, openExternally: 1, showInFolder: 1,
   deleteVideo: 1, setKeep: 1, forgetMissing: 1, scanFolder: 1, moveVideos: 1, stopMoving: 1,
   playlists: 1, playlistVideos: 1, createPlaylist: 1, renamePlaylist: 1, deletePlaylist: 1, addToPlaylist: 1, removeFromPlaylist: 1,
   saveBackup: 1, loadBackup: 1, history: 1, saveProgress: 1, setPlaying: 1, removeFromHistory: 1, clearHistory: 1,

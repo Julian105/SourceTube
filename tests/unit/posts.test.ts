@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { pageData, parsePosts, PostReader } from '../../src/main/posts'
+import { parsePosts, PostReader } from '../../src/main/posts'
+import { pageData } from '../../src/main/webClient'
 
 const thread = (post: object): object => ({ backstagePostThreadRenderer: { post: { backstagePostRenderer: post } } })
 const crop = 'https://yt3.ggpht.com/abc-1=s800-c-fcrop64=1,00000000ffffffff-rw-nd-v1'
@@ -45,7 +46,7 @@ describe('community posts', () => {
   it('tells a channel without posts from a page it cannot read', () => {
     expect(parsePosts({ contents: {} })).toEqual({ posts: [], next: null })
     expect(() => parsePosts(tabs({ somethingNew: {} }))).toThrow(/may have changed/)
-    expect(() => pageData('<html>')).toThrow(/may have changed/)
+    expect(() => pageData('<html>', 'posts')).toThrow(/may have changed/)
   })
   it('asks for the next page with the version the first page named', async () => {
     const requests: [string, RequestInit][] = []

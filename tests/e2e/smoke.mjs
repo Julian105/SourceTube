@@ -125,7 +125,8 @@ try {
   await page.getByRole('button', { name: 'Show more' }).click()
   await page.waitForFunction(() => document.querySelectorAll('.comments li').length > 20, null, { timeout: 60_000 })
   const shown = await page.locator('.comments li').count()
-  await page.getByRole('checkbox', { name: 'Replies' }).check()
+  assert.equal(await page.getByRole('checkbox', { name: 'Replies' }).count(), 0, 'yt-dlp had to take over') // Offered only then.
+  await page.getByRole('button', { name: /^Show .*repl/ }).first().click()
   await page.locator('.comments .reply').first().waitFor({ timeout: 60_000 })
   await page.getByLabel('Sort comments').selectOption('new')
   await page.getByText('Loading comments').waitFor({ state: 'detached', timeout: 60_000 })

@@ -154,7 +154,7 @@ export interface NetworkInterface {
 
 export type CommentSort = 'top' | 'new'
 
-/** How many comments each press of "Show more" goes up to. yt-dlp starts from the beginning every time. */
+/** Only for yt-dlp, which starts from the beginning every time: how many comments each press of "Show more" goes up to. */
 export const COMMENT_LIMITS = [20, 60, 150, 300]
 
 export interface VideoComment {
@@ -168,6 +168,16 @@ export interface VideoComment {
   likes: number
   byCreator: boolean
   pinned: boolean
+  replyCount: number
+  /** For loading its replies, or more of them. */
+  repliesNext: string | null
+}
+
+export interface CommentsPage {
+  comments: VideoComment[]
+  /** For loading the next page. */
+  next: string | null
+  source: 'youtube' | 'yt-dlp'
 }
 
 export const CHANNEL_TABS = ['videos', 'shorts', 'streams'] as const

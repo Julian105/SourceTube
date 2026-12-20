@@ -1,57 +1,29 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { COMMENT_LIMITS, type CommentSort, type VideoComment } from '../../../shared/types'
-import { hasMoreComments, toThreads } from '../comments'
-import { compact } from '../format'
-import { errorText } from '../store'
+import type { VideoComment } from '../../../shared/types'
+import { useComments } from '../comments'
+import { compact, count } from '../format'
 
 const props = defineProps<{ id: string }>()
-// Nothing is requested until the button is pressed.
-const opened = ref(false)
-const comments = ref<VideoComment[]>([])
-const sort = ref<CommentSort>('top')
-const withReplies = ref(false)
-const level = ref(0)
-const loading = ref(false)
-const problem = ref('')
-let request = 0
+const { state, threads, load, restart, loadReplies } = useComments(props.id)
 
-const threads = computed(() => toThreads(comments.value))
-const more = computed(() => hasMoreComments(level.value, threads.value.length))
-
-async function load(nextLevel: number): Promise<void> {
-  const number = ++request
-  opened.value = true
-  loading.value = true
-  problem.value = ''
-  try {
-    const found = await window.api.comments(props.id, sort.value, COMMENT_LIMITS[nextLevel]!, withReplies.value)
-    if (number !== request) return // The sorting was changed meanwhile.
-    comments.value = found
-    level.value = nextLevel
-  } catch (error) {
-    if (number === request) problem.value = errorText(error)
-  } finally {
-    if (number === request) loading.value = false
-  }
-}
-function restart(): void {
-  comments.value = []
-  void load(0)
+function repliesLabel(comment: VideoComment, shown: number): string {
+  if (state.replies[comment.id]?.loading) return 'Loading replies…'
+  if (shown || comment.parent) return 'Show more replies'
+  return comment.replyCount ? `Show ${count(comment.replyCount, 'reply', 'replies')}` : 'Show replies'
 }
 </script>
 
 <template>
   <section class="comments" aria-label="Comments">
-    <button v-if="!opened" @click="load(0)">Show comments</button>
+    <button v-if="!state.opened" @click="load">Show comments</button>
     <template v-else>
       <div class="tools">
         <h2>Comments</h2>
-        <select v-model="sort" aria-label="Sort comments" @change="restart">
+        <select v-model="state.sort" aria-label="Sort comments" @change="restart">
           <option value="top">Top</option>
           <option value="new">Newest</option>
         </select>
-        <label class="check"><input v-model="withReplies" type="checkbox" @change="restart" />Replies (slower)</label>
+        <label v-if="state.source === 'yt-dlp'" class="check"><input v-model="state.withReplies" type="checkbox" @change="restart" />Replies (slower)</label>
       </div>
       <ul>
         <li v-for="{ comment, replies } in threads" :key="comment.id">
@@ -63,17 +35,25 @@ function restart(): void {
             </p>
             <p class="text">{{ item.text }}</p>
             <p v-if="item.likes" class="meta">{{ compact(item.likes) }} {{ item.likes === 1 ? 'like' : 'likes' }}</p>
+            <button v-if="item.parent && item.repliesNext" class="replies" :disabled="state.replies[item.id]?.loading" @click="loadReplies(item.id)">
+              {{ repliesLabel(item, 0) }}
+            </button>
+            <p v-if="item.parent && state.replies[item.id]?.problem" class="error" role="alert">{{ state.replies[item.id]!.problem }}</p>
           </article>
+          <button v-if="comment.repliesNext" class="replies" :disabled="state.replies[comment.id]?.loading" @click="loadReplies(comment.id)">
+            {{ repliesLabel(comment, replies.length) }}
+          </button>
+          <p v-if="state.replies[comment.id]?.problem" class="error" role="alert">{{ state.replies[comment.id]!.problem }}</p>
         </li>
       </ul>
-      <p v-if="loading" class="meta" role="status">Loading comments…</p>
-      <template v-else-if="problem">
-        <p class="error" role="alert">{{ problem }}</p>
-        <button @click="load(level)">Try again</button>
+      <p v-if="state.loading" class="meta" role="status">Loading comments…</p>
+      <template v-else-if="state.problem">
+        <p class="error" role="alert">{{ state.problem }}</p>
+        <button @click="load">Try again</button>
       </template>
       <p v-else-if="!threads.length" class="meta">No comments, or they are turned off for this video.</p>
-      <div v-else-if="more" class="tabbar">
-        <button class="load" @click="load(level + 1)">Show more</button>
+      <div v-else-if="state.next" class="tabbar">
+        <button class="load" @click="load">Show more</button>
       </div>
     </template>
   </section>

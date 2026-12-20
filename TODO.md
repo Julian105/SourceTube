@@ -43,6 +43,7 @@
 - [x] A large library opens quickly: more videos appear as you scroll
 - [x] Right-click a downloaded video to mark it as never deleted automatically
 - [x] Choose how large videos are shown in lists
+- [x] "Show more" only loads new comments, and replies load for one comment at a time; yt-dlp takes over if that fails
 
 Ideas for later and features on hold are in `IDEAS.md`.
 

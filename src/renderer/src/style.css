@@ -218,3 +218,5 @@ main > .notice { margin-bottom: 20px; }
 .tile { padding: 0; border: 0; background: none; text-align: left; }
 .tile img, .tile .letter { display: grid; place-items: center; width: 100%; aspect-ratio: 1; margin-bottom: 8px; border-radius: 6px; background: var(--raised); object-fit: cover; font-size: 3rem; }
 .tile:hover .title { text-decoration: underline; }
+
+.comments .replies { margin: 8px 0 0 28px; padding: 4px 12px; font-size: 0.87rem; }

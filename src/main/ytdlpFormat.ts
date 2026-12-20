@@ -71,7 +71,9 @@ export function parseComments(entry: Json): VideoComment[] {
     time: str(comment._time_text),
     likes: num(comment.like_count) ?? 0,
     byCreator: comment.author_is_uploader === true,
-    pinned: comment.is_pinned === true
+    pinned: comment.is_pinned === true,
+    replyCount: 0, // Unknown, and they can only be fetched along with the comments.
+    repliesNext: null
   }))
 }
 

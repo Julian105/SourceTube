@@ -42,7 +42,7 @@ beforeEach(() => {
   electron.openPath.mockClear()
   registerIpc({
     settingsChanged: () => reached.push(['settingsChanged']), db, session: part('session'), library: part('library'), queue: part('queue'), subscriptions: part('subscriptions'),
-    autoDownload: part('autoDownload'), pictures: part('pictures'), playing: part('playing'), posts: part('posts'), ytdlp: part('ytdlp'),
+    autoDownload: part('autoDownload'), pictures: part('pictures'), playing: part('playing'), posts: part('posts'), comments: part('comments'), ytdlp: part('ytdlp'),
     connection: part('connection', { assertUsable: () => { if (!usable) throw new Error('blocked') } })
   })
 })
@@ -77,6 +77,11 @@ describe('requests from the interface', () => {
     await call('playlist', 'PLa1F2ddGya_-', 1e9)
     expect(reached).toEqual([['ytdlp.playlist', 'PLa1F2ddGya_-', 50]])
   })
+  it('loads replies only with a marker from YouTube', async () => {
+    for (const next of [null, '', 'a b', { x: 1 }]) await expect(call('commentReplies', next)).rejects.toThrow('cannot be loaded')
+    await call('commentReplies', 'abc%3D')
+    expect(reached).toEqual([['comments.replies', 'abc%3D']])
+  })
   it('marks a video only if that is really asked for', async () => {
     await call('setKeep', ID, true)
     await call('setKeep', ID, 'false')
@@ -89,10 +94,11 @@ describe('requests from the interface', () => {
   it('keeps numbers within limits', async () => {
     await call('search', ` ${'x'.repeat(400)} `, 99)
     await call('search', 'a', 'nonsense')
-    await call('comments', ID, 'odd', 5000, 'yes')
+    await call('comments', ID, 'odd', 'not a <token>', -5, 'yes')
+    await call('comments', ID, 'new', 'abc%3D', 20, true)
     await call('channel', '@Blender', 'odd', 1e9)
     expect(reached).toEqual([
-      ['ytdlp.search', 'x'.repeat(300), 10], ['ytdlp.search', 'a', 1], ['ytdlp.comments', ID, 'top', 20, false], ['ytdlp.channel', '@Blender', 'videos', 50]
+      ['ytdlp.search', 'x'.repeat(300), 10], ['ytdlp.search', 'a', 1], ['comments.read', ID, 'top', null, 0, false], ['comments.read', ID, 'new', 'abc%3D', 20, true], ['ytdlp.channel', '@Blender', 'videos', 50]
     ])
     await expect(call('downloadLatest', CHANNEL, 500)).rejects.toThrow('not available')
   })

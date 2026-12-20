@@ -40,7 +40,7 @@ export function status(item: DownloadState, blocked: boolean): string {
   return parts.join(' · ')
 }
 
-export const count = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? '' : 's'}`
+export const count = (n: number, noun: string, plural = `${noun}s`): string => `${n} ${n === 1 ? noun : plural}`
 
 /** "20:45" */
 export const clock = (time: number): string =>

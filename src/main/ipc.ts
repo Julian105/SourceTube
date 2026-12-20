@@ -4,7 +4,7 @@ import { dialog, ipcMain, shell, type Session } from 'electron'
 import type { Methods } from '../shared/api'
 import { cleanSettings, downloadOptions } from '../shared/settings'
 import { isChannelId, isChannelRef } from '../shared/channel'
-import { CHANNEL_TABS, COMMENT_LIMITS, LATEST_COUNTS, type LibraryVideo } from '../shared/types'
+import { CHANNEL_TABS, LATEST_COUNTS, type LibraryVideo } from '../shared/types'
 import { isPlaylistId, isVideoId } from '../shared/videoId'
 import type { Database } from './db'
 import type { AutoDownload } from './autoDownload'
@@ -12,17 +12,19 @@ import type { ChannelPictures } from './channelPictures'
 import { cleanChannelOptions } from './channelStore'
 import { exportBackup, importBackup } from './backup'
 import { readChapters } from './chapters'
+import type { Comments } from './comments'
 import { checkFolder } from './folder'
 import { FREETUBE_FILES, readFreeTube } from './freetube'
 import type { Library } from './library'
 import type { Connection } from './network/connection'
 import { listInterfaces } from './network/health'
 import type { Playing } from './playing'
-import { isPostsToken, type PostReader } from './posts'
+import type { PostReader } from './posts'
 import type { Queue } from './queue'
 import { readSubtitles } from './subtitles'
 import type { Subscriptions } from './subscriptions'
 import { checkTools } from './tools'
+import { isToken } from './webClient'
 import { createWindow, currentWindow, send } from './window'
 import type { Ytdlp } from './ytdlp'
 
@@ -35,6 +37,7 @@ interface Services {
   pictures: ChannelPictures
   playing: Playing
   posts: PostReader
+  comments: Comments
   ytdlp: Ytdlp
   connection: Connection
   session: Session
@@ -44,7 +47,7 @@ interface Services {
 const BACKUP_FILES = [{ name: 'SourceTube backup', extensions: ['json'] }]
 
 /** Answers the interface. Arguments are checked here, because types do not exist at run time. */
-export function registerIpc({ db, library, queue, subscriptions, autoDownload, pictures, playing, posts, ytdlp, connection, session, settingsChanged }: Services): void {
+export function registerIpc({ db, library, queue, subscriptions, autoDownload, pictures, playing, posts, comments, ytdlp, connection, session, settingsChanged }: Services): void {
   const requireId = (id: unknown): string => {
     if (!isVideoId(id)) throw new Error('That is not a valid video ID.')
     return id
@@ -75,9 +78,11 @@ export function registerIpc({ db, library, queue, subscriptions, autoDownload, p
       return ytdlp.playlist(id, pageNumber(page, 50))
     },
     details: (id) => ytdlp.details(requireId(id)),
-    comments: (id, sort, limit, replies) => {
-      const allowed = COMMENT_LIMITS.includes(limit) ? limit : COMMENT_LIMITS[0]!
-      return ytdlp.comments(requireId(id), sort === 'new' ? 'new' : 'top', allowed, replies === true)
+    comments: async (id, sort, next, shown, replies) =>
+      comments.read(requireId(id), sort === 'new' ? 'new' : 'top', isToken(next) ? next : null, Math.max(0, Number(shown) || 0), replies === true),
+    commentReplies: async (next) => {
+      if (!isToken(next)) throw new Error('These replies cannot be loaded.')
+      return comments.replies(next)
     },
     library: async () => db.videos(),
     subtitles: (id) => readSubtitles(requireVideo(id).filePath),
@@ -143,7 +148,7 @@ export function registerIpc({ db, library, queue, subscriptions, autoDownload, p
     posts: async (ref, next) => {
       if (!isChannelRef(ref)) throw new Error('That is not a valid channel.')
       connection.assertUsable()
-      return posts.read(ref, isPostsToken(next) ? next : null)
+      return posts.read(ref, isToken(next) ? next : null)
     },
     subscriptions: async () => db.channels.list(),
     channelPictures: async () => pictures.list(),

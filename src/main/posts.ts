@@ -1,57 +1,26 @@
 import type { Post, PostsPage, VideoSummary } from '../shared/types'
 import { isVideoId, thumbnailUrl } from '../shared/videoId'
 import type { Fetch } from './feeds'
+import { changed, isToken, WebClient, type Json } from './webClient'
 
 // yt-dlp cannot read community posts, so this reads YouTube's own page.
 // If YouTube changes its layout, this is the only file that needs to follow.
 
-type Json = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
-
-const CHANGED = 'The posts could not be read. YouTube may have changed its page.'
 const PICTURE_HOST = /^https:\/\/[\w.-]+\.(ggpht|googleusercontent)\.com\//
-const FALLBACK_VERSION = '2.20261217.11.00'
-
-export const isPostsToken = (value: unknown): value is string => typeof value === 'string' && /^[\w%=-]{1,4000}$/.test(value)
 
 export class PostReader {
-  private version = FALLBACK_VERSION
+  private web: WebClient
 
-  constructor(private fetch: Fetch) {}
+  constructor(fetch: Fetch) {
+    this.web = new WebClient(fetch, 'posts', 'YouTube does not know this channel. It may have been removed.')
+  }
 
   /** The channel is an ID or @handle. "next" comes from the previous page. */
   async read(channel: string, next: string | null): Promise<PostsPage> {
-    if (next) {
-      const body = { context: { client: { clientName: 'WEB', clientVersion: this.version, hl: 'en' } }, continuation: next }
-      const response = await this.request('https://www.youtube.com/youtubei/v1/browse?prettyPrint=false', {
-        method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' }
-      })
-      return parsePosts((await response.json()) as Json)
-    }
+    if (next) return parsePosts(await this.web.part('browse', next))
     const path = channel.startsWith('@') ? encodeURIComponent(channel) : `channel/${channel}`
-    const html = await (await this.request(`https://www.youtube.com/${path}/posts?hl=en`, {})).text()
-    this.version = /"INNERTUBE_CLIENT_VERSION":"([\d.]+)"/.exec(html)?.[1] ?? this.version
-    return parsePosts(pageData(html))
+    return parsePosts(await this.web.page(`${path}/posts?hl=en`))
   }
-
-  private async request(url: string, init: RequestInit): Promise<Response> {
-    let response: Response
-    try {
-      response = await this.fetch(url, { ...init, credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(30_000) })
-    } catch {
-      throw new Error('Could not reach YouTube. Check your connection.')
-    }
-    if (response.status === 404) throw new Error('YouTube does not know this channel. It may have been removed.')
-    if (response.status === 429) throw new Error('YouTube is limiting requests from your connection. Try again later.')
-    if (!response.ok) throw new Error(`YouTube did not send the posts (error ${response.status}).`)
-    return response
-  }
-}
-
-/** The data YouTube's page is built from. */
-export function pageData(html: string): Json {
-  const json = /var ytInitialData = (\{.*?\});<\/script>/s.exec(html)?.[1]
-  if (!json) throw new Error(CHANGED)
-  return JSON.parse(json) as Json
 }
 
 export function parsePosts(data: Json): PostsPage {
@@ -64,8 +33,8 @@ export function parsePosts(data: Json): PostsPage {
   })
   const token = items.at(-1)?.continuationItemRenderer?.continuationEndpoint?.continuationCommand?.token
   // Channels without posts have no such tab, and YouTube shows another one instead.
-  if (!posts.length && hasPostsTab(data)) throw new Error(CHANGED)
-  return { posts, next: isPostsToken(token) ? token : null }
+  if (!posts.length && hasPostsTab(data)) throw changed('posts')
+  return { posts, next: isToken(token) ? token : null }
 }
 
 function parsePost(post: Json, shared?: Json): Post {
