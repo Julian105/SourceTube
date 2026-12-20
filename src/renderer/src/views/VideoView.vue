@@ -13,7 +13,7 @@ import SaveTo from '../components/SaveTo.vue'
 import VideoComments from '../components/VideoComments.vue'
 import VideoDescription from '../components/VideoDescription.vue'
 import { bytes, views } from '../format'
-import { download, errorText, starting, store } from '../store'
+import { download, errorText, showName, starting, store } from '../store'
 import { useVideo } from '../useVideo'
 
 const props = defineProps<{ video: VideoSummary }>()
@@ -62,6 +62,7 @@ const remove = async (): Promise<void> => {
 }
 const showInFolder = (): Promise<void> => window.api.showInFolder(props.video.id)
 
+watch(() => info.value.title, showName, { immediate: true })
 // A downloaded video needs no network at all.
 watch(() => !saved.value, (needed) => {
   if (needed && !online.value) void load()

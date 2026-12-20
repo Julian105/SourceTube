@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, reactive } from 'vue'
-import { chooseGroup, download, downloadAll, feedLimit, groupNames, init, nav, openVideo, refreshSubscriptions, saveSettings, showMoreFeed, starting, store, subs, updateChannel } from '../../src/renderer/src/store'
+import { chooseGroup, download, downloadAll, feedLimit, go, groupNames, init, nav, openVideo, refreshSubscriptions, saveSettings, showMoreFeed, starting, store, subs, updateChannel } from '../../src/renderer/src/store'
 import { useVideo } from '../../src/renderer/src/useVideo'
 
 let calls: [string, ...unknown[]][]
@@ -92,6 +92,11 @@ describe('interface data', () => {
     answers.setSettings = { feedSize: 12, quality: '480' }
     await saveSettings({ quality: '480' })
     expect(calls.map(([name]) => name)).toEqual(['setSettings'])
+  })
+  it('names the window after what is open', async () => {
+    await init()
+    go({ name: 'library' })
+    await vi.waitUntil(() => (document.title as string).startsWith('Library'))
   })
   it('takes over settings that were changed in another window', async () => {
     await init()

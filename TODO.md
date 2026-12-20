@@ -34,6 +34,7 @@
 - [x] Files for an AUR package in `packaging/aur` (not published)
 - [x] Always download the newest videos of the whole feed, and delete older ones if wanted (both off by default)
 - [x] Collapse a video's description
+- [x] The name of each window says what is open in it
 
 Ideas for later and features on hold are in `IDEAS.md`.
 

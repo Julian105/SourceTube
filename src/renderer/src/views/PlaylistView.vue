@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import type { PlaylistPage } from '../../../shared/types'
 import ChannelLink from '../components/ChannelLink.vue'
 import PickVideos from '../components/PickVideos.vue'
 import { count } from '../format'
-import { errorText } from '../store'
+import { errorText, showName } from '../store'
 
 const props = defineProps<{ id: string }>()
 const info = ref<PlaylistPage | null>(null)
@@ -13,6 +13,8 @@ const page = ref(0)
 const loading = ref(false)
 const problem = ref('')
 const facts = computed(() => info.value?.total ? count(info.value.total, 'video') : '')
+
+watch(() => info.value?.title, showName)
 
 async function load(): Promise<void> {
   loading.value = true

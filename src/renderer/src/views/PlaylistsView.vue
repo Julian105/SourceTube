@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import type { VideoSummary } from '../../../shared/types'
 import ConfirmButton from '../components/ConfirmButton.vue'
 import PickVideos from '../components/PickVideos.vue'
-import { errorText, store } from '../store'
+import { errorText, showName, store } from '../store'
 
 const WATCH_LATER = 1
 const chosen = ref(WATCH_LATER)
@@ -11,6 +11,8 @@ const videos = ref<VideoSummary[]>([])
 const newName = ref('')
 const problem = ref('')
 const list = computed(() => store.playlists.find(({ id }) => id === chosen.value) ?? null)
+
+watch(() => list.value?.name, showName, { immediate: true })
 
 async function act(action: () => Promise<unknown>): Promise<void> {
   problem.value = ''

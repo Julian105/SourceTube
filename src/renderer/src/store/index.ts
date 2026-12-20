@@ -1,7 +1,9 @@
 import { ref, watchEffect } from 'vue'
 import type { Settings } from '../../../shared/settings'
 import { resolveTheme } from '../theme'
+import { windowTitle } from '../windowTitle'
 import { go, nav } from './navigation'
+import { search } from './search'
 import { plain, store } from './state'
 import { refreshSubscriptions, subs } from './subscriptions'
 
@@ -35,6 +37,7 @@ export async function init(): Promise<void> {
   const systemDark = ref(system.matches)
   system.addEventListener('change', () => (systemDark.value = system.matches))
   watchEffect(() => (document.documentElement.dataset.theme = resolveTheme(store.settings?.theme, systemDark.value)))
+  watchEffect(() => (document.title = windowTitle(nav.page, nav.found, search.query)))
   store.settings = await window.api.getSettings()
   store.connection = await window.api.connectionStatus()
   store.downloads = await window.api.downloads()

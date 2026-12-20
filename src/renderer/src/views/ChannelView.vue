@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import type { ChannelPage, ChannelTab } from '../../../shared/types'
 import ChannelPosts from '../components/ChannelPosts.vue'
 import ChannelSettings from '../components/ChannelSettings.vue'
@@ -7,7 +7,7 @@ import DownloadLatest from '../components/DownloadLatest.vue'
 import SubscribeButton from '../components/SubscribeButton.vue'
 import TabBar from '../components/TabBar.vue'
 import VideoCard from '../components/VideoCard.vue'
-import { channelById, errorText } from '../store'
+import { channelById, errorText, showName } from '../store'
 
 type Tab = ChannelTab | 'posts'
 const TABS: [Tab, string][] = [['videos', 'Videos'], ['shorts', 'Shorts'], ['streams', 'Live'], ['posts', 'Community']]
@@ -25,6 +25,8 @@ const problem = ref('')
 let request = 0
 
 const subscription = computed(() => channelById.value.get(info.value.id) ?? null)
+
+watch(() => info.value.name, showName, { immediate: true })
 
 async function load(): Promise<void> {
   const number = ++request
