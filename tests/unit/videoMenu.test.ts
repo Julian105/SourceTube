@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { menuEntries, placeMenu } from '../../src/renderer/src/videoMenu'
 
 const entries = (state: object = {}, live = false): unknown[] =>
-  menuEntries({ id: 'a', live } as never, { saved: false, starting: false, current: null, ...state }).map(({ label, action }) => [label, action])
+  menuEntries({ id: 'a', live } as never, { saved: false, asking: false, starting: false, current: null, ...state }).map(({ label, action }) => [label, action])
 const queued = (status: string): unknown[] => entries({ current: { status } })
 
 describe('menu of a video', () => {
@@ -10,9 +10,15 @@ describe('menu of a video', () => {
     expect(entries()).toEqual([['Download', 'download']])
   })
   it('says why there is nothing to download', () => {
-    expect(entries({ saved: true })).toEqual([['Already downloaded', null]])
     expect(entries({ starting: true })).toEqual([['Starting the download…', null]])
     expect(entries({}, true)).toEqual([['Live streams cannot be downloaded', null]])
+  })
+  it('asks before it deletes a downloaded video, with the harmless answer first', () => {
+    expect(entries({ saved: true })).toEqual([['Delete video', 'askDelete']])
+    expect(entries({ saved: true, asking: true })).toEqual([['Delete the file for good?', null], ['Cancel', 'close'], ['Delete', 'deleteVideo']])
+  })
+  it('offers the download again once the file is gone, and never to delete what is not there', () => {
+    expect(entries({ asking: true })).toEqual([['Download', 'download']])
   })
   it('controls a download in the queue', () => {
     const cancel = ['Cancel download', 'cancelDownload']

@@ -7,11 +7,12 @@ import { menuEntries, placeMenu, type MenuEntry } from '../videoMenu'
 const props = defineProps<{ target: NonNullable<typeof menu.open> }>()
 const { saved, current } = useVideo(() => props.target.video.id)
 const entries = computed(() => menuEntries(props.target.video, {
-  saved: saved.value !== null, starting: starting.has(props.target.video.id), current: current.value
+  saved: saved.value !== null, asking: asking.value, starting: starting.has(props.target.video.id), current: current.value
 }))
 const box = ref<HTMLElement | null>(null)
 const place = ref({ left: '0', top: '0' })
 const problem = ref('')
+const asking = ref(false)
 const before = document.activeElement
 
 const close = (): void => {
@@ -19,6 +20,8 @@ const close = (): void => {
 }
 async function choose(action: MenuEntry['action']): Promise<void> {
   if (!action) return
+  if (action === 'close') return close()
+  if (action === 'askDelete') return void (asking.value = true)
   problem.value = ''
   const { video } = props.target
   try {
@@ -73,7 +76,7 @@ onBeforeUnmount(() => {
   <div class="menu-back" @pointerdown.self="close" @wheel.passive="close" @contextmenu.prevent>
     <div ref="box" class="menu" role="menu" tabindex="-1" :aria-label="target.video.title" :style="place"
       @keydown.esc="close" @keydown.tab.prevent="close" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)">
-      <button v-for="{ label, action } in entries" :key="label" role="menuitem" :disabled="!action" @click="choose(action)">{{ label }}</button>
+      <button v-for="{ label, action, danger } in entries" :key="label" role="menuitem" :class="{ risky: danger }" :disabled="!action" @click="choose(action)">{{ label }}</button>
       <p v-if="problem" class="error" role="alert">{{ problem }}</p>
     </div>
   </div>

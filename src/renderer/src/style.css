@@ -206,4 +206,5 @@ main > .notice { margin-bottom: 20px; }
 .menu button { display: block; width: 100%; padding: 8px 12px; border: 0; background: none; text-align: left; }
 .menu button:hover:not(:disabled), .menu button:focus { background: var(--raised); }
 .menu button:disabled { opacity: 1; color: var(--muted); }
+.menu .risky { color: var(--error); font-weight: 600; }
 .menu p { margin: 6px 12px; }

@@ -38,7 +38,7 @@
 - [x] Say on each downloaded video's picture whether and when it is deleted by itself
 - [x] Back and forward with the side buttons of the mouse, or Alt and the arrow keys
 - [x] Delete automatic downloads that were not watched within some days (off by default)
-- [x] Right-click a video to download it, or to pause or cancel its download
+- [x] Right-click a video to download it, to pause or cancel its download, or to delete it
 
 Ideas for later and features on hold are in `IDEAS.md`.
 
