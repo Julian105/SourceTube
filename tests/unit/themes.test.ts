@@ -20,7 +20,7 @@ function contrast(a: string, b: string): number {
 }
 const READABLE = [
   ...['--text', '--muted', '--error'].flatMap((text) => ['--bg', '--panel', '--raised'].map((behind) => [text, behind])),
-  ['--accent', '--bg'], ['--on-accent', '--accent'], ['--ok', '--panel']
+  ['--accent', '--bg'], ['--on-accent', '--accent'], ['--ok', '--panel'], ['--tor', '--panel']
 ] as [string, string][]
 
 /** "system" has no colours of its own. */

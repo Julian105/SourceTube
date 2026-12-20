@@ -113,6 +113,7 @@ main > .notice { margin-bottom: 20px; }
 .sidebar .connection { margin-top: auto; }
 .connection small { display: block; color: var(--muted); font-size: 0.78em; }
 .connection .up { color: var(--ok); }
+.connection .tor { color: var(--tor); }
 .connection .filling { fill: currentColor; stroke: none; }
 .connection .down { color: var(--error); }
 .connection .plain { color: var(--muted); }
