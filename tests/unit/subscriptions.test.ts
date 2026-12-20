@@ -264,6 +264,17 @@ describe('deleting what is no longer among the newest of the feed', () => {
     failing = ''
     expect(await run()).toEqual([])
   })
+  it('is known for each video in the library', () => {
+    const db = new Database(join(dir, `${++n}.db`), defaultSettings(dir))
+    db.channels.add(A, 'A')
+    db.channels.saveFeed(A, 'A', [item('1', 1), item('2', 2)])
+    db.channels.decide('1', 'feed')
+    db.channels.decide('2', 'queued')
+    for (const id of ['1', '2', '3']) {
+      db.addVideo({ id, title: id, channel: '', duration: 1, viewCount: 1, description: '', uploadDate: null, filePath: '/x', fileSize: 1, audioOnly: false, downloadedAt: 1 })
+    }
+    expect(['1', '2', '3'].map((id) => db.video(id)!.fromFeed)).toEqual([true, false, false])
+  })
   it('leaves everything alone when you unsubscribe', async () => {
     store.remove(A)
     expect(await run()).toEqual(ids(1, 5))

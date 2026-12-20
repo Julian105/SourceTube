@@ -26,6 +26,8 @@ export interface LibraryVideo extends VideoDetails {
   downloadedAt: number
   /** Fetched by auto-download, not chosen by hand. */
   auto?: boolean
+  /** Fetched for being among the newest of the whole feed. */
+  fromFeed?: boolean
   /** The file was moved or deleted outside the app. */
   missing: boolean
   /** Where to continue watching, in seconds. */

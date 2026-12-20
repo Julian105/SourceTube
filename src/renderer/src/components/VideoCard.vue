@@ -2,7 +2,8 @@
 import { computed } from 'vue'
 import type { VideoSummary } from '../../../shared/types'
 import { ago, bytes, duration, views } from '../format'
-import { openVideo } from '../store'
+import { deletion } from '../deletion'
+import { channelById, openVideo, store } from '../store'
 import { useVideo } from '../useVideo'
 import ChannelLink from './ChannelLink.vue'
 
@@ -33,6 +34,11 @@ const badge = computed(() => {
   if (progress.value?.watched) return 'Watched'
   return saved.value && !props.inLibrary ? 'Downloaded' : ''
 })
+/** Only for files that are on disk. */
+const deleting = computed(() => saved.value && store.settings && deletion(
+  saved.value, store.settings, channelById.value.get(saved.value.channelId ?? '') ?? null,
+  store.playlists.filter((list) => list.videoIds.includes(props.video.id)).map((list) => list.name)
+))
 </script>
 
 <template>
@@ -44,6 +50,7 @@ const badge = computed(() => {
         <span v-if="badge" class="state">{{ badge }}</span>
         <span v-if="video.live" class="time live">Live</span>
         <span v-else-if="video.duration !== null" class="time">{{ duration(video.duration) }}</span>
+        <span v-if="deleting" class="deleting" :title="deleting.reason">{{ deleting.label }}</span>
         <span v-if="share" class="seen" :style="{ width: `${share * 100}%` }"></span>
       </span>
       <span class="title">{{ video.title }}</span>

@@ -57,6 +57,7 @@ Needs Node.js 22 or newer, only for building.
 - `electron-builder.yml`, `scripts/install.mjs`, `build`: packaging, menu entry and icon
 - `src/main/db.ts`: storage. Change its structure only by adding a migration
 - `src/renderer/src`: the interface, one file per screen in `views`, shared state in `store`
+- `src/renderer/src/deletion.ts`: what a video's picture says about when it is deleted
 - `src/renderer/src/themes.css`: the colours of each theme. To add one, see the note at its top
 
 New code that uses the network must go through the gateway (`Connection`).

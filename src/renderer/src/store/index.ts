@@ -28,7 +28,10 @@ export async function init(): Promise<void> {
   window.api.on('move', (state) => (store.move = state))
   window.api.on('connection', (status) => (store.connection = status))
   window.api.on('subscriptions', (status) => (subs.status = status))
-  window.api.on('feed', () => void refreshSubscriptions())
+  window.api.on('feed', () => {
+    void refreshSubscriptions()
+    void refreshLibrary() // Says which videos came from the feed.
+  })
   window.api.on('settings', (settings) => void applySettings(settings))
   window.api.on('show', (video) => go(video ? { name: 'video', video } : { name: 'subscriptions' }))
   // Notices files that were moved or deleted outside the app.

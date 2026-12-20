@@ -35,6 +35,7 @@
 - [x] Always download the newest videos of the whole feed, and delete older ones if wanted (both off by default)
 - [x] Collapse a video's description
 - [x] The name of each window says what is open in it
+- [x] Say on each downloaded video's picture whether and when it is deleted by itself
 
 Ideas for later and features on hold are in `IDEAS.md`.
 

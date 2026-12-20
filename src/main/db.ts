@@ -7,7 +7,7 @@ import { PlaylistStore } from './playlists'
 import type { HistoryEntry, LibraryVideo, VideoSummary } from '../shared/types'
 
 export type StoredVideo =
-  Omit<LibraryVideo, 'missing' | 'thumbnail' | 'live' | 'position' | 'watched' | 'watchedAt' | 'folder'> & { folder?: string }
+  Omit<LibraryVideo, 'missing' | 'thumbnail' | 'live' | 'position' | 'watched' | 'watchedAt' | 'fromFeed' | 'folder'> & { folder?: string }
 
 export interface QueuedDownload {
   video: VideoSummary
@@ -200,7 +200,8 @@ export class Database {
   }
 }
 
-const SELECT_VIDEOS = 'SELECT videos.*, history.position, history.watched, history.watchedAt FROM videos LEFT JOIN history ON history.id = videos.id'
+const SELECT_VIDEOS = `SELECT videos.*, history.position, history.watched, history.watchedAt, feed.decision = 'feed' AS fromFeed
+  FROM videos LEFT JOIN history ON history.id = videos.id LEFT JOIN feed ON feed.id = videos.id`
 
 function toVideo(row: Record<string, unknown>): LibraryVideo {
   const stored = row as unknown as StoredVideo
@@ -209,6 +210,7 @@ function toVideo(row: Record<string, unknown>): LibraryVideo {
     folder: stored.folder || dirname(stored.filePath),
     audioOnly: Boolean(row.audioOnly),
     auto: Boolean(row.auto),
+    fromFeed: Boolean(row.fromFeed),
     position: (row.position as number | null) ?? 0,
     watched: Boolean(row.watched),
     live: false,
