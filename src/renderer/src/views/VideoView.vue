@@ -11,6 +11,7 @@ import OptionFields from '../components/OptionFields.vue'
 import ProgressRow from '../components/ProgressRow.vue'
 import SaveTo from '../components/SaveTo.vue'
 import VideoComments from '../components/VideoComments.vue'
+import VideoDescription from '../components/VideoDescription.vue'
 import { bytes, views } from '../format'
 import { download, errorText, starting, store } from '../store'
 import { useVideo } from '../useVideo'
@@ -110,7 +111,7 @@ watch(() => !saved.value, (needed) => {
       <p class="error" role="alert">{{ detailsError }}</p>
       <button @click="load">Try again</button>
     </template>
-    <p v-else-if="info.description" class="description">{{ info.description }}</p>
+    <VideoDescription v-else-if="info.description" :text="info.description" />
     <VideoComments v-if="!info.live" :id="video.id" />
   </article>
 </template>

@@ -80,6 +80,10 @@ button[aria-pressed='true'] { background: var(--accent); color: var(--on-accent)
 .channel { margin-bottom: 2px; font-weight: 600; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .description { max-width: 1060px; padding: 14px 16px; border-radius: 6px; background: var(--panel); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.description p { margin: 0; }
+.description-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; white-space: normal; }
+.description-head button { padding: 5px 12px; font-size: 0.85rem; }
+.description .collapsed { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .override { margin-bottom: 16px; }
 .override summary { cursor: pointer; width: max-content; margin-bottom: 12px; }
 
