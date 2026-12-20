@@ -10,6 +10,8 @@ export const AUDIO_FORMATS = ['m4a', 'mp3', 'opus'] as const
 /** Every pattern is followed by the video ID, which is how "Scan folder" recognises videos. */
 export const FILE_NAMES = ['title', 'channel-title', 'date-title', 'date-channel-title'] as const
 export const THEMES = ['dark', 'light', 'solarized-dark', 'solarized-light', 'gruvbox', 'nord', 'dracula', 'catppuccin', 'system'] as const
+/** The least width of a video in lists, in pixels. */
+export const VIDEO_SIZES = [180, 220, 300, 400, 520] as const
 /** How many videos the subscription feed shows at first, and how many "Show more" adds. */
 export const FEED_SIZES = [12, 30, 60, 120, 240] as const
 /** How many of the newest feed videos are downloaded by themselves. */
@@ -131,6 +133,8 @@ const definitions = {
   // Player
   /** Remember the playback speed for each channel, instead of one for all. */
   speedPerChannel: flag(false),
+
+  videoSize: choice(VIDEO_SIZES, 220),
 
   /** Keep running when the last window is closed, with an icon next to the clock. */
   background: flag(false),

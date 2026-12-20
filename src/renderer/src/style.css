@@ -39,7 +39,8 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 main { overflow-y: auto; padding: 24px; }
 .empty { max-width: 46ch; margin: 18vh auto 0; text-align: center; color: var(--muted); }
 .empty h1 { color: var(--text); }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 24px 16px; margin-bottom: 20px; }
+/* The width comes from a setting, see store/index.ts. */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--video-width, 220px)), 1fr)); gap: 24px 16px; margin-bottom: 20px; }
 .card, .card .open { display: flex; flex-direction: column; min-width: 0; padding: 0; background: none; border: 0; text-align: left; cursor: pointer; }
 .card .by { align-self: flex-start; max-width: 100%; color: var(--muted); font-size: 0.87rem; font-weight: 400; overflow-wrap: anywhere; }
 .card .by:hover { color: var(--text); }

@@ -8,6 +8,7 @@ let events: Record<string, (data: unknown) => void>
 let windowEvents: Record<string, () => void>
 let answers: Record<string, unknown>
 const dataset: Record<string, string> = {}
+const styles: Record<string, string> = {}
 let systemDark: { matches: boolean; change(): void }
 
 beforeEach(() => {
@@ -28,7 +29,7 @@ beforeEach(() => {
         }
   })
   vi.stubGlobal('window', { api, matchMedia, addEventListener: (name: string, callback: () => void) => (windowEvents[name] = callback) })
-  vi.stubGlobal('document', { documentElement: { dataset } })
+  vi.stubGlobal('document', { documentElement: { dataset, style: { setProperty: (name: string, value: string) => (styles[name] = value) } } })
   Object.assign(nav, { page: { name: 'search' }, history: [] })
   Object.assign(subs, { channels: [], videos: [], shorts: [], group: '', pages: { videos: 1, shorts: 1 } })
   Object.assign(store, { library: [], downloads: [], settings: null })
@@ -111,6 +112,14 @@ describe('interface data', () => {
     expect(dataset.theme).not.toBe('nord')
     await vi.waitUntil(() => subs.videos.length === 1)
     expect(dataset.theme).toBe('nord')
+  })
+  it('shows videos in the chosen size, and follows a change at once', async () => {
+    answers.getSettings = { videoSize: 300 }
+    await init()
+    expect(styles['--video-width']).toBe('300px')
+    events.settings!({ videoSize: 520 })
+    await nextTick()
+    expect(styles['--video-width']).toBe('520px')
   })
   it('shows one group of channels, and everything again once that group is gone', async () => {
     store.settings = { feedSize: 60 } as never

@@ -5,6 +5,7 @@ import { ago, bytes, duration, views } from '../format'
 import { deletion } from '../deletion'
 import { channelById, menu, openVideo, starting, store } from '../store'
 import { useVideo } from '../useVideo'
+import { pictureFor } from '../videoSize'
 import ChannelLink from './ChannelLink.vue'
 
 const props = defineProps<{
@@ -47,7 +48,7 @@ const deleting = computed(() => saved.value && store.settings && deletion(
   <div class="card" @click="openVideo(video)" @contextmenu.prevent="menu.open = { video, x: $event.clientX, y: $event.clientY }">
     <button class="open">
       <span class="thumb">
-        <img :src="video.thumbnail" alt="" loading="lazy" />
+        <img :src="pictureFor(video.thumbnail, store.settings?.videoSize ?? 220)" alt="" loading="lazy" />
         <span v-if="badge" class="state">{{ badge }}</span>
         <span v-if="video.live" class="time live">Live</span>
         <span v-else-if="video.duration !== null" class="time">{{ duration(video.duration) }}</span>

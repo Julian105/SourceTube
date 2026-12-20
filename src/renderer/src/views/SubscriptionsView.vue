@@ -5,6 +5,7 @@ import ChannelTile from '../components/ChannelTile.vue'
 import ImportFreeTube from '../components/ImportFreeTube.vue'
 import TabBar from '../components/TabBar.vue'
 import VideoCard from '../components/VideoCard.vue'
+import VideoSize from '../components/VideoSize.vue'
 import { ago, count } from '../format'
 import { chooseGroup, errorText, feedLimit, groupNames, openChannel, showMoreFeed, store, subs } from '../store'
 
@@ -42,6 +43,7 @@ const showMore = (): Promise<void> => act(async () => {
     <h1>Subscriptions</h1>
     <template v-if="subs.channels.length">
       <span class="meta" role="status">{{ summary }}</span>
+      <VideoSize v-if="tab !== 'channels'" />
       <button class="icon" aria-label="Check for new videos" title="Check for new videos" :disabled="subs.status?.checking" @click="check">
         <svg viewBox="0 0 24 24" :class="{ turning: subs.status?.checking }"><path d="M19 12a7 7 0 1 1-2-5l2 2m0-5v5h-5" /></svg>
       </button>

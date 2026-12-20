@@ -42,6 +42,7 @@ export async function init(): Promise<void> {
   const systemDark = ref(system.matches)
   system.addEventListener('change', () => (systemDark.value = system.matches))
   watchEffect(() => (document.documentElement.dataset.theme = resolveTheme(store.settings?.theme, systemDark.value)))
+  watchEffect(() => document.documentElement.style.setProperty('--video-width', `${store.settings?.videoSize ?? 220}px`))
   watchEffect(() => (document.title = windowTitle(nav.page, nav.found, search.query)))
   store.settings = await window.api.getSettings()
   store.connection = await window.api.connectionStatus()

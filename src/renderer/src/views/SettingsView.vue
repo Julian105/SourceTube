@@ -8,8 +8,8 @@ import NetworkSettings from '../components/NetworkSettings.vue'
 import NotificationSettings from '../components/NotificationSettings.vue'
 import OptionFields from '../components/OptionFields.vue'
 import SubscriptionSettings from '../components/SubscriptionSettings.vue'
-import { DELETE_DAYS, type Settings, type Theme } from '../../../shared/settings'
-import { themeLabels } from '../labels'
+import { DELETE_DAYS, VIDEO_SIZES, type Settings, type Theme } from '../../../shared/settings'
+import { themeLabels, videoSizeLabels } from '../labels'
 import { count } from '../format'
 import { errorText, saveSettings, store } from '../store'
 
@@ -108,6 +108,14 @@ onMounted(async () => {
           <option v-for="(label, theme) in themeLabels" :key="theme" :value="theme">{{ label }}</option>
         </select>
       </label>
+      <label class="field">
+        <span class="label">Size of videos</span>
+        <select :value="store.settings.videoSize"
+          @change="saveSettings({ videoSize: Number(($event.target as HTMLSelectElement).value) as Settings['videoSize'] })">
+          <option v-for="size in VIDEO_SIZES" :key="size" :value="size">{{ videoSizeLabels[size] }}</option>
+        </select>
+      </label>
+      <p class="meta">Applies to all lists of videos. You can also change it with the magnifiers at the top of the subscription feed.</p>
     </section>
     <section>
       <h2>Backup</h2>
