@@ -47,6 +47,7 @@
 - [x] Upload date in search results, on channel pages and in playlists
 - [x] Middle-click a page in the side bar or a video to open it in another window, without downloading
 - [x] A channel setting that never downloads anything from it automatically
+- [x] Channel pictures say what is downloaded from them automatically
 
 Ideas for later and features on hold are in `IDEAS.md`.
 

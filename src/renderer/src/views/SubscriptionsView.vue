@@ -7,6 +7,7 @@ import TabBar from '../components/TabBar.vue'
 import VideoCard from '../components/VideoCard.vue'
 import VideoSize from '../components/VideoSize.vue'
 import { ago, count } from '../format'
+import { channelLabel } from '../channelLabel'
 import { chooseGroup, errorText, feedLimit, groupNames, openChannel, showMoreFeed, store, subs } from '../store'
 
 const tab = ref<FeedKind | 'channels'>('videos')
@@ -79,7 +80,7 @@ const showMore = (): Promise<void> => act(async () => {
       <li v-for="channel in shownChannels" :key="channel.id">
         <button class="link" @click="openChannel(channel.id, channel.name)">{{ channel.name }}</button>
         <span v-if="channel.groups.length" class="meta">{{ channel.groups.join(', ') }}</span>
-        <span v-if="channel.auto" class="meta">Auto-download on</span>
+        <span v-if="store.settings" class="meta" :title="channelLabel(channel, store.settings).reason">{{ channelLabel(channel, store.settings).label }}</span>
         <span v-if="channel.error" class="error">{{ channel.error }}</span>
       </li>
     </ul>

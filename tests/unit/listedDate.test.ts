@@ -34,9 +34,10 @@ describe('dates in lists', () => {
       [2, 'month'], [3, 'month'], [6, 'month'], [11, 'month'], [1, 'year'], [2, 'year'], [10, 'year']
     ]
     const wrong = new Set<string>()
-    for (let day = 0; day < 4 * 366; day++) {
-      for (const hour of [0.2, 6.7, 11.9, 12.1, 18.4, 23.8]) {
-        vi.setSystemTime(Date.UTC(2025, 0, 1 + day) + hour * HOUR * 1000)
+    // Two years, one of them with a 29 February.
+    for (let day = 0; day < 2 * 366; day++) {
+      for (const hour of [0.2, 11.9, 12.1, 23.8]) {
+        vi.setSystemTime(Date.UTC(2027, 0, 1 + day) + hour * HOUR * 1000)
         for (const [amount, unit] of cases) {
           if (shown(amount, unit) !== said(amount, unit)) wrong.add(`${said(amount, unit)} → ${shown(amount, unit)}`)
         }

@@ -59,6 +59,7 @@ Needs Node.js 22 or newer, only for building.
 - `src/main/db.ts`: storage. Change its structure only by adding a migration
 - `src/renderer/src`: the interface, one file per screen in `views`, shared state in `store`
 - `src/renderer/src/deletion.ts`: what a video's picture says about when it is deleted
+- `src/renderer/src/channelLabel.ts`: what a channel's picture says about what is downloaded from it automatically
 - `src/renderer/src/gradually.ts`: shows long lists in parts, so that they open quickly
 - `src/renderer/src/videoMenu.ts`: what the right-click menu of a video offers
 - `src/renderer/src/themes.css`: the colours of each theme. To add one, see the note at its top
