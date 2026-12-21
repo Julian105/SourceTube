@@ -75,7 +75,7 @@ async function test(): Promise<void> {
         </option>
       </select>
     </label>
-    <p class="meta">Connect your VPN first, then choose its interface, usually named like wg0 or tun0. Site names are looked up with your system's DNS, so use a VPN that handles DNS too.</p>
+    <p class="meta">Connect your VPN first, then choose its interface, usually named like wg0 or tun0. Site names are looked up through the VPN too: with your system's DNS server if it is inside the VPN, or else with Quad9.</p>
   </template>
 
   <template v-else-if="settings.connection === 'proxy'">

@@ -18,6 +18,8 @@ export const isAllowed = (host: string): boolean =>
 export class Gateway {
   private server: Server
   private open = new Set<Socket>()
+  /** The open ones that lead out of this machine. */
+  private outside = new Set<Socket>()
   private pending = new Set<AbortController>()
   /** YouTube ties video links to one address, so a task must not switch between IPv4 and IPv6. */
   private families = new Map<string, 4 | 6>()
@@ -44,6 +46,8 @@ export class Gateway {
   /** Cuts every connection, finished or still being set up. */
   closeAll(): void {
     for (const controller of this.pending) controller.abort()
+    // Without the usual goodbye: the system would repeat that for minutes, over whatever network is left.
+    for (const socket of this.outside) socket.resetAndDestroy()
     for (const socket of this.open) socket.destroy()
     this.families.clear()
   }
@@ -96,6 +100,8 @@ export class Gateway {
         other.destroy()
       })
     }
+    this.outside.add(remote)
+    remote.once('close', () => this.outside.delete(remote))
     client.write('HTTP/1.1 200 Connection established\r\n\r\n')
     if (head.length) remote.write(head)
     client.pipe(remote)

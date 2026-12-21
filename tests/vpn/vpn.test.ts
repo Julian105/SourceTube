@@ -15,14 +15,14 @@ let sockets: Socket[]
 
 beforeAll(async () => void (net = await pretendNetwork()))
 afterAll(() => net?.close())
-beforeEach(() => {
-  net.reset()
+beforeEach(async () => {
+  await net.reset()
   net.useDns(VPN_DNS)
   sockets = []
 })
 afterEach(() => {
+  connection?.stop() // First, or the system would still say goodbye during the next test.
   for (const socket of sockets) socket.destroy()
-  connection?.stop()
 })
 
 async function start(patch: Partial<Settings> = {}): Promise<void> {
@@ -52,7 +52,7 @@ describe('the VPN', () => {
   it('is used, every way it can drop is noticed, and it recovers', async () => {
     await expect(findRoute(settings)).rejects.toThrow(/not connected/)
     net.vpnUp()
-    await vi.waitFor(async () => expect(await findRoute(settings)).toEqual({ kind: 'bind', address: VPN_ADDRESS }), 5000)
+    await vi.waitFor(async () => expect(await findRoute(settings)).toEqual({ kind: 'bind', address: VPN_ADDRESS, device: 'vpn0' }), 5000)
     // Still connected, but the internet goes out through the home network.
     net.routeHome()
     await expect(findRoute(settings)).rejects.toThrow(/home0/)
@@ -118,61 +118,59 @@ describe('what the home network gets to see', () => {
     await vi.waitFor(() => expect(transfer.socket.destroyed).toBe(true), 8000)
     expect(await net.atHome()).toEqual([])
   }, 15_000)
-  it('is nothing new once a changed route was noticed, within five seconds', async () => {
+  it('is nothing with a DNS server outside the VPN: names are then looked up through the VPN elsewhere', async () => {
+    net.useDns(HOME_DNS)
+    await startWithVpn()
+    await answered(open())
+    expect(await net.atHome()).toEqual([])
+  }, 15_000)
+  it('is nothing for addresses that you excluded from the VPN: those are refused', async () => {
+    await startWithVpn()
+    sh('ip route replace 2.2.2.2 dev home0')
+    const excluded = open('i.ytimg.com')
+    await vi.waitFor(() => expect(excluded.text()).toContain('502'), 5000)
+    await answered(open()) // Everything else still works.
+    expect(await net.atHome()).toEqual([])
+  }, 15_000)
+  it('is nothing with a VPN that only carries what is sent from its own address', async () => {
+    net.vpnUp()
+    sh(`ip rule add from ${VPN_ADDRESS} table 100; ip route replace default via ${VPN_DNS} dev vpn0 table 100`)
+    net.routeHome() // Everything else.
+    try {
+      await start()
+      await vi.waitFor(() => expect(connection.status().blocked).toBe(false), 5000)
+      await answered(open())
+      expect(await net.atHome()).toEqual([])
+    } finally {
+      sh(`ip rule del from ${VPN_ADDRESS}`)
+    }
+  }, 15_000)
+  it('is no new connection right after the route changes, while the VPN keeps its address', async () => {
     await startWithVpn()
     net.routeHome()
-    await vi.waitFor(() => expect(connection.status().blocked).toBe(true), 5000)
-    await net.atHome()
-    const refused = open()
-    await vi.waitFor(() => expect(refused.text()).toContain('503'))
+    const next = open()
+    await vi.waitFor(() => expect(next.text()).toMatch(/50[23]/), 1000)
+    await vi.waitFor(() => expect(connection.status().blocked).toBe(true), 1000) // At once, not at the next regular check.
     expect(await net.atHome()).toEqual([])
+    net.routeViaVpn()
+    await vi.waitFor(() => expect(connection.status().blocked).toBe(false), 1000)
+    await answered(open())
   }, 15_000)
 })
 
 /**
- * Gaps that exist today. Each test says exactly what gets out, so it fails once that changes.
- * After closing a gap, expect [] instead and move the test up.
+ * What cannot be avoided without administrator rights: the system answers what still arrives through the VPN.
+ * The test says how much that is, so that it does not grow unnoticed.
  */
-describe('known leaks to the home network', () => {
-  it('for up to three seconds after the route changes while the VPN keeps its address: which servers', async () => {
-    await startWithVpn()
-    const transfer = open()
-    await answered(transfer)
-    net.routeHome()
-    await wait(300)
-    expect(await net.atHome()).toEqual(['tcp 1.1.1.1:443']) // From the transfer that was running.
-    transfer.socket.destroy()
-    open('i.ytimg.com')
-    await wait(300)
-    const seen = await net.atHome()
-    expect(seen).toContain('tcp 2.2.2.2:443') // A new connection.
-    expect(seen.join()).not.toContain('home address') // So the servers never learn it, and nothing can be loaded this way.
-    expect(connection.status().blocked).toBe(false)
-  }, 15_000)
-  it('after such a change was noticed: the system still says goodbye to the server, without any data', async () => {
+describe('the one known leak to the home network', () => {
+  it('is a few empty packets of running transfers, when the route changes while the VPN stays up', async () => {
     await startWithVpn()
     await answered(open())
     net.routeHome()
-    await vi.waitFor(() => expect(connection.status().blocked).toBe(true), 5000)
-    await net.atHome()
-    await wait(2000)
-    expect(await net.atHome()).toEqual(['tcp 1.1.1.1:443'])
-  }, 15_000)
-  it('with a DNS server outside the VPN: the names of the sites', async () => {
-    net.useDns(HOME_DNS)
-    await startWithVpn()
-    open()
-    await wait(500)
-    expect(await net.atHome()).toEqual([`udp ${HOME_DNS}:53`])
-  }, 15_000)
-  it('with addresses that you excluded from the VPN: connections to those, unnoticed', async () => {
-    await startWithVpn()
-    sh('ip route replace 2.2.2.2 dev home0')
-    await answered(open()) // Everything else still goes through the VPN.
-    expect(await net.atHome()).toEqual([])
-    open('i.ytimg.com')
-    await wait(500)
-    expect(await net.atHome()).toEqual(['tcp 2.2.2.2:443'])
-    expect(connection.status().blocked).toBe(false)
+    await vi.waitFor(() => expect(connection.status().blocked).toBe(true), 1000)
+    await wait(3000)
+    const { found, packets } = await net.recorded()
+    expect(found.filter((line) => line !== 'tcp 1.1.1.1:443')).toEqual([]) // No data, and never the home address.
+    expect(packets).toBeLessThanOrEqual(15)
   }, 15_000)
 })

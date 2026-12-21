@@ -48,9 +48,10 @@
 - [x] Middle-click a page in the side bar or a video to open it in another window, without downloading
 - [x] A channel setting that never downloads anything from it automatically
 - [x] Channel pictures say what is downloaded from them automatically
+- [x] VPN mode: site names are looked up through the VPN, changed routes are noticed at once, and addresses outside the VPN are refused
 
 Ideas for later and features on hold are in `IDEAS.md`.
 
 ## Still to test
-- VPN mode with a real VPN
+- Disconnecting a real VPN during a download (connected, it works and nothing bypasses it)
 - Proxy mode with a real proxy

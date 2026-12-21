@@ -1,12 +1,9 @@
-import { execFile } from 'node:child_process'
 import { connect } from 'node:net'
 import { networkInterfaces } from 'node:os'
-import { promisify } from 'node:util'
 import { parseHostPort, parseProxyUrl, type Settings } from '../../shared/settings'
 import type { NetworkInterface } from '../../shared/types'
 import { socksGreeting, type Route } from './tunnel'
-
-const run = promisify(execFile)
+import { deviceFor } from './vpn'
 
 /** Why the connection cannot be used, in words for the user. */
 export class DownError extends Error {}
@@ -73,11 +70,10 @@ async function vpnRoute(name: string): Promise<Route> {
   // Having an address is not enough: traffic must really be routed through the VPN.
   let device: string | undefined
   try {
-    const { stdout } = await run('ip', ['-j', '-4', 'route', 'get', '1.1.1.1', 'from', address], { timeout: 4000 })
-    device = (JSON.parse(stdout) as { dev?: string }[])[0]?.dev
+    device = await deviceFor('1.1.1.1', address)
   } catch {
     throw new DownError(`The VPN (${name}) has no route to the internet.`)
   }
   if (device !== name) throw new DownError(`Internet traffic is not going through ${name}, but through ${device ?? 'nothing'}.`)
-  return { kind: 'bind', address }
+  return { kind: 'bind', address, device }
 }

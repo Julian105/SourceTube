@@ -58,11 +58,13 @@ try {
   // In VPN mode, the gateway's connections are fine: they were tied to the address of the VPN first. Anything else went around the gateway,
   // even if the VPN happened to carry it. Name lookups go to the system's DNS server, so those must be routed through the VPN.
   // Connecting a UDP socket alone sends nothing: Electron does it to see whether IPv6 is available.
+  // But where it was connected to is needed later, because sending on it does not name the address again.
   const isLocal = (address) => /^(127\.|::1$|::ffff:127\.)/.test(address)
   const local = new Map()
   const leaks = new Set()
   const tied = new Set()
   const throughVpn = new Set()
+  const udpTo = new Map()
   const lookups = new Set()
   const isLookup = (address) => {
     if (!vpn) return false
@@ -74,8 +76,13 @@ try {
     if (!call) continue
     const [, process, name, fd, kind, ends] = call
     const named = /inet_addr\("([^"]+)"\)|inet_pton\(AF_INET6, "([^"]+)"/.exec(line)
-    const address = named?.[1] ?? named?.[2] ?? /->\[?(.*?)\]?:\d+$/.exec(ends)?.[1]
-    if (!address || (name === 'connect' && kind === 'UDP')) continue
+    if (name === 'connect' && kind === 'UDP') {
+      if (named) udpTo.set(process + fd, { address: named[1] ?? named[2], lookup: /htons\(53\)/.test(line) })
+      continue
+    }
+    const connected = kind === 'UDP' && name !== 'bind' && !named ? udpTo.get(process + fd) : undefined
+    const address = named?.[1] ?? named?.[2] ?? connected?.address ?? /->\[?(.*?)\]?:\d+$/.exec(ends)?.[1]
+    if (!address) continue
     if (name === 'bind') {
       if (address === vpnAddress) tied.add(process + fd)
       else tied.delete(process + fd)
@@ -87,7 +94,7 @@ try {
         const port = /port=htons\((\d+)\)/.exec(line)?.[1]
         local.set(port, (local.get(port) ?? 0) + 1)
       }
-    } else if (!(kind === 'TCP' && name !== 'connect' && throughVpn.has(address)) && !(kind === 'UDP' && /:53\b|htons\(53\)/.test(line) && isLookup(address)))
+    } else if (!(kind === 'TCP' && name !== 'connect' && throughVpn.has(address)) && !(kind === 'UDP' && (connected?.lookup || /:53\b|htons\(53\)/.test(line)) && isLookup(address)))
       leaks.add(`${kind} ${address}`)
   }
   if (vpn && !throughVpn.size) throw new Error('Nothing went through the VPN, so this run proves nothing.')

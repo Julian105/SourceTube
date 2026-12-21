@@ -4,6 +4,7 @@ import type { ConnectionStatus, PublicAddress } from '../../shared/types'
 import { BlockedError, Gateway } from './gateway'
 import { findRoute, interfaceAddress } from './health'
 import type { Route } from './tunnel'
+import { watchRoutes } from './vpn'
 
 const CHECK_EVERY = 3000
 
@@ -19,6 +20,9 @@ export class Connection {
   private current: ConnectionStatus
   private timer: NodeJS.Timeout | null = null
   private run = 0
+  private checking = false
+  private again = false
+  private stopWatching: (() => void) | null = null
 
   /** onChange's second argument: existing connections were cut. */
   constructor(settings: Settings, private onChange: (status: ConnectionStatus, cut: boolean) => void) {
@@ -73,12 +77,27 @@ export class Connection {
   stop(): void {
     this.run++
     if (this.timer) clearTimeout(this.timer)
+    this.stopWatching?.()
     this.gateway.close()
+  }
+
+  /** For a VPN, the regular checks are only a safety net: changes on this machine are noticed at once. */
+  private watch(): void {
+    if (this.settings.connection !== 'vpn') {
+      this.stopWatching?.()
+      this.stopWatching = null
+    } else this.stopWatching ??= watchRoutes(() => {
+      if (this.checking) this.again = true // Changes come in bursts.
+      else void this.check()
+    }, () => (this.stopWatching = null))
   }
 
   private async check(): Promise<void> {
     const run = ++this.run
     if (this.timer) clearTimeout(this.timer)
+    this.checking = true
+    this.again = false
+    this.watch()
     const { settings } = this
     let route: Route | null = null
     let message: string | null = null
@@ -88,6 +107,7 @@ export class Connection {
       message = (error as Error).message
     }
     if (run !== this.run) return // Settings changed meanwhile.
+    this.checking = false
 
     const up = route !== null
     if (!route && !settings.blockIfDown) route = { kind: 'direct' }
@@ -95,7 +115,7 @@ export class Connection {
     this.route = route
     if (cut) this.gateway.closeAll()
     this.set({ mode: settings.connection, up, blocked: !route, message }, cut)
-    if (settings.connection !== 'direct') this.timer = setTimeout(() => void this.check(), CHECK_EVERY)
+    if (settings.connection !== 'direct') this.timer = setTimeout(() => void this.check(), this.again ? 0 : CHECK_EVERY)
   }
 
   private set(status: ConnectionStatus, cut: boolean): void {

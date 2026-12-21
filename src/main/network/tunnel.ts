@@ -1,21 +1,24 @@
 import { once } from 'node:events'
 import { connect as tcp, type Socket, type TcpNetConnectOpts } from 'node:net'
+import { goesThrough, lookUp } from './vpn'
 
 const TIMEOUT = 30_000
+/** For one address of a site that has several. */
+const TIMEOUT_PER_ADDRESS = 8000
 
 /** The way out of the machine for one connection. */
 export type Route =
   | { kind: 'direct'; family?: 4 | 6 }
-  /** Leave from this local address, which belongs to the VPN. */
-  | { kind: 'bind'; address: string }
+  /** Leave from this local address, which belongs to the VPN, and only through its network device. */
+  | { kind: 'bind'; address: string; device: string }
   | { kind: 'socks'; host: string; port: number; user?: string; password?: string }
   | { kind: 'http'; host: string; port: number; user?: string; password?: string }
 
-/** Opens a connection to host:port along the route. Host names are only looked up here for direct and bind. */
+/** Opens a connection to host:port along the route. Host names are only looked up on this machine for direct and bind. */
 export async function openTunnel(route: Route, host: string, port: number, signal: AbortSignal): Promise<Socket> {
   const limit = AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT)])
   if (route.kind === 'direct') return dial({ host, port, family: route.family }, limit)
-  if (route.kind === 'bind') return dial({ host, port, family: 4, localAddress: route.address }, limit)
+  if (route.kind === 'bind') return throughVpn(route, host, port, limit)
   const socket = await dial({ host: route.host, port: route.port }, limit)
   try {
     await (route.kind === 'socks' ? socksHandshake : httpHandshake)(socket, route, host, port, limit)
@@ -24,6 +27,23 @@ export async function openTunnel(route: Route, host: string, port: number, signa
     socket.destroy()
     throw error
   }
+}
+
+async function throughVpn({ address, device }: Extract<Route, { kind: 'bind' }>, host: string, port: number, signal: AbortSignal): Promise<Socket> {
+  let problem: unknown = new Error(`${host} has no address.`)
+  for (const ip of (await lookUp(host, device, address, signal)).slice(0, 3)) {
+    signal.throwIfAborted()
+    if (!(await goesThrough(device, ip, address))) {
+      problem = new Error(`${host} would not be reached through the VPN.`)
+      continue
+    }
+    try {
+      return await dial({ host: ip, port, localAddress: address }, AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_PER_ADDRESS)]))
+    } catch (error) {
+      problem = error
+    }
+  }
+  throw problem
 }
 
 async function dial(options: TcpNetConnectOpts, signal: AbortSignal): Promise<Socket> {

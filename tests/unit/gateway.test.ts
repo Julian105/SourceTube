@@ -108,6 +108,18 @@ describe('gateway', () => {
     expect(c.text()).toContain('503')
     expect(reached).toBe(false)
   })
+  it('cuts without a goodbye, which the system would repeat over whatever network is left', async () => {
+    const ends: string[] = []
+    const target = await listen((socket) => socket.on('end', () => ends.push('goodbye')).on('error', (error: NodeJS.ErrnoException) => ends.push(error.code!))
+      .on('data', (data) => socket.write(data)))
+    const { gateway: g, port } = await gateway(() => ({ kind: 'direct' }))
+    const open = client(port, `127.0.0.1:${target}`)
+    await open.until('hello')
+    g.closeAll()
+    await open.closed
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(ends).toEqual(['ECONNRESET'])
+  })
   it('cuts open connections, and ones still being set up', async () => {
     const target = await echo()
     const silent = await listen(() => {}) // Accepts, but never answers the SOCKS greeting.
