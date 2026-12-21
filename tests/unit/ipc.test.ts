@@ -18,6 +18,10 @@ vi.mock('electron', () => ({
   shell: { openPath: electron.openPath, showItemInFolder: electron.showItemInFolder },
   dialog: {}, BrowserWindow: class {}
 }))
+const opened = vi.hoisted(() => [] as unknown[])
+vi.mock('../../src/main/window', async (original) => ({
+  ...await original<typeof import('../../src/main/window')>(), newWindow: (show?: unknown) => void opened.push(show ?? 'nothing')
+}))
 
 const ID = 'jNQXAC9IVRw'
 const CHANNEL = `UC${'a'.repeat(22)}`
@@ -90,6 +94,18 @@ describe('requests from the interface', () => {
   it('refuses to start a download without a valid ID', async () => {
     for (const video of [null, undefined, {}, { id: '--exec' }]) await expect(call('startDownload', video)).rejects.toThrow('not a valid video ID')
     expect(reached).toEqual([])
+  })
+  it('opens another window only for pages that exist and real videos, and passes on nothing else', async () => {
+    opened.length = 0
+    await call('newWindow')
+    await call('newWindow', 'library')
+    await call('newWindow', { id: ID, title: 'T', thumbnail: 'https://evil.example/x.jpg', extra: '<script>' })
+    await expect(call('newWindow', 'nowhere')).rejects.toThrow('does not exist')
+    await expect(call('newWindow', { id: 'bad' })).rejects.toThrow('not a valid video')
+    await expect(call('newWindow', 5)).rejects.toThrow('not a valid video')
+    expect(opened).toEqual(['nothing', 'library', {
+      id: ID, title: 'T', channel: '', channelId: '', duration: null, viewCount: null, live: false, thumbnail: `https://i.ytimg.com/vi/${ID}/mqdefault.jpg`
+    }])
   })
   it('keeps numbers within limits', async () => {
     await call('search', ` ${'x'.repeat(400)} `, 99)

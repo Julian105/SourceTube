@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { dialog, ipcMain, shell, type Session } from 'electron'
-import type { Methods } from '../shared/api'
+import { MENU_PAGES, type Methods } from '../shared/api'
 import { cleanSettings, downloadOptions } from '../shared/settings'
 import { isChannelId, isChannelRef } from '../shared/channel'
 import { CHANNEL_TABS, LATEST_COUNTS, type LibraryVideo } from '../shared/types'
@@ -10,7 +10,7 @@ import type { Database } from './db'
 import type { AutoDownload } from './autoDownload'
 import type { ChannelPictures } from './channelPictures'
 import { cleanChannelOptions } from './channelStore'
-import { exportBackup, importBackup } from './backup'
+import { cleanVideo, exportBackup, importBackup } from './backup'
 import { readChapters } from './chapters'
 import type { Comments } from './comments'
 import { checkFolder } from './folder'
@@ -25,7 +25,7 @@ import { readSubtitles } from './subtitles'
 import type { Subscriptions } from './subscriptions'
 import { checkTools } from './tools'
 import { isToken } from './webClient'
-import { createWindow, currentWindow, send } from './window'
+import { currentWindow, newWindow, send } from './window'
 import type { Ytdlp } from './ytdlp'
 
 interface Services {
@@ -192,7 +192,16 @@ export function registerIpc({ db, library, queue, subscriptions, autoDownload, p
     resumeDownload: async (id) => queue.resume(requireId(id)),
     cancelDownload: (id) => queue.cancel(requireId(id)),
 
-    newWindow: async () => void createWindow(),
+    newWindow: async (show) => {
+      if (show === undefined || show === null) return newWindow()
+      if (typeof show === 'string') {
+        if (!MENU_PAGES.includes(show)) throw new Error('That page does not exist.')
+        return newWindow(show)
+      }
+      const video = cleanVideo(show)
+      if (!video) throw new Error('That is not a valid video ID.')
+      newWindow(video)
+    },
 
     getSettings: async () => db.settings(),
     setSettings: async (patch) => {

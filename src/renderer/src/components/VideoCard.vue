@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import type { VideoSummary } from '../../../shared/types'
 import { ago, bytes, duration, views } from '../format'
 import { deletion } from '../deletion'
-import { channelById, menu, openVideo, starting, store } from '../store'
+import { channelById, menu, openElsewhere, openVideo, starting, store } from '../store'
 import { useVideo } from '../useVideo'
 import { pictureFor } from '../videoSize'
 import ChannelLink from './ChannelLink.vue'
@@ -44,7 +44,7 @@ const deleting = computed(() => saved.value && store.settings && deletion(
 
 <template>
   <!-- A click anywhere opens the video; the button inside makes that work from the keyboard too. -->
-  <div class="card" @click="openVideo(video)" @contextmenu.prevent="menu.open = { video, x: $event.clientX, y: $event.clientY }">
+  <div class="card" @click="openVideo(video)" @auxclick="openElsewhere($event, video)" @contextmenu.prevent="menu.open = { video, x: $event.clientX, y: $event.clientY }">
     <button class="open">
       <span class="thumb">
         <img :src="pictureFor(video.thumbnail, store.settings?.videoSize ?? 220)" alt="" loading="lazy" />

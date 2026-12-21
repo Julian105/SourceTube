@@ -34,7 +34,10 @@ export async function init(): Promise<void> {
     void refreshLibrary() // Says which videos came from the feed.
   })
   window.api.on('settings', (settings) => void applySettings(settings))
-  window.api.on('show', (video) => go(video ? { name: 'video', video } : { name: 'subscriptions' }))
+  // Only shown, never downloaded: you did not click it here.
+  window.api.on('show', (shown) => go(
+    typeof shown === 'string' ? { name: shown } : shown ? { name: 'video', video: shown } : { name: 'subscriptions' }
+  ))
   listenForBackAndForward(window)
   // Notices files that were moved or deleted outside the app.
   window.addEventListener('focus', () => void refreshLibrary())

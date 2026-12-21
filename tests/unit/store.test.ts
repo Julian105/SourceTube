@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, reactive } from 'vue'
-import { chooseGroup, download, downloadAll, downloadFromList, feedLimit, go, groupNames, init, nav, openVideo, refreshSubscriptions, saveSettings, showMoreFeed, starting, store, subs, updateChannel } from '../../src/renderer/src/store'
+import { openElsewhere, chooseGroup, download, downloadAll, downloadFromList, feedLimit, go, groupNames, init, nav, openVideo, refreshSubscriptions, saveSettings, showMoreFeed, starting, store, subs, updateChannel } from '../../src/renderer/src/store'
 import { useVideo } from '../../src/renderer/src/useVideo'
 
 let calls: [string, ...unknown[]][]
@@ -149,6 +149,30 @@ describe('interface data', () => {
     expect(nav.page).toEqual({ name: 'video', video: { id: 'a' } })
     events.show!(null)
     expect(nav.page).toEqual({ name: 'subscriptions' })
+    expect(calls.map(([name]) => name)).not.toContain('startDownload')
+  })
+  it('opens pages and videos in another window on a middle click, without downloading them there', async () => {
+    await init()
+    store.settings = { downloadOnOpen: true } as never
+    const click = (button: number) => {
+      const event = { button, prevented: false, preventDefault() { this.prevented = true }, stopPropagation() {} }
+      return event as unknown as MouseEvent & { prevented: boolean }
+    }
+    const video = reactive({ id: 'a', title: 'T' })
+    calls = []
+    openElsewhere(click(0), 'library')
+    openElsewhere(click(2), video as never)
+    expect(calls).toEqual([])
+    const middle = click(1)
+    openElsewhere(middle, 'library')
+    openElsewhere(click(1), video as never)
+    expect(middle.prevented).toBe(true)
+    expect(calls).toEqual([['newWindow', 'library'], ['newWindow', { id: 'a', title: 'T' }]])
+    expect(nav.page).toEqual({ name: 'search' }) // This window stays where it was.
+    events.show!('library') // What the new window then hears.
+    expect(nav.page).toEqual({ name: 'library' })
+    events.show!({ id: 'a' })
+    expect(nav.page).toEqual({ name: 'video', video: { id: 'a' } })
     expect(calls.map(([name]) => name)).not.toContain('startDownload')
   })
   it('knows whether a video is saved, downloading or neither', () => {

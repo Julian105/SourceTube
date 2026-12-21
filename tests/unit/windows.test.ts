@@ -75,6 +75,17 @@ describe('windows', () => {
     expect(FakeWindow.all).toHaveLength(1)
     expect(window.sent.at(-1)).toEqual(['event:show', null])
   })
+  it('can always open another one, which shows a page or video once it is ready', () => {
+    windows.createWindow()
+    windows.newWindow('library')
+    windows.newWindow()
+    const [, second, third] = FakeWindow.all as [FakeWindow, FakeWindow, FakeWindow]
+    expect(FakeWindow.all).toHaveLength(3)
+    expect(second.sent).toEqual([])
+    second.loaded()
+    third.loaded()
+    expect([FakeWindow.all[0]!.sent, second.sent, third.sent]).toEqual([[], [['event:show', 'library']], []])
+  })
   it('know whether you are looking at any of them', () => {
     expect(windows.isFocused()).toBe(false)
     windows.createWindow()

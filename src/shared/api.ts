@@ -87,7 +87,8 @@ export interface Methods {
   /** Removes it from the queue, along with its partial files. */
   cancelDownload(id: string): Promise<void>
 
-  newWindow(): Promise<void>
+  /** Opens another window, showing this video or page. */
+  newWindow(show?: Shown): Promise<void>
 
   getSettings(): Promise<Settings>
   setSettings(patch: Partial<Settings>): Promise<Settings>
@@ -131,9 +132,15 @@ export interface Events {
   playlists: null
   /** Changed, perhaps in another window. */
   settings: Settings
-  /** A notification was clicked. null: show the subscriptions. */
-  show: VideoSummary | null
+  /** A notification was clicked, or the window was opened for this. null: show the subscriptions. */
+  show: Shown | null
 }
+
+/** The pages in the side bar. */
+export const MENU_PAGES = ['subscriptions', 'search', 'downloads', 'library', 'playlists', 'history', 'settings'] as const
+export type MenuPage = (typeof MENU_PAGES)[number]
+/** What a window can be asked to show. */
+export type Shown = VideoSummary | MenuPage
 
 export interface Api extends Methods {
   on<K extends keyof Events>(event: K, callback: (data: Events[K]) => void): void

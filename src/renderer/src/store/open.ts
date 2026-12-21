@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 import type { DownloadOptions } from '../../../shared/settings'
+import type { Shown } from '../../../shared/api'
 import type { VideoSummary } from '../../../shared/types'
 import { go } from './navigation'
 import { downloadById, libraryById, plain, store } from './state'
@@ -35,6 +36,14 @@ export async function downloadFromList(video: VideoSummary): Promise<void> {
   } finally {
     starting.delete(video.id)
   }
+}
+
+/** A click with the middle mouse button opens this in another window, where nothing starts downloading by itself. */
+export function openElsewhere(event: MouseEvent, show: Shown): void {
+  if (event.button !== 1) return
+  event.preventDefault()
+  event.stopPropagation()
+  void window.api.newWindow(plain(show))
 }
 
 /** For clicks on a video. Depending on the settings, this also downloads it. */

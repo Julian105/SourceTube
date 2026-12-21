@@ -30,7 +30,8 @@ type Json = Record<string, any>
 const items = (value: unknown): Json[] => (Array.isArray(value) ? value.filter((item) => item && typeof item === 'object') : [])
 const number = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
 
-function video(value: Json | undefined): VideoSummary | null {
+/** Only the parts of a video that are known to be safe. */
+export function cleanVideo(value: Json | undefined): VideoSummary | null {
   if (!isVideoId(value?.id)) return null
   return {
     id: value.id, title: String(value.title ?? ''), channel: String(value.channel ?? ''), channelId: isChannelId(value.channelId) ? value.channelId : '',
@@ -63,14 +64,14 @@ export function importBackup(db: Database, text: string, now = Date.now()): Back
       if (!known && !name) continue
       const id = known?.id ?? db.playlists.create(name)
       for (const entry of items(list.videos)) {
-        const found = video(entry)
+        const found = cleanVideo(entry)
         if (found) db.playlists.add(id, found)
       }
       result.playlists++
     }
     const seen = new Map(db.history(-1).map((entry) => [entry.video.id, entry.watchedAt]))
     for (const entry of items(history)) {
-      const found = video(entry.video)
+      const found = cleanVideo(entry.video)
       const [position, watchedAt] = [number(entry.position), number(entry.watchedAt)]
       if (!found || position === null || watchedAt === null || watchedAt <= (seen.get(found.id) ?? -1)) continue
       db.saveHistory({ video: found, position, watched: entry.watched === true, watchedAt })

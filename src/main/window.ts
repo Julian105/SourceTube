@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { BrowserWindow, Notification } from 'electron'
-import type { Events } from '../shared/api'
+import type { Events, Shown } from '../shared/api'
 import type { VideoSummary } from '../shared/types'
 
 /** Open windows, the one used last at the end. */
@@ -19,7 +19,16 @@ export function openWindow(show?: VideoSummary | null): void {
   if (window.isMinimized()) window.restore()
   window.show()
   window.focus()
-  if (show === undefined) return
+  if (show !== undefined) showIn(window, show)
+}
+
+/** Always a new window, which shows this once it is ready. */
+export function newWindow(show?: Shown): void {
+  const window = createWindow()
+  if (show !== undefined) showIn(window, show)
+}
+
+function showIn(window: BrowserWindow, show: Shown | null): void {
   const tell = (): void => window.webContents.send('event:show', show)
   if (window.webContents.isLoading()) window.webContents.once('did-finish-load', tell)
   else tell()
