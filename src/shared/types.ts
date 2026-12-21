@@ -250,6 +250,8 @@ export interface ChannelOptions {
   groups: string[]
   /** Delete older automatic downloads once watched. 0: keep all. */
   keepNewest: number
+  /** Nothing of it is downloaded unless you ask for it yourself: not by itself, nor among the newest of the feed, nor on opening. */
+  neverDownload: boolean
 }
 
 export interface Subscription extends ChannelOptions {

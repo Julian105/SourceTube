@@ -46,6 +46,7 @@
 - [x] "Show more" only loads new comments, and replies load for one comment at a time; yt-dlp takes over if that fails
 - [x] Upload date in search results, on channel pages and in playlists
 - [x] Middle-click a page in the side bar or a video to open it in another window, without downloading
+- [x] A channel setting that never downloads anything from it automatically
 
 Ideas for later and features on hold are in `IDEAS.md`.
 

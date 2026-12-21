@@ -306,6 +306,19 @@ describe('stored channels', () => {
     expect(store.feed('videos', 1)[0]).toMatchObject({ title: 'Better title', viewCount: 99 })
     expect(store.candidates()).toEqual([])
   })
+  it('can be kept from downloading anything, which also switches automatic download off', () => {
+    store.add(A, 'A')
+    expect(store.get(A)!.neverDownload).toBe(false) // Also for channels saved before this existed.
+    store.update(A, { auto: true }, 1)
+    store.saveFeed(A, 'A', [item('x', 5)])
+    expect(store.candidates()).toHaveLength(1)
+    store.update(A, cleanChannelOptions({ neverDownload: 'yes' }))
+    expect(store.get(A)!.neverDownload).toBe(false)
+    store.update(A, cleanChannelOptions({ neverDownload: true }))
+    expect(store.get(A)).toMatchObject({ neverDownload: true, auto: false })
+    store.update(A, { auto: true })
+    expect([store.get(A)!.auto, store.candidates()]).toEqual([false, []])
+  })
   it('show an error until the next success', () => {
     store.add(A, 'A')
     store.setError(A, 'broken')

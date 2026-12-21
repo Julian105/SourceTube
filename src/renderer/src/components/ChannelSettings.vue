@@ -34,10 +34,18 @@ const minutes = (event: Event): number => Math.max(0, Math.round((event.target a
       </span>
     </label>
     <label class="check">
+      <input type="checkbox" :checked="channel.neverDownload" @change="save({ neverDownload: checked($event) })" />
+      Never download anything automatically
+    </label>
+    <p v-if="channel.neverDownload" class="meta">
+      Not its new videos, not when they are among the newest of your feed, and not when you open one.
+      The download button still works.
+    </p>
+    <label v-else class="check">
       <input type="checkbox" :checked="channel.auto" @change="save({ auto: checked($event) })" />
       Download new videos automatically
     </label>
-    <template v-if="channel.auto">
+    <template v-if="channel.auto && !channel.neverDownload">
       <p class="meta">Applies to videos published after you switched this on. SourceTube must be open.</p>
       <label class="field">
         <span class="label">Quality</span>

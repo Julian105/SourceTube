@@ -4,6 +4,7 @@ import type { Shown } from '../../../shared/api'
 import type { VideoSummary } from '../../../shared/types'
 import { go } from './navigation'
 import { downloadById, libraryById, plain, store } from './state'
+import { channelById } from './subscriptions'
 
 /** Videos that were clicked and are being looked up, after which their download starts. */
 export const starting = reactive(new Set<string>())
@@ -51,7 +52,8 @@ export async function openVideo(video: VideoSummary): Promise<void> {
   const { id } = video
   go({ name: 'video', video: plain(video) })
   // A file that has gone may be on a drive that is not connected, so that is left to you.
-  if (!store.settings?.downloadOnOpen || video.live || starting.has(id) || libraryById.value.has(id) || downloadById.value.has(id)) return
+  const never = channelById.value.get(video.channelId ?? '')?.neverDownload
+  if (!store.settings?.downloadOnOpen || never || video.live || starting.has(id) || libraryById.value.has(id) || downloadById.value.has(id)) return
   starting.add(id)
   try {
     const details = await window.api.details(id) // Lists do not always say what is a live stream.

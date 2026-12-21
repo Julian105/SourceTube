@@ -254,6 +254,16 @@ describe('downloading on click', () => {
     expect(calls.map(([name, id]) => [name, id])).toEqual([['details', 'a']]) // No need to look up the second one.
     expect(started()).toEqual([])
   })
+  it('does not download from a channel that is never downloaded from', async () => {
+    store.settings = { downloadOnOpen: true } as never
+    subs.channels = [{ id: 'UC1', neverDownload: true }, { id: 'UC2', neverDownload: false }] as never
+    await openVideo({ id: 'a', channelId: 'UC1', live: false } as never)
+    expect(nav.page.name).toBe('video')
+    expect(calls).toEqual([])
+    answers.details = { id: 'b', live: false }
+    await openVideo({ id: 'b', channelId: 'UC2', live: false } as never)
+    expect(started()).toEqual([answers.details])
+  })
   it('leaves videos alone that are saved, in the queue, or whose file has gone', async () => {
     store.settings = { downloadOnOpen: true } as never
     store.library = [{ id: 'saved', missing: false }, { id: 'gone', missing: true }] as never

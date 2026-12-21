@@ -5,7 +5,7 @@ import { thumbnailUrl } from '../shared/videoId'
 
 const KEEP_PER_CHANNEL = 100
 
-const DEFAULTS: ChannelOptions = { auto: false, quality: null, videoFormat: null, skipShorts: true, maxMinutes: 0, keepNewest: 0, groups: [] }
+const DEFAULTS: ChannelOptions = { auto: false, quality: null, videoFormat: null, skipShorts: true, maxMinutes: 0, keepNewest: 0, groups: [], neverDownload: false }
 
 const VALID: Record<keyof ChannelOptions, (value: unknown) => boolean> = {
   auto: (v) => typeof v === 'boolean',
@@ -14,7 +14,8 @@ const VALID: Record<keyof ChannelOptions, (value: unknown) => boolean> = {
   skipShorts: (v) => typeof v === 'boolean',
   maxMinutes: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 100_000,
   keepNewest: (v) => v === 0 || LATEST_COUNTS.includes(v as never),
-  groups: Array.isArray
+  groups: Array.isArray,
+  neverDownload: (v) => typeof v === 'boolean'
 }
 
 const MAX_GROUPS = 10
@@ -30,7 +31,10 @@ export function cleanChannelOptions(input: unknown): Partial<ChannelOptions> {
 /** 'feed': downloaded for being among the newest of the whole feed, so it may be deleted once it no longer is. */
 export type Decision = 'queued' | 'skipped' | 'feed'
 
-const NEWEST = 'SELECT id FROM feed WHERE short = 0 ORDER BY published DESC, id LIMIT ?'
+/** Channels that are never downloaded from take no places among the newest. */
+const NEWEST = `SELECT feed.id FROM feed JOIN channels ON channels.id = feed.channelId
+  WHERE feed.short = 0 AND NOT ifnull(json_extract(channels.options, '$.neverDownload'), 0)
+  ORDER BY feed.published DESC, feed.id LIMIT ?`
 
 export interface Candidate {
   video: FeedVideo
@@ -66,9 +70,10 @@ export class ChannelStore {
   update(id: string, patch: Partial<ChannelOptions>, now = Date.now()): void {
     const current = this.get(id)
     if (!current) return
-    const { auto, quality, videoFormat, skipShorts, maxMinutes, keepNewest, groups } = { ...current, ...patch }
+    const { quality, videoFormat, skipShorts, maxMinutes, keepNewest, groups, neverDownload } = { ...current, ...patch }
+    const auto = !neverDownload && ({ ...current, ...patch }).auto // "Never" wins.
     this.db.prepare('UPDATE channels SET options = ? WHERE id = ?')
-      .run(JSON.stringify({ auto, quality, videoFormat, skipShorts, maxMinutes, keepNewest, groups }), id)
+      .run(JSON.stringify({ auto, quality, videoFormat, skipShorts, maxMinutes, keepNewest, groups, neverDownload }), id)
     // Only videos published from now on, never the whole back catalogue.
     if (auto && !current.auto) this.db.prepare('UPDATE channels SET autoSince = ? WHERE id = ?').run(now, id)
   }

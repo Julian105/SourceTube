@@ -389,6 +389,15 @@ describe('automatic downloads', () => {
       store.saveFeed(A, 'A', [item('7', 7)])
       expect(await drain()).toEqual(['7'])
     })
+    it('takes nothing from a channel that is never downloaded from, and gives its places to others', async () => {
+      store.saveFeed(A, 'A', [1, 2, 3, 4, 5].map((day) => item(String(day), day)))
+      store.update(B, { auto: true, neverDownload: true }, 0)
+      store.saveFeed(B, 'B', [other('b6', 6), other('b7', 7)])
+      expect(store.list().find((channel) => channel.id === B)).toMatchObject({ auto: false, neverDownload: true })
+      expect((await drain()).sort()).toEqual(['1', '2', '3', '4', '5'])
+      store.update(B, { neverDownload: false, auto: true }, 0)
+      expect((await drain()).sort()).toEqual(['b6', 'b7'])
+    })
     it('leaves a channel with its own automatic download to the rules of that channel', async () => {
       store.update(A, { auto: true, maxMinutes: 10, quality: '480' }, 3)
       store.update(B, { quality: '1080' })
