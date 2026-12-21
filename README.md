@@ -30,7 +30,8 @@ Needs Node.js 22 or newer, only for building.
 - `npm run test:posts`: the same for community posts
 - `npm run test:files`: the same for file names, subtitles and formats
 - `npm run test:package`: installs the AppImage into a throwaway home folder and starts it
-- `npm run test:vpn`: cuts a pretend VPN in an isolated network (no root needed)
+- `npm run test:vpn`: cuts a pretend VPN in an isolated network and records what the home network gets to see, known leaks included (no root needed)
+- `npm run test:vpn-app`: records all connections in VPN mode and fails if any bypass the gateway (needs `strace` and a connected VPN)
 - `npm run test:tor`: records all connections in Tor mode and fails if any bypass Tor (needs `strace` and Tor)
 
 ## Where things are
