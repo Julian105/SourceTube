@@ -90,7 +90,7 @@ describe('queue', () => {
       await tick()
       queue = makeQueue()
       expect(queue.due()).toEqual([])
-      expect(queue.due(later)).toEqual(['a'])
+      expect(queue.due(later)).toMatchObject([{ id: 'a' }])
       queue.retry('a')
       expect(statuses(queue)).toEqual(['a:downloading'])
     }
@@ -100,7 +100,21 @@ describe('queue', () => {
     queue.resume('a') // By hand: starts counting again.
     jobs.get('a')!.fail('Could not reach YouTube.')
     await tick()
-    expect(queue.due(later)).toEqual(['a'])
+    expect(queue.due(later)).toMatchObject([{ id: 'a' }])
+  })
+  it('can give up on retrying, but you can still try it yourself', async () => {
+    const later = Date.now() + 31 * 60_000
+    const queue = makeQueue()
+    queue.add(video('a'), options, true)
+    queue.giveUp('a')
+    expect(statuses(queue)).toEqual(['a:downloading']) // Only for failed ones.
+    jobs.get('a')!.fail('Could not reach YouTube.')
+    await tick()
+    queue.giveUp('a')
+    expect(queue.list()[0]).toMatchObject({ status: 'error', error: 'Could not reach YouTube.', retryAt: null })
+    expect([queue.due(later), makeQueue().due(later)]).toEqual([[], []])
+    queue.resume('a')
+    expect(statuses(queue)).toEqual(['a:downloading'])
   })
   it('does not retry private videos, or downloads you started yourself', async () => {
     const queue = makeQueue()

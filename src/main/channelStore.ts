@@ -32,7 +32,7 @@ export function cleanChannelOptions(input: unknown): Partial<ChannelOptions> {
 export type Decision = 'queued' | 'skipped' | 'feed'
 
 /** Channels that are never downloaded from take no places among the newest. */
-const NEWEST = `SELECT feed.id FROM feed JOIN channels ON channels.id = feed.channelId
+const NEWEST = `SELECT feed.id, feed.published FROM feed JOIN channels ON channels.id = feed.channelId
   WHERE feed.short = 0 AND NOT ifnull(json_extract(channels.options, '$.neverDownload'), 0)
   ORDER BY feed.published DESC, feed.id LIMIT ?`
 
@@ -116,13 +116,20 @@ export class ChannelStore {
   newest(count: number): Candidate[] {
     return this.db.prepare(`
       SELECT feed.*, channels.name, channels.options FROM feed JOIN channels ON channels.id = feed.channelId
-      WHERE feed.decision IS NULL AND feed.id IN (${NEWEST}) ORDER BY published DESC, feed.id`)
+      WHERE feed.decision IS NULL AND feed.id IN (SELECT id FROM (${NEWEST})) ORDER BY published DESC, feed.id`)
       .all(count).map((row) => ({ video: toFeedVideo(row), options: toOptions(row) }))
   }
 
-  /** Videos that were downloaded for being among the newest of the feed, and no longer are. */
+  /**
+   * Videos that were downloaded for being among the newest of the feed, and that enough newer ones have replaced.
+   * Not being among the newest is not enough: that also happens when their channel is set to never download.
+   */
   droppedOut(count: number): string[] {
-    return this.db.prepare(`SELECT id FROM feed WHERE decision = 'feed' AND id NOT IN (${NEWEST})`).all(count).map((row) => row.id as string)
+    return this.db.prepare(`
+      WITH newest AS (${NEWEST})
+      SELECT id FROM feed WHERE decision = 'feed' AND id NOT IN (SELECT id FROM newest)
+        AND (SELECT count(*) FROM newest) >= ? AND published <= ifnull((SELECT min(published) FROM newest), published)`)
+      .all(count, count).map((row) => row.id as string)
   }
 
   /** Remembered for good, so that a video you delete or cancel is not downloaded again. */

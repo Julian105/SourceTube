@@ -12,7 +12,7 @@ const MAX_FAILURES = 3
 interface AutoDownloadOptions {
   store: Pick<ChannelStore, 'candidates' | 'newest' | 'decide' | 'get'>
   settings(): Settings
-  queue: Pick<Queue, 'add' | 'has' | 'unfinished' | 'due' | 'retry'>
+  queue: Pick<Queue, 'add' | 'has' | 'unfinished' | 'due' | 'retry' | 'giveUp'>
   inLibrary(id: string): boolean
   details(id: string): Promise<VideoDetails>
   /** Regular videos of a channel, newest first, with their lengths. */
@@ -68,7 +68,11 @@ export class AutoDownload {
   private async pass(): Promise<void> {
     let hold: string | null = null
     let failures = 0
-    for (const id of this.o.queue.due()) {
+    for (const { id, channelId } of this.o.queue.due()) {
+      if (channelId && this.o.store.get(channelId)?.neverDownload) {
+        this.o.queue.giveUp(id)
+        continue
+      }
       if (!this.o.online() || this.o.queue.unfinished() >= MAX_WAITING) break
       hold = await this.noSpace(this.o.settings())
       if (hold) break

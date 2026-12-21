@@ -21,7 +21,8 @@ interface SubscriptionsOptions {
 /** Keeps the list of channels and checks their feeds. */
 export class Subscriptions {
   private state: SubscriptionStatus = { checking: false, done: 0, total: 0, lastCheck: null, hold: null }
-  private again = false
+  /** What to check right after the current check: these channels, or all of them. */
+  private again: Set<string> | 'all' | null = null
   /** When a check last got nowhere, for example because the computer was offline. All channels are then checked again soon. */
   private failedAt: number | null = null
 
@@ -67,7 +68,8 @@ export class Subscriptions {
   /** Checks these channels, or all of them. */
   async check(only?: string[]): Promise<void> {
     if (this.state.checking) {
-      this.again = true // Include whatever was added meanwhile.
+      if (!only) this.again = 'all'
+      else if (this.again !== 'all') this.again = new Set([...(this.again ?? []), ...only])
       return
     }
     const ids = only ?? this.o.store.list().map((channel) => channel.id)
@@ -101,9 +103,10 @@ export class Subscriptions {
     this.update({ checking: false, lastCheck })
     this.o.onFeed()
     if (found.length) this.o.onNew(found)
-    if (this.again) {
-      this.again = false
-      await this.check()
+    const { again } = this
+    if (again) {
+      this.again = null
+      await this.check(again === 'all' ? undefined : [...again])
     }
     if (failure) throw failure.reason // Could not be saved, for example because the disk is full.
   }

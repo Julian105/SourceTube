@@ -94,11 +94,38 @@ describe('subscribing', () => {
     subs.subscribe(B, 'B')
     expect(waiting).toEqual([A])
     release()
-    await vi.waitUntil(() => waiting.length === 3)
+    await vi.waitUntil(() => waiting.length === 2)
     release()
     await checking
     expect(store.get(B)!.name).toBe(`Name of ${B}`)
-    expect(requested).toHaveLength(3) // And it does not go on forever.
+    expect(requested).toEqual([A, B]) // Not the first one again, and it does not go on forever.
+  })
+  it('asks only for channels added meanwhile, not for all of them again', async () => {
+    for (const id of [A, B]) store.add(id, 'X')
+    const held = holdAnswers()
+    subs.subscribe(C, 'C')
+    const [D, E] = [channel('d'), channel('e')]
+    subs.subscribe(D, 'D')
+    subs.subscribe(E, 'E')
+    await vi.waitUntil(() => held.waiting.length)
+    answer = () => new Response(feedXml('Name'))
+    held.release()
+    await vi.waitUntil(() => requested.length >= 3)
+    await idle()
+    expect(requested).toEqual([C, D, E])
+  })
+  it('checks everything after all if that was asked for meanwhile', async () => {
+    for (const id of [A, B]) store.add(id, 'X')
+    const held = holdAnswers()
+    subs.subscribe(C, 'C')
+    void subs.check()
+    subs.subscribe(channel('d'), 'D')
+    await vi.waitUntil(() => held.waiting.length)
+    answer = () => new Response(feedXml('Name'))
+    held.release()
+    await vi.waitUntil(() => requested.length === 5)
+    await idle()
+    expect(requested.slice(1).sort()).toEqual([A, B, C, channel('d')])
   })
   it('is tried again soon if the connection was down at that moment', async () => {
     await subs.check() // The last regular check is recent.

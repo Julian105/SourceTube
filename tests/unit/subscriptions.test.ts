@@ -235,6 +235,19 @@ describe('deleting what is no longer among the newest of the feed', () => {
   })
   const publish = (from: number, to: number): unknown => store.saveFeed(A, 'A', ids(from, to).map((id) => item(id, Number(id))))
 
+  it('does not delete at once what came from a channel that is never downloaded from any more, only after enough newer videos', async () => {
+    store.add(B, 'B')
+    store.update(A, { neverDownload: true })
+    expect(await run()).toEqual(ids(1, 5))
+    const other = (...days: number[]): unknown => store.saveFeed(B, 'B', days.map((day) => ({ ...item(`b${day}`, day), channelId: B })))
+    other(6, 7, 8, 9)
+    publish(20, 29) // Its own new videos do not count: they are not downloaded.
+    expect(await run()).toEqual(ids(1, 5))
+    other(4.5) // Now there are five others, all newer than 1 to 4.
+    expect(await run()).toEqual(['5'])
+    other(10)
+    expect(await run()).toEqual([])
+  })
   it('deletes exactly the one that became too old, even if it was not watched', async () => {
     expect(await run()).toEqual(ids(1, 5))
     publish(6, 6)
@@ -290,8 +303,9 @@ describe('automatic downloads', () => {
   let looked: string[]
   let auto: AutoDownload
   let newest: FeedVideo[]
-  let due: string[]
+  let due: { id: string; channelId?: string }[]
   let retried: string[]
+  let givenUp: string[]
   let settings: Settings
 
   beforeEach(() => {
@@ -304,11 +318,12 @@ describe('automatic downloads', () => {
     newest = []
     due = []
     retried = []
+    givenUp = []
     store.add(A, 'A')
     auto = new AutoDownload({
       store,
       settings: () => settings,
-      queue: { add: (video, options) => queue.set(video.id, options), has: (id) => queue.has(id), unfinished: () => queue.size, due: () => due, retry: (id) => retried.push(id) },
+      queue: { add: (video, options) => queue.set(video.id, options), has: (id) => queue.has(id), unfinished: () => queue.size, due: () => due as never, retry: (id) => retried.push(id), giveUp: (id) => givenUp.push(id) },
       inLibrary: (id) => id === 'have',
       details: async (id) => {
         looked.push(id)
@@ -342,6 +357,12 @@ describe('automatic downloads', () => {
     found.long = { duration: 601 }
     expect(await run(item('short', NOW + 1, true), item('long', NOW + 2), item('have', NOW + 3), item('fine', NOW + 4))).toEqual(['fine'])
     expect(looked).toEqual(['long', 'fine'])
+  })
+  it('gives up on failed downloads of a channel that is never downloaded from', async () => {
+    store.update(A, { neverDownload: true })
+    due = [{ id: 'never', channelId: A }, { id: 'fine', channelId: B }, { id: 'unknown' }]
+    await auto.run()
+    expect([givenUp, retried]).toEqual([['never'], ['fine', 'unknown']])
   })
   it('uses the channel\'s own quality', async () => {
     store.update(A, { auto: true, quality: '480' }, NOW)
@@ -421,7 +442,7 @@ describe('automatic downloads', () => {
     expect(hold).toBeNull()
   })
   it('retries failed downloads, but not while the disk is nearly full', async () => {
-    due = ['failed']
+    due = [{ id: 'failed' }]
     free = 5e9
     await auto.run()
     expect(retried).toEqual([])

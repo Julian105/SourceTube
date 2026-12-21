@@ -19,8 +19,11 @@ vi.mock('electron', () => ({
   dialog: {}, BrowserWindow: class {}
 }))
 const opened = vi.hoisted(() => [] as unknown[])
+/** The news that windows were sent. */
+const sent = vi.hoisted(() => [] as string[])
 vi.mock('../../src/main/window', async (original) => ({
-  ...await original<typeof import('../../src/main/window')>(), newWindow: (show?: unknown) => void opened.push(show ?? 'nothing')
+  ...await original<typeof import('../../src/main/window')>(), newWindow: (show?: unknown) => void opened.push(show ?? 'nothing'),
+  send: (event: string) => void sent.push(event)
 }))
 
 const ID = 'jNQXAC9IVRw'
@@ -106,6 +109,13 @@ describe('requests from the interface', () => {
     expect(opened).toEqual(['nothing', 'library', {
       id: ID, title: 'T', channel: '', channelId: '', duration: null, viewCount: null, live: false, thumbnail: `https://i.ytimg.com/vi/${ID}/mqdefault.jpg`
     }])
+  })
+  it('tells every window about changed channel settings', async () => {
+    db.channels.add(CHANNEL, 'C')
+    sent.length = 0
+    await call('updateSubscription', CHANNEL, { neverDownload: true })
+    expect(db.channels.get(CHANNEL)!.neverDownload).toBe(true)
+    expect(sent).toContain('feed')
   })
   it('keeps numbers within limits', async () => {
     await call('search', ` ${'x'.repeat(400)} `, 99)

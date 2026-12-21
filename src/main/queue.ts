@@ -76,9 +76,18 @@ export class Queue {
   }
 
   /** Failed automatic downloads whose time to be tried again has come. */
-  due(now = Date.now()): string[] {
+  due(now = Date.now()): VideoSummary[] {
     return this.list().filter(({ status, retryAt }) => status === 'error' && retryAt !== null && retryAt <= now)
-      .map((state) => state.video.id)
+      .map((state) => state.video)
+  }
+
+  /** Leaves a failed download as it is, instead of trying it again by itself. */
+  giveUp(id: string): void {
+    const entry = this.entries.get(id)
+    if (entry?.state.status !== 'error') return
+    entry.state.retryAt = null
+    this.save(entry)
+    this.notify()
   }
 
   retry(id: string): void {

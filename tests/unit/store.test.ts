@@ -175,6 +175,13 @@ describe('interface data', () => {
     expect(nav.page).toEqual({ name: 'video', video: { id: 'a' } })
     expect(calls.map(([name]) => name)).not.toContain('startDownload')
   })
+  it('stays on the search if the window was opened for it', async () => {
+    answers.subscriptions = [{ id: 'UC1', groups: [] }]
+    const starting = init()
+    events.show!('search') // Arrives while the window is still loading its data.
+    await starting
+    expect(nav.page).toEqual({ name: 'search' })
+  })
   it('knows whether a video is saved, downloading or neither', () => {
     store.library = [{ id: 'a', missing: false }, { id: 'gone', missing: true }] as never
     store.downloads = [{ video: { id: 'gone' }, status: 'queued' }] as never

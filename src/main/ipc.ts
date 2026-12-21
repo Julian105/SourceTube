@@ -156,6 +156,7 @@ export function registerIpc({ db, library, queue, subscriptions, autoDownload, p
     unsubscribe: async (id) => subscriptions.unsubscribe(requireChannel(id)),
     updateSubscription: async (id, patch) => {
       db.channels.update(requireChannel(id), cleanChannelOptions(patch))
+      send('feed', null) // For the other windows.
       void autoDownload.run()
     },
     downloadLatest: (id, count) => {
