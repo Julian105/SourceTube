@@ -26,7 +26,7 @@ Needs Node.js 22 or newer, only for building.
 - `npm run dev`: run with live reload
 - `npm run typecheck` and `npm test`: quick checks
 - `npm run test:e2e`: drives the real app against YouTube in a temporary profile
-- `npm run test:subscriptions`: the same for subscriptions and auto-download
+- `npm run test:subscriptions`: the same for subscriptions and auto-download; the downloaded videos are made up
 - `npm run test:posts`: the same for community posts
 - `npm run test:files`: the same for file names, subtitles and formats
 - `npm run test:package`: installs the AppImage into a throwaway home folder and starts it

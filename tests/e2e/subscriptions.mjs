@@ -1,7 +1,9 @@
 // Subscribes to a real channel, imports a made-up FreeTube profile, and lets auto-download fetch recent videos.
+// The channel pages and feeds are real. The videos are made up, see fake-ytdlp.mjs.
 // Usage: npm run test:subscriptions [-- <folder for screenshots>]
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -18,7 +20,18 @@ mkdirSync(join(root, '.config/FreeTube'), { recursive: true })
 writeFileSync(join(root, '.config/FreeTube/profiles.db'), JSON.stringify({
   _id: 'allChannels', subscriptions: [{ id: BLENDER, name: 'Blender' }, { id: STUDIO, name: 'Blender Studio' }, { id: `UC${'x'.repeat(22)}`, name: 'Gone' }]
 }))
-const env = { ...process.env, HOME: root, XAUTHORITY: process.env.XAUTHORITY ?? join(homedir(), '.Xauthority') }
+const fake = join(root, 'fake')
+mkdirSync(join(fake, 'bin'), { recursive: true })
+copyFileSync(join(import.meta.dirname, 'fake-ytdlp.mjs'), join(fake, 'bin/yt-dlp'))
+chmodSync(join(fake, 'bin/yt-dlp'), 0o755)
+execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=320x180:rate=5:duration=20', '-pix_fmt', 'yuv420p', join(fake, 'clip.mp4')])
+writeFileSync(join(fake, 'videos.json'), '{}')
+const hold = join(fake, 'hold')
+const env = {
+  ...process.env, PATH: `${join(fake, 'bin')}:${process.env.PATH}`, FAKE_YTDLP: fake,
+  REAL_YTDLP: execFileSync('which', ['yt-dlp'], { encoding: 'utf8' }).trim(),
+  HOME: root, XAUTHORITY: process.env.XAUTHORITY ?? join(homedir(), '.Xauthority')
+}
 const launch = async () => {
   const app = await _electron.launch({ executablePath: electronPath, env, args: ['.', `--user-data-dir=${join(root, 'profile')}`] })
   const page = await app.firstWindow()
@@ -90,6 +103,7 @@ try {
     await page.waitForTimeout(500)
   }
   await setLimit(6)
+  writeFileSync(hold, '') // Or they would be finished before anyone can look.
   await page.locator('.latest select').selectOption('3')
   await page.locator('.latest').getByRole('button', { name: 'Download' }).click()
   await page.locator('.latest [role=status]').waitFor({ timeout: 30_000 })
@@ -100,6 +114,7 @@ try {
   await page.waitForTimeout(300)
   await shot(page, 's4-latest')
   await page.evaluate(async () => { for (const d of await window.api.downloads()) await window.api.cancelDownload(d.video.id) })
+  rmSync(hold)
   await setLimit(5)
   step(`latest videos on request: "${message}"`)
 
@@ -110,6 +125,11 @@ try {
   db.prepare('UPDATE channels SET autoSince = ? WHERE id = ?').run(recent.at(-1).published - 1, BLENDER)
   db.prepare('UPDATE feed SET decision = NULL WHERE channelId = ?').run(BLENDER) // Cancelled above.
   db.close()
+  const tooLong = [recent[2].id, recent[5].id]
+  writeFileSync(join(fake, 'videos.json'), JSON.stringify(Object.fromEntries(recent.map(({ id, title, published }) => [id, {
+    title, channel: 'Blender', channel_id: BLENDER, duration: tooLong.includes(id) ? 301 : 20,
+    upload_date: new Date(published).toISOString().slice(0, 10).replaceAll('-', '')
+  }]))))
   ;({ app, page } = await launch())
   await page.getByRole('heading', { name: 'Subscriptions' }).waitFor() // Now the start page.
   // Done once every new video has been decided about and the queue is empty.
@@ -119,26 +139,17 @@ try {
     look.close()
     return n
   }
-  const failed = new Map()
   for (let i = 0; undecided() || (await page.evaluate(() => window.api.downloads())).length; i++) {
-    if (i >= 200) {
+    if (i >= 60) {
       const left = await page.evaluate(() => window.api.downloads())
       assert.fail(`auto-download did not finish: ${undecided()} undecided, ${JSON.stringify(left.map((d) => [d.video.id, d.status, d.error]))}`)
     }
-    // YouTube sometimes hands out a server that does not exist. Retry, then do without that video.
-    for (const d of await page.evaluate(() => window.api.downloads())) {
-      if (d.status !== 'error') continue
-      const tries = (failed.get(d.video.id) ?? 0) + 1
-      failed.set(d.video.id, tries)
-      console.log(`note: ${d.video.id} failed (${d.error}), ${tries < 3 ? 'retrying' : 'left out'}`)
-      await page.evaluate(([id, retry]) => retry ? window.api.resumeDownload(id) : window.api.cancelDownload(id), [d.video.id, tries < 3])
-    }
-    await page.waitForTimeout(2000)
+    await page.waitForTimeout(500)
   }
   const library = await page.evaluate(() => window.api.library())
-  assert.ok(library.length && library.every((v) => v.duration <= 300 && recent.some((r) => r.id === v.id)), JSON.stringify(library))
+  assert.deepEqual(library.map((v) => v.id).sort(), recent.map((r) => r.id).filter((id) => !tooLong.includes(id)).sort())
   assert.equal(readdirSync(folder).filter((name) => !name.startsWith('.')).length, library.length)
-  step(`auto-download fetched ${library.length} of ${recent.length} new videos (the others are longer than 5 minutes, or failed)`)
+  step(`auto-download fetched ${library.length} of ${recent.length} new videos, and left out the ${tooLong.length} that are too long`)
 
   // A deleted video must stay deleted.
   const newest = recent.find((r) => library.some((v) => v.id === r.id)).id
@@ -150,7 +161,6 @@ try {
 
   // Keep only the newest: fetch the newest one again, with the older ones watched and one of them open in the player.
   const older = library.filter((v) => v.id !== newest)
-  assert.ok(older.length >= 2, 'not enough recent videos to test this')
   const names = () => readdirSync(folder).filter((name) => !name.startsWith('.'))
   await page.evaluate((ids) => Promise.all(ids.map((id) => window.api.saveProgress(id, 100, 100))), older.map((v) => v.id))
   await page.getByRole('button', { name: 'Subscriptions' }).click()
@@ -174,13 +184,13 @@ try {
   await page.evaluate(() => window.api.checkFeeds())
   const has = (id) => names().some((name) => name.includes(`[${id}]`))
   for (let i = 0; !has(newest) || names().length > 2; i++) {
-    assert.ok(i < 60, `old videos were not deleted: ${names()}`)
+    assert.ok(i < 20, `old videos were not deleted: ${names()}`)
     await page.waitForTimeout(1000)
   }
   await page.waitForTimeout(1500)
   assert.ok(has(open) && has(newest) && names().length === 2, names().join())
   assert.equal((await page.evaluate(() => window.api.library())).length, 2)
-  step(`keeping only the newest deleted ${older.length - 1} watched video, but not the one in the player`)
+  step(`keeping only the newest deleted ${older.length - 1} watched videos, but not the one in the player`)
 
   if (library[1]) {
     await page.getByRole('button', { name: 'Library' }).click()
