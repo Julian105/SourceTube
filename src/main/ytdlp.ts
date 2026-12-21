@@ -6,7 +6,9 @@ import { extraArgsProblem, splitArgs } from '../shared/extraArgs'
 import type { Settings } from '../shared/settings'
 import type { ChannelPage, ChannelSummary, ChannelTab, CommentSort, PlaylistPage, VideoComment, VideoDetails, VideoSummary } from '../shared/types'
 import type { Connection } from './network/connection'
-import { commentArgs, isBotCheck, networkArgs, parseChannel, parseComments, parseDetails, parseSummary, readableError } from './ytdlpFormat'
+import {
+  commentArgs, isBotCheck, LIST_ARGS, networkArgs, parseChannel, parseComments, parseDetails, parseListed, readableError
+} from './ytdlpFormat'
 
 const PAGE_SIZE = 20
 const CHANNEL_PAGE_SIZE = 30
@@ -63,9 +65,9 @@ export class Ytdlp {
     return this.cached(`search:${page}:${query}`, async () => {
       const end = page * PAGE_SIZE
       const json = await this.output([
-        '--flat-playlist', '-J', '-I', `${end - PAGE_SIZE + 1}:${end}`, '--', `ytsearch${end}:${query}`
+        ...LIST_ARGS, '-I', `${end - PAGE_SIZE + 1}:${end}`, '--', `ytsearch${end}:${query}`
       ])
-      return (JSON.parse(json).entries ?? []).filter(Boolean).map(parseSummary)
+      return (JSON.parse(json).entries ?? []).filter(Boolean).map(parseListed)
     })
   }
 
@@ -83,7 +85,7 @@ export class Ytdlp {
       const total = typeof data.playlist_count === 'number' ? data.playlist_count : null
       return {
         title: data.title ?? 'Playlist', channel: data.channel ?? '', channelId: data.channel_id ?? '', total,
-        videos: entries.filter((entry) => !/^\[(Private|Deleted) video\]$/.test(String(entry.title))).map(parseSummary),
+        videos: entries.filter((entry) => !/^\[(Private|Deleted) video\]$/.test(String(entry.title))).map(parseListed),
         more: total === null ? entries.length === PLAYLIST_PAGE_SIZE : total > page * PLAYLIST_PAGE_SIZE
       }
     })
@@ -91,7 +93,7 @@ export class Ytdlp {
 
   /** One page of a list on YouTube, without looking at each video. */
   private async list(url: string, page: number, size: number): Promise<Record<string, any>> {
-    return JSON.parse(await this.output(['--flat-playlist', '-J', '-I', `${(page - 1) * size + 1}:${page * size}`, '--', url]))
+    return JSON.parse(await this.output([...LIST_ARGS, '-I', `${(page - 1) * size + 1}:${page * size}`, '--', url]))
   }
 
   channel(ref: string, tab: ChannelTab, page: number): Promise<ChannelPage> {
@@ -108,7 +110,7 @@ export class Ytdlp {
       const id: string = data.channel_id ?? (ref.startsWith('@') ? '' : ref)
       const name: string = data.channel ?? data.uploader ?? ''
       const videos = ((data.entries ?? []) as Record<string, unknown>[]).filter(Boolean)
-        .map((entry) => parseSummary({ ...entry, channel: name, channel_id: id }))
+        .map((entry) => parseListed({ ...entry, channel: name, channel_id: id }))
       return { id, name, description: data.description ?? '', videos, more: videos.length === CHANNEL_PAGE_SIZE }
     })
   }

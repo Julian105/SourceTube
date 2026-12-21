@@ -10,6 +10,8 @@ export interface VideoSummary {
   viewCount: number | null
   thumbnail: string
   live: boolean
+  /** When it was uploaded. Only known in lists from YouTube, and there often only roughly. */
+  published?: number
 }
 
 export interface VideoDetails extends VideoSummary {

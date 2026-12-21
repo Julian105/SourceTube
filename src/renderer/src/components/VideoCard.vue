@@ -14,7 +14,6 @@ const props = defineProps<{
   inLibrary?: boolean
   /** On the channel's own page, a link to it leads nowhere. */
   onChannelPage?: boolean
-  published?: number
   /** From the history, for videos that may no longer be on disk. */
   seen?: { position: number; watched: boolean }
 }>()
@@ -24,8 +23,8 @@ const share = computed(() =>
   progress.value?.position && props.video.duration ? Math.min(1, progress.value.position / props.video.duration) : 0)
 const details = computed(() =>
   [
-    saved.value && !props.published ? bytes(saved.value.fileSize) : views(props.video.viewCount),
-    props.published && ago(props.published)
+    saved.value && !props.video.published ? bytes(saved.value.fileSize) : views(props.video.viewCount),
+    props.video.published && ago(props.video.published)
   ].filter(Boolean).join(' · ')
 )
 const badge = computed(() => {

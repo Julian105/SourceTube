@@ -67,7 +67,7 @@ const showMore = (): Promise<void> => act(async () => {
     <p v-if="failed" class="meta">{{ count(failed, 'channel') }} could not be checked. See Channels for the reason.</p>
     <template v-if="tab !== 'channels'">
       <div class="grid">
-        <VideoCard v-for="video in feed" :key="video.id" :video="video" :published="video.published" />
+        <VideoCard v-for="video in feed" :key="video.id" :video="video" />
       </div>
       <p v-if="!feed.length && !subs.status?.checking" class="meta">Nothing here yet.</p>
       <button v-if="more" class="more" @click="showMore">Show more</button>

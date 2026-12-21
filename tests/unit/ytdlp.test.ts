@@ -60,6 +60,16 @@ describe('running yt-dlp', () => {
     expect(args!.slice(-2)).toEqual(['--', 'ytsearch40:-odd "query"'])
     expect(args![args!.indexOf('-I') + 1]).toBe('21:40')
   })
+  it('says roughly when videos in lists were uploaded', async () => {
+    const day = Date.UTC(2024, 0, 5) / 1000
+    fake(`echo '{"channel_id":"UC","entries":[{"id":"${ID}","timestamp":${day}},{"id":"b"},{"id":"c","timestamp":${day},"live_status":"is_live"}]}'`)
+    const lists = [await ytdlp.search('x', 1), (await ytdlp.channel('@x', 'videos', 1)).videos, (await ytdlp.playlist('PL1', 1)).videos]
+    for (const list of lists) {
+      expect(list.map((video) => video.published)).toEqual([(day - 1.5 * 86_400) * 1000, undefined, undefined])
+    }
+    expect(calls()).toHaveLength(3)
+    for (const args of calls()) expect(args[args.indexOf('--extractor-args') + 1]).toBe('youtubetab:approximate_date')
+  })
   it('does not even start while the connection is blocked', async () => {
     fake('echo {}')
     blocked = true

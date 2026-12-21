@@ -26,6 +26,31 @@ export function parseSummary(entry: Json): VideoSummary {
   }
 }
 
+/** Without this, yt-dlp leaves the dates out of lists. It needs no extra request. */
+export const LIST_ARGS = ['--flat-playlist', '-J', '--extractor-args', 'youtubetab:approximate_date']
+
+const HOUR = 3_600_000
+const DAY = 24 * HOUR
+
+/**
+ * YouTube's lists only say "3 weeks ago". yt-dlp turns that into a time and rounds it to the nearest day, hour or minute,
+ * which can make it too recent: "1 year ago" would become "12 months ago". This moves it back far enough to stay true.
+ */
+export function listedDate(timestamp: unknown, now = Date.now()): number | undefined {
+  const time = (num(timestamp) ?? 0) * 1000
+  if (time <= 0 || time > now + DAY / 2) return undefined // Unknown, or not out yet.
+  const age = now - time
+  if (time % DAY === 0 && age >= DAY / 2) return time - DAY / 2 - (age > 50 * DAY ? DAY : 0) // Two months can have 59 days.
+  return time - (time % HOUR === 0 ? HOUR / 2 : 30_000)
+}
+
+/** A video in a list, such as search results. */
+export function parseListed(entry: Json): VideoSummary {
+  const video = parseSummary(entry)
+  const published = video.live ? undefined : listedDate(entry.timestamp)
+  return published === undefined ? video : { ...video, published }
+}
+
 const PICTURE = /^https:\/\/[\w.-]+\.(ggpht|googleusercontent)\.com\//
 
 export function parseChannel(entry: Json): ChannelSummary {
