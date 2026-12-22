@@ -26,6 +26,21 @@ const minutes = (event: Event): number => Math.max(0, Math.round((event.target a
 <template>
   <div class="channel-settings">
     <label class="field">
+      <span class="label">Quality</span>
+      <select :value="channel.quality ?? ''" @change="save({ quality: (value($event) || null) as Quality | null })">
+        <option value="">Normal setting{{ store.settings ? ` (${qualityLabels[store.settings.quality]})` : '' }}</option>
+        <option v-for="item in QUALITIES" :key="item" :value="item">{{ qualityLabels[item] }}</option>
+      </select>
+    </label>
+    <label v-if="quality !== 'audio'" class="field">
+      <span class="label">Video format</span>
+      <select :value="channel.videoFormat ?? ''" @change="save({ videoFormat: (value($event) || null) as VideoFormat | null })">
+        <option value="">Normal setting{{ store.settings ? ` (${videoFormatLabels[store.settings.videoFormat]})` : '' }}</option>
+        <option v-for="item in VIDEO_FORMATS" :key="item" :value="item">{{ videoFormatLabels[item] }}</option>
+      </select>
+    </label>
+    <p class="meta">For everything downloaded from this channel from now on, by itself or by you.</p>
+    <label class="field">
       <span class="label">Groups</span>
       <span>
         <input class="text" type="text" autocomplete="off" :value="channel.groups.join(', ')" placeholder="Such as: Music, News"
@@ -47,20 +62,6 @@ const minutes = (event: Event): number => Math.max(0, Math.round((event.target a
     </label>
     <template v-if="channel.auto && !channel.neverDownload">
       <p class="meta">Applies to videos published after you switched this on. SourceTube must be open.</p>
-      <label class="field">
-        <span class="label">Quality</span>
-        <select :value="channel.quality ?? ''" @change="save({ quality: (value($event) || null) as Quality | null })">
-          <option value="">Normal setting{{ store.settings ? ` (${qualityLabels[store.settings.quality]})` : '' }}</option>
-          <option v-for="item in QUALITIES" :key="item" :value="item">{{ qualityLabels[item] }}</option>
-        </select>
-      </label>
-      <label v-if="quality !== 'audio'" class="field">
-        <span class="label">Video format</span>
-        <select :value="channel.videoFormat ?? ''" @change="save({ videoFormat: (value($event) || null) as VideoFormat | null })">
-          <option value="">Normal setting</option>
-          <option v-for="item in VIDEO_FORMATS" :key="item" :value="item">{{ videoFormatLabels[item] }}</option>
-        </select>
-      </label>
       <label class="field">
         <span class="label">Skip Shorts</span>
         <span class="check"><input type="checkbox" :checked="channel.skipShorts" @change="save({ skipShorts: checked($event) })" /></span>

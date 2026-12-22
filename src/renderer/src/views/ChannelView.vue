@@ -9,8 +9,8 @@ import TabBar from '../components/TabBar.vue'
 import VideoCard from '../components/VideoCard.vue'
 import { channelById, errorText, showName } from '../store'
 
-type Tab = ChannelTab | 'posts'
-const TABS: [Tab, string][] = [['videos', 'Videos'], ['shorts', 'Shorts'], ['streams', 'Live'], ['posts', 'Community']]
+type Tab = ChannelTab | 'posts' | 'settings'
+const TABS: [Tab, string][] = [['videos', 'Videos'], ['shorts', 'Shorts'], ['streams', 'Live'], ['posts', 'Community'], ['settings', 'Settings']]
 
 const props = defineProps<{ channel: string; title: string }>()
 const tab = ref<Tab>('videos')
@@ -30,7 +30,7 @@ watch(() => info.value.name, showName, { immediate: true })
 
 async function load(): Promise<void> {
   const number = ++request
-  if (tab.value === 'posts') { // Loads itself.
+  if (tab.value === 'posts' || tab.value === 'settings') { // These load themselves.
     loading.value = false
     return
   }
@@ -69,7 +69,6 @@ onMounted(load)
     <h1>{{ info.name || subscription?.name || channel }}</h1>
     <SubscribeButton v-if="info.id" :id="info.id" :name="info.name || subscription?.name || ''" />
   </header>
-  <ChannelSettings v-if="subscription" :channel="subscription" />
   <DownloadLatest v-if="info.id" :channel="info.id" />
   <details v-if="info.description" class="override">
     <summary>About this channel</summary>
@@ -77,6 +76,10 @@ onMounted(load)
   </details>
   <TabBar :tabs="TABS" :selected="tab" label="Channel" @select="choose" />
   <ChannelPosts v-if="tab === 'posts'" :channel="channel" />
+  <template v-else-if="tab === 'settings'">
+    <ChannelSettings v-if="subscription" :channel="subscription" />
+    <p v-else class="meta">Subscribe to this channel to choose its quality, automatic downloads and more.</p>
+  </template>
   <template v-else>
     <div class="grid">
       <VideoCard v-for="video in videos" :key="video.id" :video="video" on-channel-page />

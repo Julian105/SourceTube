@@ -1,4 +1,4 @@
-import type { ConnectionMode, DownloadOptions, Quality, VideoFormat } from './settings'
+import type { ConnectionMode, DownloadOptions, OwnQuality } from './settings'
 
 export interface VideoSummary {
   id: string
@@ -237,12 +237,10 @@ export interface PostsPage {
 }
 
 /** What can be set for each subscribed channel. */
-export interface ChannelOptions {
+/** The quality applies to everything downloaded from the channel. */
+export interface ChannelOptions extends OwnQuality {
   /** Download new videos automatically. */
   auto: boolean
-  /** null: use the normal settings. */
-  quality: Quality | null
-  videoFormat: VideoFormat | null
   skipShorts: boolean
   /** 0: no limit. */
   maxMinutes: number

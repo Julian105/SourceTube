@@ -426,7 +426,7 @@ describe('automatic downloads', () => {
       store.saveFeed(A, 'A', [item('before', 2), item('after', 4), item('long', 5)])
       store.saveFeed(B, 'B', [other('b', 6)])
       await auto.run()
-      expect([...queue].map(([id, { quality }]) => [id, quality])).toEqual([['after', '480'], ['b', '720'], ['before', '480']])
+      expect([...queue].map(([id, { quality }]) => [id, quality])).toEqual([['after', '480'], ['b', '1080'], ['before', '480']])
       expect(looked).toEqual(['after', 'long', 'b', 'before']) // Each only once.
       expect(store.droppedOut(0).sort()).toEqual(['b', 'before'])
     })
@@ -457,6 +457,12 @@ describe('automatic downloads', () => {
     expect(await auto.downloadLatest(A, 3)).toEqual({ added: 2, known: 1 })
     expect([...queue.keys()]).toEqual(['1', '3'])
     expect(queue.get('1')).toMatchObject({ quality: '720' })
+  })
+  it('uses the channel\'s own quality without automatic download too, but not its hidden limits', async () => {
+    store.update(A, { quality: '480', videoFormat: 'mkv', maxMinutes: 10 })
+    newest = [{ ...item('long', 3), duration: 601 }]
+    await auto.downloadLatest(A, 1)
+    expect([...queue]).toMatchObject([['long', { quality: '480', videoFormat: 'mkv' }]])
   })
   it('applies the channel\'s own limits to the latest videos', async () => {
     store.update(A, { auto: true, quality: '480', maxMinutes: 10 }, NOW)

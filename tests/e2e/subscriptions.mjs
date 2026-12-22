@@ -54,7 +54,6 @@ try {
   await page.keyboard.press('Enter')
   await page.locator('.card').first().waitFor({ timeout: 60_000 })
   await page.getByRole('button', { name: 'Subscribe', exact: true }).click()
-  await page.getByText('Download new videos automatically').waitFor()
   const videos = await page.locator('.card').count()
   await page.getByRole('button', { name: 'Show more' }).click()
   await page.waitForFunction((n) => document.querySelectorAll('.card').length > n, videos, { timeout: 30_000 })
@@ -90,6 +89,7 @@ try {
   await shot(page, 's2-channels')
 
   await page.locator('.channels').getByRole('button', { name: 'Blender', exact: true }).click()
+  await page.getByRole('tab', { name: 'Settings' }).click()
   await page.getByText('Download new videos automatically').click()
   await page.getByRole('checkbox', { name: 'Skip Shorts' }).waitFor()
   await page.locator('.channel-settings select').first().selectOption('480')
@@ -171,6 +171,7 @@ try {
   await page.getByRole('button', { name: 'Subscriptions' }).click()
   await page.getByRole('tab', { name: /^Channels/ }).click()
   await page.locator('.channels').getByRole('button', { name: 'Blender', exact: true }).click()
+  await page.getByRole('tab', { name: 'Settings' }).click()
   await page.locator('.field', { hasText: 'Keep only the newest' }).locator('select').selectOption('1')
   await page.getByText('When a new video has been downloaded').waitFor()
   await page.waitForTimeout(1500)

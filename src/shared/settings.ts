@@ -177,5 +177,15 @@ export function cleanSettings(input: unknown): Partial<Settings> {
   )
 }
 
-export const downloadOptions = (settings: DownloadOptions): DownloadOptions =>
-  Object.fromEntries(DOWNLOAD_KEYS.map((key) => [key, settings[key]])) as unknown as DownloadOptions
+/** What a channel can have its own choice of. Null: the normal setting. */
+export interface OwnQuality {
+  quality: Quality | null
+  videoFormat: VideoFormat | null
+}
+
+/** The options for a download, with the channel's own quality if it has one. */
+export const downloadOptions = (settings: DownloadOptions, channel?: OwnQuality | null): DownloadOptions => ({
+  ...(Object.fromEntries(DOWNLOAD_KEYS.map((key) => [key, settings[key]])) as unknown as DownloadOptions),
+  ...(channel?.quality && { quality: channel.quality }),
+  ...(channel?.videoFormat && { videoFormat: channel.videoFormat })
+})

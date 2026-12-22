@@ -50,6 +50,7 @@
 - [x] Channel pictures say what is downloaded from them automatically
 - [x] VPN mode: site names are looked up through the VPN, changed routes are noticed at once, and addresses outside the VPN are refused
 - [x] Length of videos in the subscription feed, on the downloads page and on the page of a video
+- [x] A Settings tab on every subscribed channel; its quality applies to everything downloaded from it
 
 Ideas for later and features on hold are in `IDEAS.md`.
 

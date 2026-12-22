@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import type { DownloadOptions } from '../../../shared/settings'
+import { downloadOptions, type DownloadOptions } from '../../../shared/settings'
 import type { VideoDetails, VideoSummary } from '../../../shared/types'
 import ChapterList from '../components/ChapterList.vue'
 import ChannelLink from '../components/ChannelLink.vue'
@@ -13,7 +13,7 @@ import SaveTo from '../components/SaveTo.vue'
 import VideoComments from '../components/VideoComments.vue'
 import VideoDescription from '../components/VideoDescription.vue'
 import { bytes, duration, views } from '../format'
-import { download, errorText, showName, starting, store } from '../store'
+import { channelById, download, errorText, showName, starting, store } from '../store'
 import { useVideo } from '../useVideo'
 
 const props = defineProps<{ video: VideoSummary }>()
@@ -28,7 +28,9 @@ const overrides = ref<Partial<DownloadOptions>>({})
 
 const { saved, current } = useVideo(() => props.video.id)
 const info = computed<VideoSummary & Partial<VideoDetails>>(() => saved.value ?? online.value ?? props.video)
-const options = computed(() => store.settings && { ...store.settings, ...overrides.value })
+const options = computed(() => store.settings && {
+  ...downloadOptions(store.settings, channelById.value.get(info.value.channelId ?? '')), ...overrides.value
+})
 const facts = computed(() =>
   [
     info.value.duration !== null && duration(info.value.duration),

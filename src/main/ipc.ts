@@ -187,7 +187,8 @@ export function registerIpc({ db, library, queue, subscriptions, autoDownload, p
     downloads: async () => queue.list(),
     startDownload: async (video, overrides) => {
       requireId(video?.id)
-      queue.add(video, downloadOptions({ ...db.settings(), ...cleanSettings(overrides) }))
+      const channel = isChannelId(video.channelId) ? db.channels.get(video.channelId) : null
+      queue.add(video, downloadOptions({ ...downloadOptions(db.settings(), channel), ...cleanSettings(overrides) }))
     },
     pauseDownload: (id) => queue.pause(requireId(id)),
     resumeDownload: async (id) => queue.resume(requireId(id)),

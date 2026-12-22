@@ -156,6 +156,17 @@ describe('requests from the interface', () => {
     await call('startDownload', video, { quality: '480', videoFormat: 'nonsense' })
     expect(reached[0]).toMatchObject(['queue.add', video, { quality: '480', videoFormat: db.settings().videoFormat, folder: dir }])
   })
+  it('uses the quality of the channel, unless another one was chosen for this download', async () => {
+    db.channels.add(CHANNEL, 'C')
+    db.channels.update(CHANNEL, { quality: '1080' })
+    const video = { id: ID, title: 'T', channelId: CHANNEL }
+    await call('startDownload', video)
+    await call('startDownload', video, { quality: '480' })
+    await call('startDownload', { ...video, channelId: `UC${'b'.repeat(22)}` })
+    await call('startDownload', { ...video, channelId: { no: 'text' } })
+    expect(reached.map(([, , options]) => (options as { quality: string }).quality)).toEqual(['1080', '480', '720', '720'])
+    expect(reached[0]![2]).toMatchObject({ videoFormat: 'compatible', folder: dir })
+  })
   it('asks YouTube nothing while the connection is blocked', async () => {
     usable = false
     await expect(call('posts', '@Blender', null)).rejects.toThrow('blocked')

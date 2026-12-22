@@ -1,4 +1,4 @@
-import { downloadOptions, type DownloadOptions, type Settings } from '../shared/settings'
+import { downloadOptions, type Settings } from '../shared/settings'
 import type { ChannelOptions, FolderCheck, ImportResult, VideoDetails, VideoSummary } from '../shared/types'
 import type { ChannelStore, Decision } from './channelStore'
 import type { Queue } from './queue'
@@ -51,8 +51,7 @@ export class AutoDownload {
   /** Asked for by hand, so it also fetches videos that are old, or that were deleted before. */
   async downloadLatest(channelId: string, count: number): Promise<ImportResult> {
     const channel = this.o.store.get(channelId)
-    const options = channel?.auto ? channel : null // Otherwise its settings are not visible on the page.
-    const limit = (options?.maxMinutes || Infinity) * 60
+    const limit = ((channel?.auto && channel.maxMinutes) || Infinity) * 60 // Without automatic download, the limit is not visible.
     const videos = (await this.o.newest(channelId))
       .filter((video) => !video.live && (video.duration ?? 0) <= limit)
       .slice(0, count)
@@ -60,7 +59,7 @@ export class AutoDownload {
     const settings = this.o.settings()
     for (const video of wanted) {
       this.o.store.decide(video.id, 'queued')
-      this.o.queue.add(video, options ? withChannelOptions(settings, options) : downloadOptions(settings))
+      this.o.queue.add(video, downloadOptions(settings, channel))
     }
     return { added: wanted.length, known: videos.length - wanted.length }
   }
@@ -78,8 +77,8 @@ export class AutoDownload {
       if (hold) break
       this.o.queue.retry(id)
     }
-    for (const { video, options, decision } of this.wanted()) {
-      if (this.o.inLibrary(video.id) || this.o.queue.has(video.id) || (video.short && options?.skipShorts)) {
+    for (const { video, options, rules, decision } of this.wanted()) {
+      if (this.o.inLibrary(video.id) || this.o.queue.has(video.id) || (video.short && rules?.skipShorts)) {
         this.o.store.decide(video.id, 'skipped')
         continue
       }
@@ -102,25 +101,25 @@ export class AutoDownload {
         continue
       }
       if (details.live) this.postpone(video.id) // Wait until the stream has ended.
-      else if (options?.maxMinutes && (details.duration ?? 0) > options.maxMinutes * 60) this.o.store.decide(video.id, 'skipped')
+      else if (rules?.maxMinutes && (details.duration ?? 0) > rules.maxMinutes * 60) this.o.store.decide(video.id, 'skipped')
       else {
         this.o.store.decide(video.id, decision)
-        this.o.queue.add(details, options ? withChannelOptions(settings, options) : downloadOptions(settings), true)
+        this.o.queue.add(details, downloadOptions(settings, options), true)
       }
     }
     this.o.onHold(hold)
   }
 
   /** A channel's own automatic downloads come first, and follow its rules even if they are also among the newest of the feed. */
-  private wanted(): { video: VideoSummary & { short: boolean }; options: ChannelOptions | null; decision: Decision }[] {
+  private wanted(): { video: VideoSummary & { short: boolean }; options: ChannelOptions; rules: ChannelOptions | null; decision: Decision }[] {
     const own = this.o.store.candidates()
     const ids = new Set(own.map(({ video }) => video.id))
     const { feedDownloads } = this.o.settings()
     const newest = feedDownloads ? this.o.store.newest(feedDownloads).filter(({ video }) => !ids.has(video.id)) : []
     return [
-      ...own.map((item) => ({ ...item, decision: 'queued' as const })),
-      // Without automatic download, a channel's settings are not visible on its page.
-      ...newest.map(({ video, options }) => ({ video, options: options.auto ? options : null, decision: 'feed' as const }))
+      ...own.map((item) => ({ ...item, rules: item.options, decision: 'queued' as const })),
+      // Without automatic download, a channel's rules are not visible on its page. Its quality is.
+      ...newest.map(({ video, options }) => ({ video, options, rules: options.auto ? options : null, decision: 'feed' as const }))
     ]
   }
 
@@ -136,8 +135,3 @@ export class AutoDownload {
       : null
   }
 }
-
-const withChannelOptions = (settings: Settings, { quality, videoFormat }: ChannelOptions): DownloadOptions =>
-  downloadOptions({
-    ...settings, quality: quality ?? settings.quality, videoFormat: videoFormat ?? settings.videoFormat
-  })
