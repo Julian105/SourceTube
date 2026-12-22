@@ -15,6 +15,7 @@ import { cleanEnvironment } from './environment'
 import { checkFolder } from './folder'
 import { registerIpc } from './ipc'
 import { KeepNewest } from './keepNewest'
+import { Lengths } from './lengths'
 import { Library } from './library'
 import { serveFile } from './media'
 import { Connection } from './network/connection'
@@ -109,6 +110,7 @@ async function start(): Promise<void> {
     onFeed: () => {
       send('feed', null)
       void fetchPictures()
+      void fetchLengths()
       void cleanFeed.run().then(() => autoDownload.run()) // In this order, to make room first.
     }
   })
@@ -132,6 +134,13 @@ async function start(): Promise<void> {
     onChange: (all) => send('channelPictures', all)
   })
   const fetchPictures = (): Promise<void> => pictures.run().catch((error: unknown) => console.error(error))
+  const lengths = new Lengths({
+    store: db.channels,
+    uploads: (id) => ytdlp.uploads(id),
+    online,
+    onChange: () => send('feed', null)
+  })
+  const fetchLengths = (): Promise<void> => lengths.run().catch((error: unknown) => console.error(error))
   const posts = new PostReader((url, init) => web.fetch(url, init))
   const comments = new Comments({
     fetch: (url, init) => web.fetch(url, init),
@@ -140,6 +149,7 @@ async function start(): Promise<void> {
   const everyMinute = (): void => {
     void subscriptions.checkIfDue()
     void fetchPictures()
+    void fetchLengths()
     void autoDownload.run() // Space may have been freed, or a stream may have ended.
   }
   const timer = setInterval(everyMinute, 60_000)

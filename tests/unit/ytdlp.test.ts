@@ -126,6 +126,11 @@ describe('running yt-dlp', () => {
     expect((await ytdlp.playlist('PL123', 3)).more).toBe(false)
     expect(calls()[0]!.slice(-4)).toEqual(['-I', '101:200', '--', 'https://www.youtube.com/playlist?list=PL123'])
   })
+  it('finds the newest uploads of a channel in its own playlist', async () => {
+    fake(`echo '${JSON.stringify({ entries: [{ id: ID, title: 'One', duration: 5 }] })}'`)
+    expect(await ytdlp.uploads('UCUCabc')).toMatchObject([{ id: ID, duration: 5 }])
+    expect(calls()[0]!.at(-1)).toBe('https://www.youtube.com/playlist?list=UUUCabc')
+  })
   it('says so when yt-dlp is not installed', async () => {
     vi.stubEnv('PATH', join(dir, 'nothing'))
     await expect(ytdlp.version()).rejects.toThrow('yt-dlp is not installed.')

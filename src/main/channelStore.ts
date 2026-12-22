@@ -96,6 +96,23 @@ export class ChannelStore {
     return known.size ? videos.filter((video) => !known.has(video.id)) : [] // At first, everything is there already.
   }
 
+  /** By channel: videos whose length has not been looked up. Channels with the newest ones come first. */
+  withoutLength(): Map<string, { id: string; published: number }[]> {
+    const channels = new Map<string, { id: string; published: number }[]>()
+    for (const row of this.db.prepare('SELECT id, channelId, published FROM feed WHERE duration IS NULL ORDER BY published DESC').all()) {
+      const channelId = row.channelId as string
+      if (!channels.has(channelId)) channels.set(channelId, [])
+      channels.get(channelId)!.push({ id: row.id as string, published: row.published as number })
+    }
+    return channels
+  }
+
+  /** Null: it cannot be found out, so do not look again. */
+  saveLengths(lengths: Map<string, number | null>): void {
+    const save = this.db.prepare('UPDATE feed SET duration = ? WHERE id = ?')
+    for (const [id, length] of lengths) save.run(length ?? 0, id)
+  }
+
   /** The newest videos of all channels, or of one group of them. */
   feed(kind: FeedKind, limit: number, group?: string): FeedVideo[] {
     return this.db.prepare(`
@@ -146,6 +163,6 @@ const toSubscription = (row: Row): Subscription =>
 
 const toFeedVideo = (row: Row): FeedVideo => ({
   id: row.id as string, title: row.title as string, channel: row.name as string, channelId: row.channelId as string,
-  duration: null, viewCount: row.views as number | null, thumbnail: thumbnailUrl(row.id as string), live: false,
+  duration: (row.duration as number | null) || null, viewCount: row.views as number | null, thumbnail: thumbnailUrl(row.id as string), live: false,
   published: row.published as number, short: Boolean(row.short)
 })

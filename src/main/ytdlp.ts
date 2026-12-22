@@ -91,6 +91,11 @@ export class Ytdlp {
     })
   }
 
+  /** The 100 newest videos of a channel, with Shorts and streams. YouTube keeps them in a playlist named after the channel. */
+  async uploads(channelId: string): Promise<VideoSummary[]> {
+    return (await this.playlist(channelId.replace(/^UC/, 'UU'), 1)).videos
+  }
+
   /** One page of a list on YouTube, without looking at each video. */
   private async list(url: string, page: number, size: number): Promise<Record<string, any>> {
     return JSON.parse(await this.output([...LIST_ARGS, '-I', `${(page - 1) * size + 1}:${page * size}`, '--', url]))

@@ -71,6 +71,11 @@ try {
   await page.getByRole('button', { name: 'Subscriptions' }).click()
   await page.getByText(/1 channel could not be checked/).waitFor()
   await page.waitForTimeout(1500)
+  await page.waitForFunction(() => {
+    const cards = [...document.querySelectorAll('.card')]
+    return cards.length && cards.every((card) => card.querySelector('.time'))
+  }, null, { timeout: 60_000 })
+  step('the feed says how long each video is')
   await shot(page, 's1-feed')
   const titles = () => page.locator('.card .title').allInnerTexts()
   const normal = await titles()

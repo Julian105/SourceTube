@@ -49,6 +49,7 @@
 - [x] A channel setting that never downloads anything from it automatically
 - [x] Channel pictures say what is downloaded from them automatically
 - [x] VPN mode: site names are looked up through the VPN, changed routes are noticed at once, and addresses outside the VPN are refused
+- [x] Length of videos in the subscription feed, on the downloads page and on the page of a video
 
 Ideas for later and features on hold are in `IDEAS.md`.
 

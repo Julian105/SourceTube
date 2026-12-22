@@ -12,7 +12,7 @@ import ProgressRow from '../components/ProgressRow.vue'
 import SaveTo from '../components/SaveTo.vue'
 import VideoComments from '../components/VideoComments.vue'
 import VideoDescription from '../components/VideoDescription.vue'
-import { bytes, views } from '../format'
+import { bytes, duration, views } from '../format'
 import { download, errorText, showName, starting, store } from '../store'
 import { useVideo } from '../useVideo'
 
@@ -31,6 +31,7 @@ const info = computed<VideoSummary & Partial<VideoDetails>>(() => saved.value ??
 const options = computed(() => store.settings && { ...store.settings, ...overrides.value })
 const facts = computed(() =>
   [
+    info.value.duration !== null && duration(info.value.duration),
     views(info.value.viewCount),
     info.value.uploadDate && new Date(`${info.value.uploadDate}T00:00`).toLocaleDateString('en', { dateStyle: 'medium' }),
     saved.value && `${bytes(saved.value.fileSize)} on disk`

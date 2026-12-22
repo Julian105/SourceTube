@@ -67,7 +67,9 @@ const MIGRATIONS = [
      UNIQUE (playlistId, videoId)
    );`,
   // 9. Videos you marked to never be deleted automatically.
-  `ALTER TABLE videos ADD COLUMN keep INTEGER NOT NULL DEFAULT 0;`
+  `ALTER TABLE videos ADD COLUMN keep INTEGER NOT NULL DEFAULT 0;`,
+  // 10. How long the videos in the feed are. Null: not looked up yet. 0: cannot be found out.
+  `ALTER TABLE feed ADD COLUMN duration REAL;`
 ]
 
 export class Database {
