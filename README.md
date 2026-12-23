@@ -60,6 +60,7 @@ Needs Node.js 22 or newer, only for building.
 - `electron-builder.yml`, `scripts/install.mjs`, `build`: packaging, menu entry and icon
 - `src/main/db.ts`: storage. Change its structure only by adding a migration
 - `src/renderer/src`: the interface, one file per screen in `views`, shared state in `store`
+- `src/renderer/src/categories.ts`: the two tabs of the library
 - `src/renderer/src/deletion.ts`: what a video's picture says about when it is deleted
 - `src/renderer/src/channelLabel.ts`: what a channel's picture says about what is downloaded from it automatically
 - `src/renderer/src/gradually.ts`: shows long lists in parts, so that they open quickly
