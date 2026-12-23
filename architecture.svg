@@ -1,0 +1,267 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1640 1618" width="1640" height="1618" font-family="Inter, 'Noto Sans', 'DejaVu Sans', Arial, sans-serif">
+<title>SourceTube: how the code is organised</title>
+<!-- Made by scripts/architecture.mjs. Do not edit by hand. -->
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#475569"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="20" y="42" font-size="26" fill="#0f172a" font-weight="700" text-anchor="start">SourceTube: how the code is organised</text>
+<text x="20" y="66" font-size="14" fill="#475569" font-weight="400" text-anchor="start">Each layer only talks to the ones next to it. Arrows show who calls whom.</text>
+<rect x="20" y="88" width="1290" height="475" rx="14" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+<text x="40" y="117" font-size="18" fill="#1d4ed8" font-weight="700" text-anchor="start">1  Interface</text>
+<text x="1290" y="117" font-size="13" fill="#475569" font-weight="400" text-anchor="end">src/renderer · Vue · about 3,100 lines · one per window</text>
+<rect x="40" y="134" width="320" height="411" rx="10" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.2"/>
+<text x="56" y="161" font-size="15" fill="#1d4ed8" font-weight="700" text-anchor="start">Screens (views)</text>
+<text x="56" y="186" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">App.vue</text>
+<text x="214" y="186" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">frame: side bar, page</text>
+<text x="56" y="207" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">SubscriptionsView.vue</text>
+<text x="214" y="207" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">feed, channels</text>
+<text x="56" y="228" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">SearchView.vue</text>
+<text x="214" y="228" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">videos, channels</text>
+<text x="56" y="249" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">ChannelView.vue</text>
+<text x="214" y="249" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">tabs of a channel</text>
+<text x="56" y="270" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">VideoView.vue</text>
+<text x="214" y="270" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">player, details</text>
+<text x="56" y="291" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">LibraryView.vue</text>
+<text x="214" y="291" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">your files</text>
+<text x="56" y="312" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">DownloadsView.vue</text>
+<text x="214" y="312" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">progress</text>
+<text x="56" y="333" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">PlaylistsView.vue</text>
+<text x="214" y="333" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">all lists</text>
+<text x="56" y="354" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">PlaylistView.vue</text>
+<text x="214" y="354" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">one list</text>
+<text x="56" y="375" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">HistoryView.vue</text>
+<text x="214" y="375" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">watched</text>
+<text x="56" y="396" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">SettingsView.vue</text>
+<text x="214" y="396" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">all options</text>
+<text x="56" y="417" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">main.ts</text>
+<text x="214" y="417" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">starts App.vue</text>
+<rect x="384" y="134" width="390" height="411" rx="10" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.2"/>
+<text x="400" y="161" font-size="15" fill="#1d4ed8" font-weight="700" text-anchor="start">Building blocks (components, 33)</text>
+<text x="400" y="186" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">AppLogo</text>
+<text x="400" y="207" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">BackupSettings</text>
+<text x="400" y="228" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">ChannelCard</text>
+<text x="400" y="249" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">ChannelLink</text>
+<text x="400" y="270" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">ChannelPosts</text>
+<text x="400" y="291" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">ChannelSettings</text>
+<text x="400" y="312" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">ChannelTile</text>
+<text x="400" y="333" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">ChapterList</text>
+<text x="400" y="354" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">ConfirmButton</text>
+<text x="400" y="375" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">ConnectionBadge</text>
+<text x="400" y="396" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">ConnectionSettings</text>
+<text x="400" y="417" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">DownloadButtons</text>
+<text x="400" y="438" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">DownloadLatest</text>
+<text x="400" y="459" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">FileSettings</text>
+<text x="400" y="480" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">ImportFreeTube</text>
+<text x="400" y="501" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">LocalPlayer</text>
+<text x="400" y="522" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">MissingTools</text>
+<text x="579" y="186" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">MoveVideos</text>
+<text x="579" y="207" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">NetworkSettings</text>
+<text x="579" y="228" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">NotificationSettings</text>
+<text x="579" y="249" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">OptionFields</text>
+<text x="579" y="270" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">PickVideos</text>
+<text x="579" y="291" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">ProgressRow</text>
+<text x="579" y="312" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">SaveTo</text>
+<text x="579" y="333" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">ShowMoreOnScroll</text>
+<text x="579" y="354" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">SubscribeButton</text>
+<text x="579" y="375" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">SubscriptionSettings</text>
+<text x="579" y="396" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">TabBar</text>
+<text x="579" y="417" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">VideoCard</text>
+<text x="579" y="438" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">VideoComments</text>
+<text x="579" y="459" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">VideoDescription</text>
+<text x="579" y="480" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">VideoMenu</text>
+<text x="579" y="501" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">VideoSize</text>
+<rect x="798" y="134" width="276" height="411" rx="10" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.2"/>
+<text x="814" y="161" font-size="15" fill="#1d4ed8" font-weight="700" text-anchor="start">Shared state (store)</text>
+<text x="814" y="186" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">state.ts</text>
+<text x="936" y="186" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">shared data</text>
+<text x="814" y="207" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">index.ts</text>
+<text x="936" y="207" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">loads, listens</text>
+<text x="814" y="228" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">navigation.ts</text>
+<text x="936" y="228" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">pages, back</text>
+<text x="814" y="249" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">open.ts</text>
+<text x="936" y="249" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">open, download</text>
+<text x="814" y="270" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">search.ts</text>
+<text x="936" y="270" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">search results</text>
+<text x="814" y="291" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">subscriptions.ts</text>
+<text x="936" y="291" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">feed, groups</text>
+<rect x="1098" y="134" width="192" height="411" rx="10" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.2"/>
+<text x="1114" y="161" font-size="15" fill="#1d4ed8" font-weight="700" text-anchor="start">Small logic</text>
+<text x="1114" y="186" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">categories.ts</text>
+<text x="1114" y="207" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">channelLabel.ts</text>
+<text x="1114" y="228" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">comments.ts</text>
+<text x="1114" y="249" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">connectionState.ts</text>
+<text x="1114" y="270" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">deletion.ts</text>
+<text x="1114" y="291" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">description.ts</text>
+<text x="1114" y="312" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">format.ts</text>
+<text x="1114" y="333" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">gradually.ts</text>
+<text x="1114" y="354" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">labels.ts</text>
+<text x="1114" y="375" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">playback.ts</text>
+<text x="1114" y="396" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">theme.ts</text>
+<text x="1114" y="417" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">useVideo.ts</text>
+<text x="1114" y="438" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">videoMenu.ts</text>
+<text x="1114" y="459" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">videoSize.ts</text>
+<text x="1114" y="480" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">windowTitle.ts</text>
+<path d="M360 154 L382 154" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M774 154 L796 154" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<text x="814" y="483" font-size="12.5" fill="#475569" font-weight="400" text-anchor="start">The state here is a copy.</text>
+<text x="814" y="502" font-size="12.5" fill="#475569" font-weight="400" text-anchor="start">The original is in the database,</text>
+<text x="814" y="521" font-size="12.5" fill="#475569" font-weight="400" text-anchor="start">so all windows show the same.</text>
+<path d="M560 563 L560 605" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M770 605 L770 563" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<text x="548" y="589" font-size="13" fill="#475569" font-weight="600" text-anchor="end">calls</text>
+<text x="782" y="589" font-size="13" fill="#475569" font-weight="600" text-anchor="start">events: “library changed”, …</text>
+<rect x="20" y="607" width="1290" height="56" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+<text x="40" y="641" font-size="18" fill="#7c3aed" font-weight="700" text-anchor="start">2  Bridge</text>
+<text x="170" y="641" font-size="13.5" fill="#334155" font-weight="400" text-anchor="start">preload/index.ts: the only way from the interface to the backend. 59 functions, all listed in shared/api.ts</text>
+<path d="M560 663 L560 705" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M770 705 L770 663" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<rect x="20" y="707" width="1290" height="759" rx="14" fill="#ecfdf5" stroke="#047857" stroke-width="1.5"/>
+<text x="40" y="736" font-size="18" fill="#047857" font-weight="700" text-anchor="start">3  Backend</text>
+<text x="1290" y="736" font-size="13" fill="#475569" font-weight="400" text-anchor="end">src/main · Electron and Node · about 3,900 lines · runs once</text>
+<rect x="40" y="753" width="615" height="78" rx="10" fill="#d1fae5" stroke="#047857" stroke-width="1.2"/>
+<text x="58" y="798" font-size="17" fill="#047857" font-weight="700" text-anchor="start">ipc.ts</text>
+<text x="160" y="786" font-size="13.5" fill="#334155" font-weight="400" text-anchor="start">Reception: checks every call from the interface,</text>
+<text x="160" y="807" font-size="13.5" fill="#334155" font-weight="400" text-anchor="start">then passes it on to the right part.</text>
+<path d="M347 831 L347 863" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<rect x="675" y="753" width="615" height="78" rx="10" fill="#d1fae5" stroke="#047857" stroke-width="1.2"/>
+<text x="693" y="798" font-size="17" fill="#047857" font-weight="700" text-anchor="start">index.ts</text>
+<text x="795" y="786" font-size="13.5" fill="#334155" font-weight="400" text-anchor="start">Start: creates every part below and connects them.</text>
+<text x="795" y="807" font-size="13.5" fill="#334155" font-weight="400" text-anchor="start">The parts themselves know little about each other.</text>
+<path d="M982 831 L982 863" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<rect x="40" y="865" width="404" height="222" rx="10" fill="#ffffff" stroke="#047857" stroke-width="1.2"/>
+<text x="56" y="892" font-size="15" fill="#047857" font-weight="700" text-anchor="start">Subscriptions</text>
+<text x="56" y="917" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">subscriptions.ts</text>
+<text x="206" y="917" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">checks the channels</text>
+<text x="56" y="938" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">feeds.ts</text>
+<text x="206" y="938" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">reads YouTube’s feeds</text>
+<text x="56" y="959" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">lengths.ts</text>
+<text x="206" y="959" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">how long the videos are</text>
+<text x="56" y="980" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">channelPictures.ts</text>
+<text x="206" y="980" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">pictures of channels</text>
+<text x="56" y="1001" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">autoDownload.ts</text>
+<text x="206" y="1001" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">what is downloaded by itself</text>
+<text x="56" y="1022" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">freetube.ts</text>
+<text x="206" y="1022" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">import from FreeTube</text>
+<rect x="463" y="865" width="404" height="222" rx="10" fill="#ffffff" stroke="#047857" stroke-width="1.2"/>
+<text x="479" y="892" font-size="15" fill="#047857" font-weight="700" text-anchor="start">Downloads</text>
+<text x="479" y="917" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">queue.ts</text>
+<text x="629" y="917" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">what downloads when</text>
+<text x="479" y="938" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">downloadJob.ts</text>
+<text x="629" y="938" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">one download</text>
+<text x="479" y="959" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">folder.ts</text>
+<text x="629" y="959" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">free space, folder check</text>
+<text x="479" y="980" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">notifier.ts</text>
+<text x="629" y="980" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">what is worth a message</text>
+<rect x="886" y="865" width="404" height="222" rx="10" fill="#ffffff" stroke="#047857" stroke-width="1.2"/>
+<text x="902" y="892" font-size="15" fill="#047857" font-weight="700" text-anchor="start">Library and playback</text>
+<text x="902" y="917" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">library.ts</text>
+<text x="1052" y="917" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">delete, move, positions</text>
+<text x="902" y="938" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">scan.ts</text>
+<text x="1052" y="938" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">finds files in the folder</text>
+<text x="902" y="959" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">media.ts</text>
+<text x="1052" y="959" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">sends files to the player</text>
+<text x="902" y="980" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">playing.ts</text>
+<text x="1052" y="980" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">what is open right now</text>
+<text x="902" y="1001" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">subtitles.ts</text>
+<text x="1052" y="1001" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">read from the file</text>
+<text x="902" y="1022" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">chapters.ts</text>
+<text x="1052" y="1022" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">read from the file</text>
+<text x="902" y="1043" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">thumbnails.ts</text>
+<text x="1052" y="1043" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">preview pictures</text>
+<text x="902" y="1064" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">backup.ts</text>
+<text x="1052" y="1064" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">save and restore</text>
+<rect x="40" y="1105" width="404" height="138" rx="10" fill="#ffffff" stroke="#047857" stroke-width="1.2"/>
+<text x="56" y="1132" font-size="15" fill="#047857" font-weight="700" text-anchor="start">Automatic deletion</text>
+<text x="56" y="1157" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">cleanWatched.ts</text>
+<text x="206" y="1157" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">watched, after some days</text>
+<text x="56" y="1178" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">cleanUnwatched.ts</text>
+<text x="206" y="1178" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">never watched</text>
+<text x="56" y="1199" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">cleanFeed.ts</text>
+<text x="206" y="1199" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">no longer among the newest</text>
+<text x="56" y="1220" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">keepNewest.ts</text>
+<text x="206" y="1220" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">only the newest of a channel</text>
+<rect x="463" y="1105" width="404" height="138" rx="10" fill="#ffffff" stroke="#047857" stroke-width="1.2"/>
+<text x="479" y="1132" font-size="15" fill="#047857" font-weight="700" text-anchor="start">YouTube’s own pages</text>
+<text x="479" y="1157" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">comments.ts</text>
+<text x="629" y="1157" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">comments and replies</text>
+<text x="479" y="1178" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">posts.ts</text>
+<text x="629" y="1178" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">community posts</text>
+<text x="479" y="1199" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">webClient.ts</text>
+<text x="629" y="1199" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">reads the pages</text>
+<rect x="886" y="1105" width="404" height="138" rx="10" fill="#ffffff" stroke="#047857" stroke-width="1.2"/>
+<text x="902" y="1132" font-size="15" fill="#047857" font-weight="700" text-anchor="start">Desktop</text>
+<text x="902" y="1157" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">window.ts</text>
+<text x="1052" y="1157" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">windows</text>
+<text x="902" y="1178" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">tray.ts</text>
+<text x="1052" y="1178" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">icon next to the clock</text>
+<text x="902" y="1199" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">tools.ts</text>
+<text x="1052" y="1199" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">finds yt-dlp and ffmpeg</text>
+<text x="902" y="1220" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">environment.ts</text>
+<text x="1052" y="1220" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">clean start for programs</text>
+<path d="M242 1243 L242 1285" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M665 1243 L665 1285" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M1088 1243 L1088 1285" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<text x="690" y="1270" font-size="13" fill="#475569" font-weight="600" text-anchor="start">the parts above build on these three</text>
+<rect x="40" y="1287" width="404" height="159" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="1.2"/>
+<text x="56" y="1314" font-size="15" fill="#b45309" font-weight="700" text-anchor="start">Storage</text>
+<text x="56" y="1339" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">db.ts</text>
+<text x="206" y="1339" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">settings, videos, queue, history</text>
+<text x="56" y="1360" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">channelStore.ts</text>
+<text x="206" y="1360" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">channels and their feed</text>
+<text x="56" y="1381" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">playlists.ts</text>
+<text x="206" y="1381" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">your own playlists</text>
+<rect x="463" y="1287" width="404" height="159" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="1.2"/>
+<text x="479" y="1314" font-size="15" fill="#b45309" font-weight="700" text-anchor="start">yt-dlp</text>
+<text x="479" y="1339" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">ytdlp.ts</text>
+<text x="629" y="1339" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">runs it: search, details, lists</text>
+<text x="479" y="1360" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">ytdlpFormat.ts</text>
+<text x="629" y="1360" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">its options and answers</text>
+<rect x="886" y="1287" width="404" height="159" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="1.2"/>
+<text x="902" y="1314" font-size="15" fill="#b45309" font-weight="700" text-anchor="start">Network</text>
+<text x="902" y="1339" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">connection.ts</text>
+<text x="1052" y="1339" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">the mode, and blocking</text>
+<text x="902" y="1360" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">gateway.ts</text>
+<text x="1052" y="1360" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">all traffic passes here</text>
+<text x="902" y="1381" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">tunnel.ts</text>
+<text x="1052" y="1381" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">direct, VPN, Tor, proxy</text>
+<text x="902" y="1402" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">health.ts</text>
+<text x="1052" y="1402" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">is the way still up?</text>
+<text x="902" y="1423" font-size="12.5" fill="#0f172a" font-weight="600" text-anchor="start">vpn.ts</text>
+<text x="1052" y="1423" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">routes and name lookups</text>
+<path d="M867 1366.5 L884 1366.5" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M242 1466 L242 1504" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M665 1466 L665 1504" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M1088 1466 L1088 1504" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<rect x="20" y="1506" width="1290" height="92" rx="14" fill="#f1f5f9" stroke="#475569" stroke-width="1.5"/>
+<text x="40" y="1534" font-size="16" fill="#475569" font-weight="700" text-anchor="start">4  Outside: On your disk</text>
+<text x="40" y="1559" font-size="13.5" fill="#334155" font-weight="400" text-anchor="start">sourcetube.db, and the video files</text>
+<text x="40" y="1580" font-size="13.5" fill="#64748b" font-weight="400" text-anchor="start">(files are written by yt-dlp)</text>
+<text x="463" y="1534" font-size="16" fill="#475569" font-weight="700" text-anchor="start">Programs</text>
+<text x="463" y="1559" font-size="13.5" fill="#334155" font-weight="400" text-anchor="start">yt-dlp, ffmpeg and deno</text>
+<text x="463" y="1580" font-size="13.5" fill="#64748b" font-weight="400" text-anchor="start">installed on your system</text>
+<text x="886" y="1534" font-size="16" fill="#475569" font-weight="700" text-anchor="start">Internet</text>
+<text x="886" y="1559" font-size="13.5" fill="#334155" font-weight="400" text-anchor="start">YouTube</text>
+<text x="886" y="1580" font-size="13.5" fill="#64748b" font-weight="400" text-anchor="start">only reached through the gateway</text>
+<rect x="1370" y="88" width="250" height="1378" rx="14" fill="#fdf2f8" stroke="#be185d" stroke-width="1.5"/>
+<text x="1388" y="117" font-size="18" fill="#be185d" font-weight="700" text-anchor="start">Shared</text>
+<text x="1388" y="138" font-size="13" fill="#475569" font-weight="400" text-anchor="start">src/shared · about 700 lines</text>
+<text x="1388" y="176" font-size="14" fill="#0f172a" font-weight="600" text-anchor="start">api.ts</text>
+<text x="1388" y="195" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">every function and event</text>
+<text x="1388" y="214" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">the interface can use</text>
+<text x="1388" y="247" font-size="14" fill="#0f172a" font-weight="600" text-anchor="start">settings.ts</text>
+<text x="1388" y="266" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">every setting, its default</text>
+<text x="1388" y="285" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">and which values are allowed</text>
+<text x="1388" y="318" font-size="14" fill="#0f172a" font-weight="600" text-anchor="start">types.ts</text>
+<text x="1388" y="337" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">what a video, channel, download</text>
+<text x="1388" y="356" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">or playlist consists of</text>
+<text x="1388" y="389" font-size="14" fill="#0f172a" font-weight="600" text-anchor="start">channel.ts</text>
+<text x="1388" y="408" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">recognises channel links</text>
+<text x="1388" y="441" font-size="14" fill="#0f172a" font-weight="600" text-anchor="start">videoId.ts</text>
+<text x="1388" y="460" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">recognises video links</text>
+<text x="1388" y="493" font-size="14" fill="#0f172a" font-weight="600" text-anchor="start">extraArgs.ts</text>
+<text x="1388" y="512" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">which extra yt-dlp options</text>
+<text x="1388" y="531" font-size="12.5" fill="#64748b" font-weight="400" text-anchor="start">are refused</text>
+<text x="1388" y="570" font-size="12.5" fill="#475569" font-weight="600" text-anchor="start">Used by all layers on the left.</text>
+<text x="1388" y="589" font-size="12.5" fill="#475569" font-weight="600" text-anchor="start">It uses none of them itself.</text>
+<path d="M1312 300 L1368 300" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M1312 887 L1368 887" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+</svg>

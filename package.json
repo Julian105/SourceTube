@@ -14,6 +14,7 @@
     "install-app": "npm run package && node scripts/install.mjs",
     "uninstall-app": "node scripts/install.mjs remove",
     "typecheck": "vue-tsc --noEmit",
+    "architecture": "node scripts/architecture.mjs",
     "test": "vitest run tests/unit",
     "test:package": "npm run package && node tests/e2e/package.mjs",
     "test:e2e": "electron-vite build && node tests/e2e/smoke.mjs",

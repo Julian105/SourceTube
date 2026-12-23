@@ -36,6 +36,8 @@ Needs Node.js 22 or newer, only for building.
 
 ## Where things are
 
+`architecture.svg` shows all files at a glance. `npm run architecture` draws it again.
+
 - `src/shared`: settings (`settings.ts`) and the functions the interface can call (`api.ts`)
 - `src/main/index.ts`: connects the parts below
 - `src/main/network`: the gateway all traffic passes through; Tor, VPN and proxy modes; blocking when they are down
